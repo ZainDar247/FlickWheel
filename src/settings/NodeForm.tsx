@@ -1,4 +1,5 @@
 import { ACTION_TYPES, DISPLAY_MODES, type ActionT, type ActionType, type NodeT, type Shell } from "../lib/types";
+import { missing } from "../lib/checks";
 import { ColorInput, Field, IconPicker, ImageInput, PathInput } from "./widgets";
 
 const DISPLAY_LABEL: Record<string, string> = {
@@ -87,19 +88,28 @@ function ActionEditor({ action, onChange }: { action: ActionT; onChange: (a: Act
   );
 }
 
+/** Ask before something throws away what is inside a folder. */
+export function okToEmpty(n: NodeT, what: string): boolean {
+  const count = (ns: NodeT[]): number => ns.reduce((s, x) => s + 1 + count(x.children ?? []), 0);
+  const c = count(n.children ?? []);
+  return c === 0 || confirm(`“${n.label ?? n.id}” contains ${c} item${c === 1 ? "" : "s"}. ${what} deletes ${c === 1 ? "it" : "them"} too. Continue?`);
+}
+
 export function NodeForm({ node, onChange }: { node: NodeT; onChange: (n: NodeT) => void }) {
   const isFolder = Array.isArray(node.children);
   const set = (p: Partial<NodeT>) => onChange({ ...node, ...p });
   const display = node.display ?? (node.image ? "image+text" : node.icon ? "icon+text" : "text");
 
+  const todo = missing(node);
   return (
     <div className="form">
+      {todo && <p className="field-hint warn">Not finished yet: {todo}.</p>}
       <Field label="Label"><input value={node.label ?? ""} onChange={(e) => set({ label: e.target.value || undefined })} /></Field>
 
       <Field label="What does this slice do?">
         <span className="seg">
           <button type="button" className={"seg-btn" + (!isFolder ? " on" : "")}
-            onClick={() => isFolder && onChange({ ...node, children: undefined, action: defaultAction("open") })}>Run an action</button>
+            onClick={() => isFolder && okToEmpty(node, "Turning it into an action") && onChange({ ...node, children: undefined, action: defaultAction("open") })}>Run an action</button>
           <button type="button" className={"seg-btn" + (isFolder ? " on" : "")}
             onClick={() => !isFolder && onChange({ ...node, action: undefined, children: [] })}>Open a sub-menu</button>
         </span>

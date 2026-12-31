@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:all": "vitest run && dotnet test app/Larp.sln",
+    "icons": "node scripts/icons.mjs",
     "app": "npm run build && node scripts/launch.mjs",
     "app:build": "npm run build && dotnet publish app/Larp.App -c Release -o publish"
   },

@@ -25,6 +25,8 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2792.45" />
     <ProjectReference Include="..\Larp.Web\Larp.Web.csproj" />
+    <!-- larp.exe, the command line, ships in the same folder -->
+    <ProjectReference Include="..\Larp.Cli\Larp.Cli.csproj" />
     <EmbeddedResource Include="..\..\assets\icon.ico" LogicalName="icon.ico" />
     <!-- the built React bundle (npm run build) ships next to the exe as wwwroot/ui -->
     <Content Include="..\wwwroot\**" LinkBase="wwwroot" CopyToOutputDirectory="PreserveNewest" />

@@ -30,4 +30,10 @@ public interface IDesktop
     /// <summary>Is the app registered to start (silently, in the tray) when the user signs in?</summary>
     Task<bool> GetAutostartAsync();
     Task SetAutostartAsync(bool enabled);
+
+    /// <summary>Open the ring at the cursor, as if the trigger had been used.</summary>
+    Task OpenMenuAsync();
+    /// <summary>Quit and start a fresh copy silently in the tray.</summary>
+    Task RestartAsync();
+    Task QuitAsync();
 }

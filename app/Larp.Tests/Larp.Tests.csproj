@@ -17,6 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Larp.Core\Larp.Core.csproj" />
     <ProjectReference Include="..\Larp.Web\Larp.Web.csproj" />
+    <ProjectReference Include="..\Larp.Cli\Larp.Cli.csproj" />
   </ItemGroup>
 
 </Project>

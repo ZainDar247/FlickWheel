@@ -32,7 +32,7 @@ internal sealed class TrayContext : ApplicationContext
 
         // forward references: the desktop needs the services that need the web app that needs the desktop
         OverlayController? overlay = null; SettingsController? settings = null; TriggerService? triggers = null;
-        var desktop = new WindowsDesktop(_ui, store, () => triggers!, () => overlay!, () => settings!);
+        var desktop = new WindowsDesktop(_ui, store, () => triggers!, () => overlay!, () => settings!, HardRefresh, ExitThread);
 
         _web = LarpWeb.Create(new LarpWebOptions(store, desktop, _token, Path.Combine(AppContext.BaseDirectory, "wwwroot")));
         _web.Start();
@@ -93,13 +93,13 @@ internal sealed class TrayContext : ApplicationContext
         var startup = new ToolStripMenuItem("Start with Windows") { CheckOnClick = false };
         startup.Click += (_, _) =>
         {
-            try { Autostart.Set(!Autostart.IsEnabled()); }
+            try { Autostart.Set(Environment.ProcessPath!, !Autostart.IsEnabled(Environment.ProcessPath!)); }
             catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or IOException)
             {
                 _tray.ShowBalloonTip(5000, "productivity.larp", $"Couldn't change the startup setting: {e.Message}", ToolTipIcon.Warning);
             }
         };
-        menu.Opening += (_, _) => startup.Checked = Autostart.IsEnabled(); // may have been changed from Settings
+        menu.Opening += (_, _) => startup.Checked = Autostart.IsEnabled(Environment.ProcessPath!); // may have been changed from Settings
         menu.Items.Add(startup);
         menu.Items.Add("Hard refresh (restart)", null, (_, _) => HardRefresh());
         menu.Items.Add(new ToolStripSeparator());

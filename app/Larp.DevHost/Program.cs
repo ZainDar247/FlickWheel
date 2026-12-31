@@ -64,4 +64,7 @@ sealed class FakeDesktop : IDesktop
     private bool _autostart;
     public Task<bool> GetAutostartAsync() => Task.FromResult(_autostart);
     public Task SetAutostartAsync(bool enabled) { _autostart = enabled; Log.Enqueue($"autostart:{enabled}"); return Task.CompletedTask; }
+    public Task OpenMenuAsync() { Log.Enqueue("menu"); return Task.CompletedTask; }
+    public Task RestartAsync() { Log.Enqueue("restart"); return Task.CompletedTask; }
+    public Task QuitAsync() { Log.Enqueue("quit"); return Task.CompletedTask; }
 }

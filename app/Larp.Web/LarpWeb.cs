@@ -33,6 +33,8 @@ public static class LarpWeb
         builder.Services.AddSingleton(o.Store);
         builder.Services.AddSingleton(o.Desktop);
         builder.Services.AddSingleton<EventBus>();
+        builder.Services.AddSingleton<AppService>();
+        builder.Services.AddHostedService<ControlServer>();
         // nothing here uses cookies/antiforgery, so never persist data-protection keys to disk
         builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
         builder.Services.AddControllersWithViews().AddApplicationPart(typeof(LarpWeb).Assembly);

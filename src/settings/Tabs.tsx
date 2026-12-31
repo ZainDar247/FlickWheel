@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { bridge } from "../lib/bridge";
 import { DEFAULT_BEHAVIOR, DEFAULT_LAYOUT, parseConfig, resolveBehavior, resolveTheme, triggersOf, packTriggers, type Config, type MouseButton, type Theme, type ThemeConfig, type Trigger } from "../lib/types";
 import { PRESETS, toHex } from "../lib/themePresets";
+import { duplicateTrigger, takesOverTyping } from "../lib/checks";
 import { RingPreview } from "./RingPreview";
 import { ColorInput, Field, Slider } from "./widgets";
-import exampleConfig from "../../config.example.json?raw";
+import starterConfig from "../../config.starter.json?raw";
 
 type P = { cfg: Config; setCfg: (c: Config) => void };
 
@@ -41,14 +42,15 @@ function TriggerCard({ t, onChange, onRemove, canRemove }: { t: Trigger; onChang
         {canRemove && <button type="button" className="btn" onClick={onRemove}>Remove</button>}
       </div>
       {t.type === "keyboard" ? (
-        <Field label="Shortcut" hint="Press Record, then the key combination. Note: Ctrl+Shift+Z is “Redo” in many apps — this shortcut will be taken away from them while the app runs.">
+        <Field label="Shortcut" hint="Press Record, then the key combination. While the app runs, other programs no longer receive this shortcut, so pick one you don’t use elsewhere (Ctrl+Shift+Z is “Redo” in many apps).">
           <span className="row">
             <input value={rec ? "Press the keys… (Esc to cancel)" : t.shortcut} onChange={(e) => onChange({ ...t, shortcut: e.target.value })} spellCheck={false} />
             <button type="button" className={"btn" + (rec ? " primary" : "")} onClick={() => setRec(!rec)}>{rec ? "Cancel" : "Record"}</button>
           </span>
+          {takesOverTyping(t.shortcut) && <span className="field-hint warn">This key would stop working for typing in every program. Add Ctrl, Alt or the Windows key.</span>}
         </Field>
       ) : (
-        <Field label="Button" hint={t.button === "left" || t.button === "right" ? "⚠ The click still reaches the app underneath, and left/right clicks are used constantly. Middle or side buttons work best." : "The click still reaches the app underneath."}>
+        <Field label="Button" hint={t.button === "left" || t.button === "right" ? "⚠ This click would open the menu instead of working in other programs, which makes the PC very hard to use. Choose the middle or a side button." : "While the app runs, other programs no longer receive this click."}>
           <select value={t.button} onChange={(e) => onChange({ ...t, button: e.target.value as MouseButton })}>
             <option value="middle">Middle (wheel click)</option>
             <option value="back">Side button — back</option>
@@ -82,11 +84,12 @@ export function TriggerTab({ cfg, setCfg }: P) {
           onChange={(nt) => save(list.map((x, j) => (j === i ? nt : x)))}
           onRemove={() => save(list.filter((_, j) => j !== i))} />
       ))}
+      {duplicateTrigger(list) && <p className="field-hint warn">Two triggers are the same. Change or remove one of them.</p>}
       <span className="row">
         <button type="button" className="btn" onClick={() => save([...list, { type: "keyboard", shortcut: hasKb ? "Ctrl+Alt+Z" : "Ctrl+Shift+Z", mode: "press" }])}>+ Keyboard shortcut</button>
         <button type="button" className="btn" onClick={() => save([...list, { type: "mouse", button: hasMouse ? "forward" : "middle", mode: "press" }])}>+ Mouse button</button>
       </span>
-      <p className="muted small">Triggers are registered when you press <b>Save</b>. If a combination is already taken by another app you will see an error and the old ones stay active.</p>
+      <p className="muted small">Triggers change when you press <b>Save</b>.</p>
     </div>
   );
 }
@@ -184,9 +187,11 @@ export function BehaviorTab({ cfg, setCfg }: P) {
           <button type="button" className={"seg-btn" + (b.activation === "click" ? " on" : "")} onClick={() => set({ activation: "click" })}>Mouse click</button>
         </span>
       </Field>
-      <Field label="Hover time before a slice fires" hint={b.activation === "click" ? "Not used in click mode." : "The pointer must rest on a slice this long. 0 = instant (careful: any movement can trigger actions)."}>
-        <Slider value={b.dwellMs} min={0} max={1000} step={10} unit=" ms" onChange={(dwellMs) => set({ dwellMs })} />
-      </Field>
+      {b.activation === "hover" && (
+        <Field label="Hover time before a slice fires" hint="The pointer must rest on a slice this long. 0 = instant (careful: any movement can trigger actions).">
+          <Slider value={b.dwellMs} min={0} max={1000} step={10} unit=" ms" onChange={(dwellMs) => set({ dwellMs })} />
+        </Field>
+      )}
       <label className="check">
         <input type="checkbox" checked={b.warpCursor} onChange={(e) => set({ warpCursor: e.target.checked })} />
         Move the cursor back to the centre when a new layer opens (recommended)
@@ -217,7 +222,7 @@ export function AdvancedTab({ cfg, setCfg, configDir, loadError, rawText }: P & 
     <div className="advanced">
       <div className="row wrap">
         <button type="button" className="btn" onClick={() => bridge.openConfigDir()}>Open config folder</button>
-        <button type="button" className="btn" onClick={() => { if (confirm("Replace the whole configuration with the bundled example?")) apply(exampleConfig); }}>Reset to example</button>
+        <button type="button" className="btn" onClick={() => { if (confirm("Replace your whole menu and all settings with the starter menu?")) apply(starterConfig); }}>Reset to starter menu</button>
         <span className="muted small">{configDir}</span>
       </div>
       <p className="muted small">Secrets belong in <code>.env</code> in that folder (see <code>.env.example</code>) — reference them as <code>{"${NAME}"}</code>. Never paste passwords into this JSON.</p>

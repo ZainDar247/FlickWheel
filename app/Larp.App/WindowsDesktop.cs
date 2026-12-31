@@ -9,7 +9,9 @@ internal sealed class WindowsDesktop(
     ConfigStore store,
     Func<TriggerService> triggers,
     Func<OverlayController> overlay,
-    Func<SettingsController> settings) : IDesktop
+    Func<SettingsController> settings,
+    Action restart,
+    Action quit) : IDesktop
 {
     public Task ApplyTriggerAsync(Config config) => OnUi(() => triggers().Apply(config));
 
@@ -25,9 +27,15 @@ internal sealed class WindowsDesktop(
 
     public Task OpenConfigDirAsync() => Task.Run(() => ActionRunner.Run(new OpenPrepared(store.Dir)));
 
-    public Task<bool> GetAutostartAsync() => Task.Run(Autostart.IsEnabled);
+    public Task<bool> GetAutostartAsync() => Task.Run(() => Autostart.IsEnabled(Environment.ProcessPath!));
 
-    public Task SetAutostartAsync(bool enabled) => Task.Run(() => Autostart.Set(enabled));
+    public Task SetAutostartAsync(bool enabled) => Task.Run(() => Autostart.Set(Environment.ProcessPath!, enabled));
+
+    public Task OpenMenuAsync() => OnUi(() => overlay().Open());
+
+    public Task RestartAsync() => OnUi(restart);
+
+    public Task QuitAsync() => OnUi(quit);
 
     public Task<string?> PickFileAsync(string? title, IReadOnlyList<string>? extensions)
     {

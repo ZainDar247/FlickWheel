@@ -3,7 +3,11 @@
 A global **radial-menu launcher** for Windows. Press a trigger (default **Ctrl+Shift+Z**) and a ring of your own
 choices appears around the cursor. Rest the pointer on a slice and it fires — open an RDP file, start a program,
 open a URL — or descends into a sub-menu. Everything (layers, actions, icons, theme, trigger) is configurable
-from a built-in Settings window.
+from a built-in Settings window, or from the command line with `larp`.
+
+- **[The complete guide](docs/GUIDE.md)**: what it does, how to set it up, every command, and
+  [several RDP accounts on one computer](docs/GUIDE.md#several-accounts-on-the-same-computer)
+- **[Guide for AI assistants](docs/AI.md)**: hand this to your AI and let it build your menu
 
 ## How it behaves
 
@@ -57,6 +61,20 @@ On first launch a starter menu is written and the Settings window opens. The app
 If the foreground window is an *elevated* (run-as-administrator) program, Windows doesn't let a normal app's hooks
 see its keys — run productivity.larp as administrator if you need the trigger to work over those.
 
+### Command line
+
+`larp.exe` is built into the same folder as the app and can do everything the Settings window and tray menu can:
+
+```powershell
+larp list
+larp add item --label "Projects" --path C:\Projects --icon Folder
+larp theme set --preset ocean
+larp help
+```
+
+It hands changes to the running app over a named pipe that only your own Windows account can open, so they are live at
+once. Without a running app it edits `config.json` directly.
+
 ### Your files
 
 | What | Where |
@@ -78,13 +96,14 @@ aborts the action with a clear error instead of launching something half-formed.
 { "type": "settings" }
 ```
 
-A node with `children` is a sub-menu; a node with an `action` runs it. See [`config.example.json`](config.example.json).
+A node with `children` is a sub-menu; a node with an `action` runs it. See [`config.example.json`](config.example.json); new users start with
+[`config.starter.json`](config.starter.json).
 
 ## Develop & test
 
 ```bash
-npm test                         # vitest: ring geometry, menu state machine, tree editing (26)
-dotnet test app/Larp.sln         # config, env, actions, shortcuts, trigger machine, store + the MVC API & security (70)
+npm test                         # vitest: ring geometry, menu state machine, tree editing
+dotnet test app/Larp.sln         # config, env, actions, shortcuts, trigger machine, store + the MVC API & security, the CLI
 npm run dev                      # UI alone in a browser, mock backend: http://localhost:1420/?view=overlay
 npm run build && dotnet run --project app/Larp.DevHost   # REAL MVC backend + fake desktop, on any OS
 ```
@@ -99,9 +118,11 @@ it compiles anywhere (`EnableWindowsTargeting`).
 src/                    React UI  (overlay/ = the ring, settings/ = the editor, lib/ = pure logic)
 app/Larp.Core/          config, env expansion, actions, shortcut + trigger logic   (net10.0)
 app/Larp.Web/           ASP.NET Core MVC: controllers, Razor views, SSE, security   (net10.0)
+app/Larp.Cli/           larp.exe, the command line                                 (net10.0)
 app/Larp.App/           Windows shell: hooks, overlay, settings, tray               (net10.0-windows)
 app/Larp.DevHost/       MVC backend + fake desktop for dev/tests on any OS
 app/Larp.Tests/         xUnit
-assets/                 app icon
-config.example.json  .env.example
+docs/                   GUIDE.md (people), AI.md (AI assistants); both are built into larp.exe (`larp docs`)
+assets/                 app icon, icon names for the CLI (npm run icons)
+config.example.json  config.starter.json  .env.example
 ```

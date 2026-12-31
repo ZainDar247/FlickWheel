@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "trigger": { "type": "keyboard", "shortcut": "Ctrl+Shift+Z", "mode": "press", "holdMs": 350 },
+  "behavior": { "activation": "hover", "dwellMs": 150, "warpCursor": true },
+  "theme": { "preset": "dark" },
+  "menu": [
+    {
+      "id": "apps", "label": "Apps", "icon": "AppWindow", "display": "icon+text",
+      "children": [
+        { "id": "app-notepad", "label": "Notepad", "icon": "FileText", "display": "icon+text",
+          "action": { "type": "run", "command": "notepad.exe" } },
+        { "id": "app-calc", "label": "Calculator", "icon": "Calculator", "display": "icon+text",
+          "action": { "type": "run", "command": "calc.exe" } },
+        { "id": "app-terminal", "label": "PowerShell", "icon": "Terminal", "display": "icon+text",
+          "action": { "type": "open", "path": "powershell.exe" } }
+      ]
+    },
+    {
+      "id": "rdp", "label": "Remote desktop", "icon": "Monitor", "display": "icon+text",
+      "action": { "type": "run", "command": "mstsc.exe" }
+    },
+    {
+      "id": "web", "label": "Web", "icon": "Globe", "display": "icon+text",
+      "action": { "type": "url", "url": "https://www.google.com" }
+    },
+    {
+      "id": "downloads", "label": "Downloads", "icon": "Download", "display": "icon+text",
+      "action": { "type": "open", "path": "${USERPROFILE}\\Downloads" }
+    },
+    {
+      "id": "settings", "label": "Settings", "icon": "Settings", "display": "icon+text",
+      "action": { "type": "settings" }
+    }
+  ]
+}

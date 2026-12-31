@@ -76,7 +76,8 @@ export function Overlay() {
         bridge.warpCursor(L.geom.x, L.geom.y).catch(() => {});
       }
     } else if (eff.type === "run") {
-      bridge.runNode(eff.id).catch((e) => setError(String(e)));
+      const name = itemLabel(item);
+      bridge.runNode(eff.id).catch((e) => setError(`${name}: ${e instanceof Error ? e.message : String(e)}`));
     }
   }, []);
 
@@ -218,7 +219,7 @@ export function Overlay() {
   let title = hl ? itemLabel(hl) : (folderNode?.label ?? "");
   let sub = hl ? undefined : crumbs.length ? crumbs.join(" › ") : "Esc to close";
   if (hl?.kind === "node" && !isFolder(hl.node) && !hl.node.action) sub = "no action set";
-  if (error) (title = "⚠ " + error.slice(0, 40)), (sub = undefined);
+  if (error) (title = "⚠"), (sub = "didn’t open"); // the reason is spelled out next to the ring
   if (!hl && pages > 1) sub = `page ${page + 1}/${pages}`;
   // the centre circle is small: keep only the tail of a long breadcrumb
   if (sub && sub.length > 18) sub = "…" + sub.slice(-17);
@@ -241,6 +242,10 @@ export function Overlay() {
           />
         </g>
       </svg>
+      {error && (
+        <div className="overlay-problem" role="alert"
+          style={{ left: clamp(geom.x, 230, Math.max(230, geom.w - 230)), ...(geom.y + outerR + 80 < geom.h ? { top: geom.y + outerR + 14 } : { bottom: geom.h - geom.y + outerR + 14 }) }}>{error}</div>
+      )}
       {cfgError && <div className="overlay-warn">Config problem: {cfgError}</div>}
     </div>
   );

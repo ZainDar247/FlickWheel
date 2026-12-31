@@ -36,10 +36,10 @@ public static class DetachedLauncher
     public static bool IsExecutable(string target) =>
         OperatingSystem.IsWindows() && target.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && File.Exists(target);
 
-    public static void Start(string exe, string? cwd = null)
+    public static void Start(string exe, string? cwd = null, string args = "")
     {
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
-        var cmd = $"\"{exe}\"";
+        var cmd = $"\"{exe}\" {args}".TrimEnd();
         cwd ??= Path.GetDirectoryName(exe);
         var si = new STARTUPINFO { cb = Marshal.SizeOf<STARTUPINFO>() };
         var flags = DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_UNICODE_ENVIRONMENT;

@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Save, Undo2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { RotateCcw, Save, Undo2, X } from "lucide-react";
 import { bridge } from "../lib/bridge";
-import { parseConfig, resolveTheme, triggerSummary, type Config, type NodeT } from "../lib/types";
+import { parseConfig, resolveTheme, triggersOf, triggerSummary, type Config, type NodeT } from "../lib/types";
+import { duplicateTrigger, takesOverTyping, unfinished } from "../lib/checks";
 import { MenuEditor } from "./MenuEditor";
 import { AdvancedTab, AppearanceTab, BehaviorTab, TriggerTab } from "./Tabs";
 
@@ -17,21 +18,54 @@ const TABS: { id: Tab; label: string }[] = [
 const ser = (c: Config) => JSON.stringify(c, null, 2);
 
 export function SettingsApp() {
-  const [cfg, setCfg] = useState<Config | null>(null);
+  const [cfg, setCfgNow] = useState<Config | null>(null);
+  // every edit can be undone until the window closes or another version is loaded; quick typing counts as one edit
+  const [past, setPast] = useState<Config[]>([]);
+  const lastEdit = useRef(0);
+  const setCfg = (next: Config) => {
+    const now = Date.now();
+    if (cfg && now - lastEdit.current > 600) setPast((p) => [...p.slice(-49), cfg]);
+    lastEdit.current = now;
+    setCfgNow(next);
+  };
+  const undo = () => {
+    const prev = past[past.length - 1];
+    if (!prev) return;
+    lastEdit.current = 0;
+    setPast(past.slice(0, -1));
+    setCfgNow(prev);
+  };
   const [saved, setSaved] = useState("");
   const [tab, setTab] = useState<Tab>("menu");
   const [info, setInfo] = useState({ configDir: "", rawText: "", loadError: null as string | null, firstRun: false });
-  const [status, setStatus] = useState<{ kind: "ok" | "err"; msg: string } | null>(null);
+  const [outside, setOutside] = useState(false);
+  const [welcome, setWelcome] = useState(true);
+  const [status, setStatus] = useState<{ kind: "ok" | "warn" | "err"; msg: string } | null>(null);
 
   const load = useCallback(async () => {
+    setOutside(false);
     const p = await bridge.getConfig();
     const r = parseConfig(p.raw);
     setInfo({ configDir: p.configDir, rawText: p.raw, loadError: p.error ?? (r.ok ? null : r.error), firstRun: p.firstRun });
-    if (r.ok) { setCfg(r.config); setSaved(ser(r.config)); } else { setCfg(null); setTab("advanced"); }
+    setPast([]);
+    lastEdit.current = 0;
+    if (r.ok) { setCfgNow(r.config); setSaved(ser(r.config)); } else { setCfgNow(null); setTab("advanced"); }
   }, []);
   useEffect(() => { load(); }, [load]);
 
   const dirty = cfg ? ser(cfg) !== saved : false;
+
+  // The command line (or another window) may save while this one is open: follow along, but never drop unsaved edits.
+  const live = useRef({ dirty, mine: "" });
+  live.current = { dirty, mine: cfg ? ser(cfg) : "" };
+  useEffect(() => {
+    const off = bridge.on("config:changed", async () => {
+      const r = parseConfig((await bridge.getConfig()).raw);
+      if (r.ok && ser(r.config) === live.current.mine) return; // our own save
+      if (live.current.dirty) setOutside(true); else load();
+    });
+    return () => { off.then((f) => f()); };
+  }, [load]);
   const theme = useMemo(() => (cfg ? resolveTheme(cfg) : null), [cfg]);
   useEffect(() => { document.documentElement.dataset.theme = theme?.mode ?? "dark"; }, [theme?.mode]);
 
@@ -40,20 +74,32 @@ export function SettingsApp() {
     const json = ser(cfg);
     const v = parseConfig(json);
     if (!v.ok) return setStatus({ kind: "err", msg: v.error });
+    const triggers = triggersOf(cfg);
+    if (duplicateTrigger(triggers)) { setTab("trigger"); return setStatus({ kind: "err", msg: "Not saved: two triggers are the same." }); }
+    const typed = triggers.find((t) => t.type === "keyboard" && takesOverTyping(t.shortcut));
+    if (typed?.type === "keyboard" && !confirm(`“${typed.shortcut}” would stop working for typing in every program while the app runs. Save it anyway?`)) return setTab("trigger");
     try {
       await bridge.saveConfig(json);
       setSaved(json);
-      setStatus({ kind: "ok", msg: "Saved — the menu is live." });
+      setOutside(false);
+      const todo = unfinished(cfg.menu).map((n) => n.label ?? n.id);
+      setStatus(todo.length === 0 ? { kind: "ok", msg: "Saved — the menu is live." }
+        : { kind: "warn", msg: `Saved. Not finished yet: ${todo.slice(0, 3).join(", ")}${todo.length > 3 ? ` and ${todo.length - 3} more` : ""}.` });
     } catch (e) {
       setStatus({ kind: "err", msg: String(e) });
     }
   }, [cfg]);
 
   useEffect(() => {
-    const h = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); save(); } };
+    const h = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey) return;
+      if (e.key === "s") { e.preventDefault(); save(); }
+      // inside a text field Ctrl+Z keeps its usual meaning
+      else if (e.key === "z" && !(e.target as HTMLElement).closest?.("input:not([type=checkbox]):not([type=range]), textarea")) { e.preventDefault(); undo(); }
+    };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
-  }, [save]);
+  });
   useEffect(() => { if (!status) return; const t = setTimeout(() => setStatus(null), status.kind === "ok" ? 3000 : 9000); return () => clearTimeout(t); }, [status]);
 
   const setMenu = (menu: NodeT[]) => cfg && setCfg({ ...cfg, menu });
@@ -70,11 +116,18 @@ export function SettingsApp() {
         <span className="spacer" />
         {status && <span className={"status " + status.kind} role="status">{status.msg}</span>}
         {dirty && <span className="dot" title="Unsaved changes" />}
-        <button className="btn" disabled={!dirty} onClick={load}><Undo2 size={14} /> Revert</button>
+        <button className="btn" disabled={past.length === 0} title="Undo the last change (Ctrl+Z)" onClick={undo}><Undo2 size={14} /> Undo</button>
+        <button className="btn" disabled={!dirty} title="Drop all unsaved changes" onClick={load}><RotateCcw size={14} /> Revert</button>
         <button className="btn primary" disabled={!dirty || !cfg} onClick={save}><Save size={14} /> Save</button>
       </header>
 
-      {info.firstRun && <div className="banner info">Welcome! A starter menu was created. Edit it below, then press <b>Save</b>. Your trigger is <b>{cfg ? triggerSummary(cfg) : ""}</b>.</div>}
+      {info.firstRun && welcome && cfg && (
+        <div className="banner info row between">
+          <span>Welcome! Try it now: use <b>{triggerSummary(cfg)}</b> anywhere, then rest the pointer on a slice. Make the menu your own below and press <b>Save</b>.</span>
+          <button type="button" className="icon-btn" aria-label="Close" title="Close" onClick={() => setWelcome(false)}><X size={15} /></button>
+        </div>
+      )}
+      {outside && <div className="banner err">The configuration was changed outside this window, for example with the <code>larp</code> command. <b>Revert</b> loads that version; <b>Save</b> replaces it with yours.</div>}
       {info.loadError && cfg && <div className="banner err">Config problem: {info.loadError}</div>}
 
       <main className="content">
