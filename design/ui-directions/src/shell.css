@@ -1,0 +1,13 @@
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden}button,input,select{font:inherit;color:inherit}
+body{font:14px/1.45 "Segoe UI Variable Text","Segoe UI",Inter,system-ui,sans-serif}
+#stage{position:fixed;inset:0;outline:none;user-select:none;-webkit-user-select:none;cursor:default;touch-action:none}#desk{position:absolute;inset:0}#desk svg{display:block}
+.ring-svg{position:absolute;inset:0;display:block;overflow:visible}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#settings{position:fixed;inset:0 0 44px;overflow:auto}body[data-view=overlay] #settings,body[data-view=settings] #stage,body[data-view=settings] #hint,body[data-view=settings] .ring-only{display:none}
+[data-preview]{position:relative;touch-action:none;user-select:none}
+#bar{position:fixed;z-index:9;left:0;right:0;bottom:0;height:44px;padding:0 14px;display:flex;align-items:center;gap:14px;background:#17181a;color:#c9cbcf;font:12.5px/1 "Segoe UI",Inter,system-ui,sans-serif;white-space:nowrap;overflow-x:auto;overflow-y:hidden}
+#bar strong{color:#fff;font-weight:600}#bar a{color:#c9cbcf}#bar .grp{display:inline-flex;gap:2px}#bar button{background:none;border:0;padding:7px 10px;border-radius:5px;cursor:pointer;color:#c9cbcf}#bar button:hover{background:#2a2c30}#bar button[aria-pressed=true]{background:#e9eaec;color:#111}#bar select{background:#2a2c30;border:0;border-radius:5px;padding:5px;color:#fff}
+#bar :focus-visible{outline:2px solid #fff;outline-offset:-2px}
+#hint{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);background:#17181a;color:#fff;padding:9px 16px;border-radius:6px;display:flex;gap:12px;font-size:13px;pointer-events:none;transition:opacity .15s}#hint b{font-weight:600}#hint span{color:#c9cbcf}
+#stage.open~#hint{opacity:0}#toast{position:fixed;right:16px;bottom:58px;background:#17181a;color:#fff;padding:9px 14px;border-radius:6px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .15s}#toast.on{opacity:1}
+.embed #bar,.embed #hint,.embed #toast{display:none}#cur{position:fixed;left:0;top:0;z-index:20;pointer-events:none}
+.ic{flex:none;display:block}
