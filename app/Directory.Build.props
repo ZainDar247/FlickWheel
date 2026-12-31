@@ -1,0 +1,8 @@
+<Project>
+  <!-- one version number for everything: the one in package.json -->
+  <PropertyGroup>
+    <LarpPackageJson>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../package.json'))</LarpPackageJson>
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($(LarpPackageJson), '(?&lt;=.version.:\s*.)\d+\.\d+\.\d+'))</Version>
+    <LarpPackageJson />
+  </PropertyGroup>
+</Project>

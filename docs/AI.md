@@ -10,6 +10,7 @@ This page is enough for most tasks. `larp help <command>` gives exact options; `
 
 Try `larp --version`. The app adds it to the PATH on its first run, but terminals opened before that don't see it. If it isn't found, `larp.exe` sits next to `productivity.larp.exe`:
 
+- `%LOCALAPPDATA%\Programs\productivity.larp\` after using the installer
 - `app\Larp.App\bin\Release\net10.0-windows\` after `npm run app`
 - `publish\` after `npm run app:build`
 
@@ -28,7 +29,7 @@ There is no save step. A successful command is live at once if the result says `
 ## Rules
 
 - **Ask before** `remove --force`, `config reset`, `config apply`, `set --kind item --force`, `trigger remove`,
-  `trigger add --force`, `startup on/off`, `app quit`, or editing the hosts file. Say what it will affect.
+  `trigger add --force`, `startup on/off`, `update install`, `app quit`, or editing the hosts file. Say what it will affect.
 - **Ask before `larp run <id>`.** It really starts the program or connection. `--dry-run` only checks it.
 - **Never ask for, type or store passwords.** Remote desktop passwords are entered by the person in the Windows
   prompt. For other secrets have them run `larp env set NAME --stdin` themselves, and use `${NAME}`.
@@ -87,6 +88,8 @@ trying things out. Parallel commands are safe; they wait for each other.
 | Looks | `larp theme show`, `larp theme presets`, `larp theme set --preset ocean --scale 90` |
 | Hover or click | `larp behavior set --activation click` |
 | Start with Windows | `larp startup status`, `on`, `off` |
+| Updates | `larp update`, `larp update install` |
+| `larp` in any terminal | `larp path status`, `on`, `off` |
 | Variables | `larp env list`, `larp env set NAME value` |
 | Problems | `larp validate` |
 | The app | `larp app status`, `start`, `restart`, `quit`, `settings`, `menu` |

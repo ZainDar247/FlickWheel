@@ -19,9 +19,14 @@ internal sealed class TrayContext : ApplicationContext
     private readonly TriggerService _triggers;
     private readonly RegisteredWaitHandle _showWait;
 
+    private readonly UpdateService _updates;
+    private readonly ToolStripMenuItem _updateItem = new("Check for updates");
+    private string? _announced;
+    private Action? _balloonClick;
+
     private readonly bool _background;
 
-    public TrayContext(ConfigStore store, EventWaitHandle showSignal, bool background)
+    public TrayContext(ConfigStore store, EventWaitHandle showSignal, bool background, bool updated)
     {
         _store = store;
         _background = background;
@@ -42,6 +47,8 @@ internal sealed class TrayContext : ApplicationContext
         settings = _settings = new SettingsController(() => Url("settings"), icon);
         triggers = _triggers = new TriggerService(_ui, () => _overlay.Visible, _overlay.Toggle, _overlay.Open);
 
+        _updates = _web.Services.GetRequiredService<UpdateService>();
+
         _tray = new NotifyIcon
         {
             Icon = icon,
@@ -50,6 +57,10 @@ internal sealed class TrayContext : ApplicationContext
             ContextMenuStrip = BuildMenu(),
         };
         _tray.DoubleClick += (_, _) => _settings.Open();
+
+        _tray.BalloonTipClicked += (_, _) => _balloonClick?.Invoke();
+        _updates.Changed += s => { if (_ui.IsHandleCreated) _ui.BeginInvoke(() => ShowUpdate(s)); };
+        if (updated) Balloon($"Updated to version {_updates.State.Current}.");
 
         // a second launch just asks the running instance to show its settings
         _showWait = ThreadPool.RegisterWaitForSingleObject(showSignal, (_, _) => _ui.BeginInvoke(_settings.Open), null, Timeout.Infinite, false);
@@ -66,8 +77,9 @@ internal sealed class TrayContext : ApplicationContext
     {
         try
         {
+            if (!AppPaths.IsDefault(_store.Dir)) return; // a second copy on its own config folder doesn't take over the command
             if (!File.Exists(Path.Combine(AppContext.BaseDirectory, "larp.exe")) || !CliOnPath.Register(AppContext.BaseDirectory)) return;
-            _ui.BeginInvoke(() => _tray.ShowBalloonTip(6000, "productivity.larp", "The larp command is ready: open a new terminal and type \"larp help\".", ToolTipIcon.Info));
+            _ui.BeginInvoke(() => Balloon("The larp command is ready: open a new terminal and type \"larp help\"."));
         }
         catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or IOException or InvalidOperationException) { /* the guide explains how to add it by hand */ }
     }
@@ -92,9 +104,45 @@ internal sealed class TrayContext : ApplicationContext
         catch (LarpException e)
         {
             // e.g. the shortcut is invalid or the hook couldn't be installed: let the user fix it in Settings
-            _tray.ShowBalloonTip(6000, "productivity.larp", $"The trigger isn't active: {e.Message}", ToolTipIcon.Warning);
+            Balloon($"The trigger isn't active: {e.Message}", ToolTipIcon.Warning);
             if (!_background) _settings.Open();
         }
+    }
+
+    private void Balloon(string text, ToolTipIcon icon = ToolTipIcon.Info, Action? click = null)
+    {
+        _balloonClick = click;
+        _tray.ShowBalloonTip(6000, "productivity.larp", text, icon);
+    }
+
+    private void ShowUpdate(UpdateState s)
+    {
+        _updateItem.Enabled = !s.Installing;
+        _updateItem.Text = s.Installing ? $"Updating... {s.Percent}%" : s.Available is not null && s.Installed ? $"Update to {s.Available}" : "Check for updates";
+        // say it once per version; after that the tray menu and Settings show it
+        if (s.Available is null || !s.Installed || s.Available == _announced) return;
+        _announced = s.Available;
+        Balloon($"Version {s.Available} is available. Click here to update; your menu is kept.", click: () => _ = UpdateAsync());
+    }
+
+    /// <summary>The tray's one entry: installs the version that was found, or looks for one.</summary>
+    private async Task UpdateAsync()
+    {
+        try
+        {
+            if (_updates.State.Installing) return;
+            if (_updates.State is { Available: not null, Installed: true })
+            {
+                // Settings has the same button and warns about unsaved edits, so don't close it behind the user's back
+                if (_settings.Form is { IsDisposed: false, Visible: true }) { _settings.Open(); return; }
+                await _updates.InstallAsync();
+                return;
+            }
+            var s = await _updates.CheckAsync();
+            if (s.Available is null) Balloon($"You have the newest version ({s.Current}).");
+            else if (!s.Installed) Balloon($"Version {s.Available} is available. This copy was built from the source code: get the newer source and run start.cmd.");
+        }
+        catch (LarpException e) { Balloon(e.Message, ToolTipIcon.Warning); }
     }
 
     private ContextMenuStrip BuildMenu()
@@ -108,11 +156,13 @@ internal sealed class TrayContext : ApplicationContext
             try { Autostart.Set(Environment.ProcessPath!, !Autostart.IsEnabled(Environment.ProcessPath!)); }
             catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or IOException)
             {
-                _tray.ShowBalloonTip(5000, "productivity.larp", $"Couldn't change the startup setting: {e.Message}", ToolTipIcon.Warning);
+                Balloon($"Couldn't change the startup setting: {e.Message}", ToolTipIcon.Warning);
             }
         };
         menu.Opening += (_, _) => startup.Checked = Autostart.IsEnabled(Environment.ProcessPath!); // may have been changed from Settings
         menu.Items.Add(startup);
+        _updateItem.Click += (_, _) => _ = UpdateAsync();
+        menu.Items.Add(_updateItem);
         menu.Items.Add("Hard refresh (restart)", null, (_, _) => HardRefresh());
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Quit", null, (_, _) => ExitThread());
@@ -128,7 +178,7 @@ internal sealed class TrayContext : ApplicationContext
         }
         catch (Exception e)
         {
-            _tray.ShowBalloonTip(5000, "productivity.larp", $"Couldn't restart: {e.Message}", ToolTipIcon.Warning);
+            Balloon($"Couldn't restart: {e.Message}", ToolTipIcon.Warning);
             return;
         }
         ExitThread();

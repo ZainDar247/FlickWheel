@@ -13,7 +13,9 @@ public sealed record LarpWebOptions(
     /// <summary>Folder containing <c>ui/app.js</c> and <c>ui/app.css</c> (the built React bundle).</summary>
     string WebRoot,
     /// <summary>0 = pick a free port.</summary>
-    int Port = 0)
+    int Port = 0,
+    /// <summary>Where new versions come from; tests pass their own.</summary>
+    Updater? Updater = null)
 {
     public static string NewToken() => Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
 }

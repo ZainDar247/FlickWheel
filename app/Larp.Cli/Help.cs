@@ -23,6 +23,7 @@ public static class Help
           theme                  preset, sizes, colours, animation
           behavior               hover or click, hover time, cursor re-centring
           startup                start with Windows
+          path                   type `larp` in any terminal
           env                    values for ${NAME} placeholders (.env)
 
         Configuration
@@ -33,6 +34,7 @@ public static class Help
 
         The app
           app                    status, start, restart, quit, settings, menu
+          update                 look for a newer version, and install it
           docs [ai]              print the full guide, or the short guide for AI assistants
           help <topic>           details on a command, or: help rdp, help quoting
 
@@ -107,8 +109,10 @@ public static class Help
 
             --mode is the look of the Settings window. Choosing a preset clears colours and mode set earlier.
             """,
-        ["behavior"] = "larp behavior show\nlarp behavior set [--activation hover|click] [--dwell-ms 0-1000] [--warp-cursor true|false]",
+        ["behavior"] = "larp behavior show\nlarp behavior set [--activation hover|click] [--dwell-ms 0-1000] [--warp-cursor true|false]\n                  [--check-updates true|false]\n\n--check-updates is the app's own daily look for a new version.",
+        ["update"] = "larp update [check]     is there a newer version?\nlarp update install     download and install it; the app restarts by itself and keeps your menu\n\nOnly for copies installed with the installer. Versions come from the project's GitHub releases.",
         ["startup"] = "larp startup status|on|off\n\nStarts the app silently in the tray when you sign in to Windows.",
+        ["path"] = "larp path status|on|off\n\nPuts the folder of this larp.exe on your PATH, so `larp` works in any terminal opened afterwards.\nThe app does this by itself on its first run.",
         ["env"] = """
             larp env list                    names only, never values
             larp env set <NAME> <value>
@@ -168,7 +172,7 @@ public static class Help
     private static readonly Dictionary<string, string[]> Aliases = new()
     {
         ["ls"] = ["list"], ["rm"] = ["remove"], ["delete"] = ["remove"], ["del"] = ["remove"], ["edit"] = ["set"], ["change"] = ["set"],
-        ["update"] = ["set"], ["mv"] = ["move"], ["cp"] = ["duplicate"], ["copy"] = ["duplicate"], ["icon"] = ["icons"], ["triggers"] = ["trigger"],
+        ["mv"] = ["move"], ["cp"] = ["duplicate"], ["copy"] = ["duplicate"], ["icon"] = ["icons"], ["triggers"] = ["trigger"],
         ["themes"] = ["theme"], ["behaviour"] = ["behavior"], ["check"] = ["validate"], ["backups"] = ["backup"], ["get"] = ["show"],
         ["enable"] = ["on"], ["disable"] = ["off"], ["stop"] = ["quit"], ["exit"] = ["quit"], ["folder"] = ["add"], ["item"] = ["add"],
     };

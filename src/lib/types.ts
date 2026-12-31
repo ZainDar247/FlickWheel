@@ -75,6 +75,8 @@ export interface Theme {
 export interface Behavior {
   dwellMs: number;
   warpCursor: boolean;
+  /** Look for a new version once a day (installed copies only). */
+  checkForUpdates: boolean;
   /** "hover": resting on a slice fires it after dwellMs (a click fires it at once). "click": only a click / Enter fires it. */
   activation: "hover" | "click";
 }
@@ -133,7 +135,7 @@ export const triggerSummary = (c: Pick<Config, "trigger">): string =>
   triggersOf(c).map((t) => (t.type === "keyboard" ? t.shortcut : `the ${t.button} mouse button`)).join(" or ");
 
 export const DEFAULT_THEME: Theme = buildTheme();
-export const DEFAULT_BEHAVIOR: Behavior = { dwellMs: 150, warpCursor: true, activation: "hover" };
+export const DEFAULT_BEHAVIOR: Behavior = { dwellMs: 150, warpCursor: true, checkForUpdates: true, activation: "hover" };
 
 export const resolveTheme = (c: Config): Theme => buildTheme(c.theme);
 export const resolveBehavior = (c: Config): Behavior => ({ ...DEFAULT_BEHAVIOR, ...c.behavior });

@@ -7,7 +7,7 @@ namespace Larp.Core;
 public static class AppPaths
 {
     public const string ConfigDirVariable = "LARP_CONFIG_DIR";
-    public const string InstanceMutex = @"Local\larp.productivity.instance";
+    private const string InstancePrefix = @"Local\larp.productivity.";
 
     /// <summary>
     /// The config folder (explicit override, then LARP_CONFIG_DIR, then %APPDATA%\larp.productivity) and where its
@@ -22,10 +22,20 @@ public static class AppPaths
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "productivity.larp", "config-backups"));
     }
 
+    /// <summary>Is this the folder the app uses when nobody chose another one?</summary>
+    public static bool IsDefault(string dir) => Normal(dir) ==
+        Normal(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "larp.productivity"));
+
+    /// <summary>One running app per config folder. The installer (installer/larp.iss) knows the name for the normal folder.</summary>
+    public static string InstanceMutex(string dir) => InstancePrefix + "instance" + Suffix(dir);
+
+    /// <summary>Signalled to make the running app show its Settings.</summary>
+    public static string ShowEvent(string dir) => InstancePrefix + "show" + Suffix(dir);
+
+    private static string Suffix(string dir) => IsDefault(dir) ? "" : "." + Hash(dir);
+    private static string Normal(string dir) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(dir)).ToUpperInvariant();
+    private static string Hash(string dir) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Normal(dir))))[..16];
+
     /// <summary>One control pipe per config folder, so a CLI pointed at a scratch folder can never reach the real app.</summary>
-    public static string PipeName(string dir)
-    {
-        var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(dir)).ToUpperInvariant();
-        return "larp.productivity." + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(full)))[..16];
-    }
+    public static string PipeName(string dir) => "larp.productivity." + Hash(dir);
 }

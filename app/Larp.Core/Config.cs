@@ -11,7 +11,7 @@ public sealed record KeyboardTrigger(string Shortcut, TriggerMode Mode, int Hold
 
 public sealed record MouseTrigger(MouseButton Button, TriggerMode Mode, int HoldMs) : Trigger(Mode, HoldMs);
 
-public sealed record Behavior(int DwellMs, bool WarpCursor)
+public sealed record Behavior(int DwellMs, bool WarpCursor, bool CheckForUpdates = true)
 {
     public static Behavior Default { get; } = new(150, true);
 }

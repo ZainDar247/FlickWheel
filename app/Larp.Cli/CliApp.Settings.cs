@@ -188,7 +188,7 @@ public sealed partial class CliApp
     private void BehaviorCmd(List<string> rest)
     {
         var (sub, r) = SubCommand(rest, "show", "show", "set");
-        var a = sub == "set" ? Parse(r, ["activation", "dwell-ms", "warp-cursor"]) : Parse(r);
+        var a = sub == "set" ? Parse(r, ["activation", "dwell-ms", "warp-cursor", "check-updates"]) : Parse(r);
         a.Take();
 
         static JsonObject View(JsonObject root)
@@ -199,6 +199,7 @@ public sealed partial class CliApp
                 ["activation"] = MenuTree.Str(b, "activation") ?? "hover",
                 ["dwellMs"] = b?["dwellMs"]?.DeepClone() ?? 150,
                 ["warpCursor"] = b?["warpCursor"]?.DeepClone() ?? true,
+                ["checkForUpdates"] = b?["checkForUpdates"]?.DeepClone() ?? true,
             };
         }
         static string Text(JsonObject v) => string.Join("\n", v.Select(kv => $"{kv.Key}: {kv.Value}"));
@@ -210,7 +211,7 @@ public sealed partial class CliApp
             Emit(a, new JsonObject { ["behavior"] = v }, text);
             return;
         }
-        if (!a.AnyValue("activation", "dwell-ms", "warp-cursor")) throw new UsageException("nothing to change; give --activation, --dwell-ms or --warp-cursor");
+        if (!a.AnyValue("activation", "dwell-ms", "warp-cursor", "check-updates")) throw new UsageException("nothing to change; give --activation, --dwell-ms, --warp-cursor or --check-updates");
         Mutate(a, (_, root) =>
         {
             var b = Section(root, "behavior");
@@ -221,6 +222,7 @@ public sealed partial class CliApp
                 if (ms == 0) _warnings.Add("with a hover time of 0, any pointer movement can start an action");
             }
             if (a.Bool("warp-cursor") is { } warp) b["warpCursor"] = warp;
+            if (a.Bool("check-updates") is { } check) b["checkForUpdates"] = check;
             var v = View(root);
             return (new JsonObject { ["behavior"] = v }, Text(v));
         });
@@ -241,6 +243,44 @@ public sealed partial class CliApp
         if (sub != "status") Autostart.Set(RequireAppExe(), sub == "on");
         var on = Autostart.IsEnabled(AppExe);
         Emit(a, new JsonObject { ["enabled"] = on }, on ? "starts when you sign in to Windows" : "does not start when you sign in");
+    }
+
+    /// <summary>Works without the running app: the installer closes and restarts it.</summary>
+    private void Update(List<string> rest)
+    {
+        var (sub, r) = SubCommand(rest, "check", "check", "install");
+        var a = Parse(r);
+        a.Take();
+        var updater = new Updater();
+        var found = updater.CheckAsync().GetAwaiter().GetResult();
+        var data = new JsonObject { ["current"] = updater.Current, ["available"] = found?.Version, ["installed"] = updater.Installed };
+        if (found is null) { Emit(a, data, $"you have the newest version ({updater.Current})"); return; }
+        if (sub == "check")
+        {
+            Emit(a, data, $"version {found.Version} is available (you have {updater.Current})\n" + (updater.Installed ? "install it with `larp update install`"
+                : "this copy was built from the source code: get the newer source code and run start.cmd"));
+            return;
+        }
+        if (a.DryRun) { data["dryRun"] = true; Emit(a, data, $"would install version {found.Version}"); return; }
+        updater.InstallAsync(found).GetAwaiter().GetResult();
+        data["installing"] = true;
+        Emit(a, data, $"installing version {found.Version}; if the app was running, it restarts by itself in a moment");
+    }
+
+    /// <summary>Whether `larp` can be typed in any terminal. The app and the installer turn it on; this is for changing it.</summary>
+    private void PathCmd(List<string> rest)
+    {
+        var (sub, r) = SubCommand(rest, "status", "status", "on", "off");
+        var a = Parse(r);
+        a.Take();
+        if (!OperatingSystem.IsWindows()) throw new LarpException("changing the PATH is only available on Windows");
+        var folder = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
+        if (sub != "status" && a.DryRun) { Emit(a, new JsonObject { ["dryRun"] = true, ["folder"] = folder }, $"would turn {sub} typing `larp` in any terminal"); return; }
+        if (sub == "on") CliOnPath.Register(folder, force: true);
+        if (sub == "off") CliOnPath.Unregister(folder);
+        var on = CliOnPath.IsRegistered(folder);
+        Emit(a, new JsonObject { ["onPath"] = on, ["folder"] = folder },
+            on ? $"on: type `larp` in any terminal opened from now on\n{folder}" : $"off: use the full path\n{Path.Combine(folder, "larp.exe")}");
     }
 
     // ---------------- .env ----------------

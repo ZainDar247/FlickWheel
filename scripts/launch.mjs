@@ -7,6 +7,10 @@ import { resolve } from "node:path";
 const root = resolve(import.meta.dirname, "..");
 const exe = resolve(root, "app/Larp.App/bin/Release/net10.0-windows/productivity.larp.exe");
 
+// a running copy locks the files that are about to be replaced
+const larp = resolve(root, "app/Larp.App/bin/Release/net10.0-windows/larp.exe");
+if (existsSync(larp)) spawnSync(larp, ["app", "quit"], { stdio: "ignore" });
+
 const b = spawnSync("dotnet", ["build", "app/Larp.App", "-c", "Release", "-nologo", "-v", "q"], { cwd: root, stdio: "inherit", shell: true });
 if (b.status !== 0) {
   console.error("\nBuild failed. If productivity.larp is already running, quit it from its tray icon first (it locks its own files), then run this again.");

@@ -8,7 +8,6 @@
     <RootNamespace>Larp.Cli</RootNamespace>
     <!-- larp.exe ships next to productivity.larp.exe (Larp.App references this project) -->
     <AssemblyName>larp</AssemblyName>
-    <Version>0.1.0</Version>
     <InvariantGlobalization>true</InvariantGlobalization>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>

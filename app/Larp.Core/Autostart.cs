@@ -21,10 +21,11 @@ public static class Autostart
         return key?.GetValue(ValueName) is string v && v.Contains(appExe, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>Turning it off leaves the entry of another copy of the app alone.</summary>
     public static void Set(string appExe, bool enabled)
     {
         using var key = Registry.CurrentUser.CreateSubKey(RunKey, writable: true);
         if (enabled) key.SetValue(ValueName, $"\"{appExe}\" {BackgroundFlag}");
-        else key.DeleteValue(ValueName, throwOnMissingValue: false);
+        else if (IsEnabled(appExe)) key.DeleteValue(ValueName, throwOnMissingValue: false);
     }
 }

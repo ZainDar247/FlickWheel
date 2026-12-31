@@ -45,17 +45,33 @@ every request except the static bundle needs a **secret token generated at each 
 windows know it); a **Host-header check** blocks DNS-rebinding from web pages. The UI never sends commands — it only
 says *which menu item id* was chosen, and the server looks the action up in its own copy of the config.
 
-## Getting started (Windows)
+## Install it
 
-Prerequisites: [.NET 10 SDK](https://dotnet.microsoft.com/download), [Node 20+](https://nodejs.org), and the
-WebView2 Runtime (already part of Windows 10/11).
+Run `productivity.larp-setup.exe` and follow the wizard. It installs for your Windows account only, needs no
+administrator rights, and brings everything the app needs. If the PC has no WebView2 Runtime (current Windows has it),
+the app gets it from Microsoft the first time it starts. Uninstall it from Windows Settings > Apps.
+
+The installer isn't signed, so Windows may say "Windows protected your PC": choose **More info**, then **Run anyway**.
+
+## Run it from the source code
+
+Double-click `start.cmd`. It installs the .NET 10 SDK and Node.js with winget if they are missing (Windows may ask for
+your permission; by running it you accept their licences), then builds and starts the app. Or do it yourself with the
+[.NET 10 SDK](https://dotnet.microsoft.com/download) and [Node 20+](https://nodejs.org):
 
 ```powershell
 npm install
 copy .env.example .env      # then edit it — .env is git-ignored
 npm run app                 # builds the UI, then runs the app (tray icon appears)
 npm run app:build           # publishes to ./publish
+npm run installer           # builds dist/productivity.larp-setup.exe
 ```
+
+`npm run installer` needs [Inno Setup](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`). The
+version comes from `package.json`: raise it for each release. Running a newer installer updates the app and keeps the menu.
+Installed copies offer the newest [release](https://github.com/ZainDar247/Productivity-Larp/releases) by themselves. To publish one, make a
+release tagged `v` plus the version (`v0.2.0`) with `productivity.larp-setup.exe` attached under exactly that name.
+For a silent install use `/VERYSILENT`, with `/DIR="folder"` and `/TASKS="desktopicon,startup"` if you want them.
 
 On first launch a starter menu is written and the Settings window opens. The app then lives in the tray.
 If the foreground window is an *elevated* (run-as-administrator) program, Windows doesn't let a normal app's hooks
@@ -123,6 +139,7 @@ app/Larp.Cli/           larp.exe, the command line                              
 app/Larp.App/           Windows shell: hooks, overlay, settings, tray               (net10.0-windows)
 app/Larp.DevHost/       MVC backend + fake desktop for dev/tests on any OS
 app/Larp.Tests/         xUnit
+installer/              the setup wizard (Inno Setup)
 docs/                   GUIDE.md (people), AI.md (AI assistants); both are built into larp.exe (`larp docs`)
 assets/                 app icon, icon names for the CLI (npm run icons)
 config.example.json  config.starter.json  .env.example

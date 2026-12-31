@@ -21,7 +21,8 @@ public static class ConfigParser
             var behavior = root.TryGetProperty("behavior", out var b) && b.ValueKind == JsonValueKind.Object
                 ? new Behavior(
                     OptInt(b, "dwellMs", "behavior") ?? Behavior.Default.DwellMs,
-                    OptBool(b, "warpCursor", "behavior") ?? Behavior.Default.WarpCursor)
+                    OptBool(b, "warpCursor", "behavior") ?? Behavior.Default.WarpCursor,
+                    OptBool(b, "checkForUpdates", "behavior") ?? Behavior.Default.CheckForUpdates)
                 : Behavior.Default;
 
             var menuEl = Req(root, "menu", "config");

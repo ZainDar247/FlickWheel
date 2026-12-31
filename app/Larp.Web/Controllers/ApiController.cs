@@ -12,7 +12,7 @@ public sealed record PickRequest(string? Title, string[]? Extensions);
 
 /// <summary>The JSON API the React UI talks to. Every call is token-protected by <see cref="LocalOnlyMiddleware"/>.</summary>
 [ApiController, Route("api")]
-public sealed class ApiController(ConfigStore store, IDesktop desktop, AppService app) : ControllerBase
+public sealed class ApiController(ConfigStore store, IDesktop desktop, AppService app, UpdateService updates) : ControllerBase
 {
     [HttpGet("config")]
     public ConfigPayload GetConfig() => new(store.RawText(), store.LoadError, store.Dir, store.FirstRun);
@@ -68,6 +68,24 @@ public sealed class ApiController(ConfigStore store, IDesktop desktop, AppServic
         {
             return Problem400(new LarpException($"could not change the Windows startup setting: {e.Message}"));
         }
+    }
+
+    [HttpGet("update")]
+    public UpdateState GetUpdate() => updates.State;
+
+    [HttpPost("update/check")]
+    public async Task<IActionResult> CheckUpdate()
+    {
+        try { return Ok(await updates.CheckAsync()); }
+        catch (LarpException e) { return Problem400(e); }
+    }
+
+    /// <summary>Installs the version found earlier; the page can't name another one.</summary>
+    [HttpPost("update/install")]
+    public async Task<IActionResult> InstallUpdate()
+    {
+        try { await updates.InstallAsync(); return NoContent(); }
+        catch (LarpException e) { return Problem400(e); }
     }
 
     [HttpPost("config-dir/open")]

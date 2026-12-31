@@ -16,7 +16,17 @@ export interface OpenPayload {
   h: number;
 }
 
-export type BridgeEvent = "menu:open" | "menu:close" | "config:changed";
+export interface UpdateState {
+  current: string;
+  /** false for a copy built from source, which can't update itself. */
+  installed: boolean;
+  available: string | null;
+  installing: boolean;
+  percent: number;
+  error: string | null;
+}
+
+export type BridgeEvent = "menu:open" | "menu:close" | "config:changed" | "update:changed";
 
 export interface Bridge {
   /** false when running in a plain browser (npm run dev) with a mock backend. */
@@ -36,6 +46,10 @@ export interface Bridge {
   /** Is the app registered to start when the user signs in to Windows? */
   getAutostart(): Promise<boolean>;
   setAutostart(enabled: boolean): Promise<boolean>;
+  getUpdate(): Promise<UpdateState>;
+  checkUpdate(): Promise<UpdateState>;
+  /** Install the version found by the last check; the app then restarts by itself. */
+  installUpdate(): Promise<void>;
   pickFile(opts?: { title?: string; extensions?: string[] }): Promise<string | null>;
   /** Add the auth token to a same-origin URL (for <img src>). */
   assetUrl(path: string): string;
@@ -78,6 +92,9 @@ const native: Bridge = {
   openConfigDir: () => api("POST", "/api/config-dir/open"),
   getAutostart: async () => (await api<{ enabled: boolean }>("GET", "/api/startup")).enabled,
   setAutostart: async (enabled) => (await api<{ enabled: boolean }>("PUT", "/api/startup", { enabled })).enabled,
+  getUpdate: () => api("GET", "/api/update"),
+  checkUpdate: () => api("POST", "/api/update/check"),
+  installUpdate: () => api("POST", "/api/update/install"),
   pickFile: async (opts) => (await api<{ path: string | null }>("POST", "/api/pick-file", { title: opts?.title, extensions: opts?.extensions })).path,
   assetUrl: (p) => `${p}${p.includes("?") ? "&" : "?"}t=${encodeURIComponent(token!)}`,
   async on(event, cb) {
@@ -97,6 +114,8 @@ export const mockLog: string[] = [];
 (globalThis as { __larpLog?: string[] }).__larpLog = mockLog;
 // browser-mock only: lets tests push events (e.g. "config:changed") into the UI
 (globalThis as { __larpEmit?: typeof emit }).__larpEmit = emit;
+
+const mockUpdate: UpdateState = { current: "0.0.0", installed: true, available: null, installing: false, percent: 0, error: null };
 
 const mock: Bridge = {
   native: false,
@@ -119,6 +138,9 @@ const mock: Bridge = {
   async openConfigDir() { mockLog.push("open-config-dir"); },
   async getAutostart() { try { return localStorage.getItem("larp.mock.autostart") === "1"; } catch { return false; } },
   async setAutostart(enabled) { try { localStorage.setItem("larp.mock.autostart", enabled ? "1" : "0"); } catch { /* ignore */ } mockLog.push(`autostart:${enabled}`); return enabled; },
+  async getUpdate() { return mockUpdate; },
+  async checkUpdate() { return mockUpdate; },
+  async installUpdate() { mockLog.push("update"); },
   async pickFile() { return null; },
   assetUrl: (p) => p,
   async on(event, cb) {

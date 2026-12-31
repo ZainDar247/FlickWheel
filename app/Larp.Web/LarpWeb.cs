@@ -1,3 +1,4 @@
+using Larp.Core;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.DataProtection;
@@ -35,6 +36,9 @@ public static class LarpWeb
         builder.Services.AddSingleton<EventBus>();
         builder.Services.AddSingleton<AppService>();
         builder.Services.AddHostedService<ControlServer>();
+        builder.Services.AddSingleton(o.Updater ?? new Updater());
+        builder.Services.AddSingleton<UpdateService>();
+        builder.Services.AddHostedService(s => s.GetRequiredService<UpdateService>());
         // nothing here uses cookies/antiforgery, so never persist data-protection keys to disk
         builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
         builder.Services.AddControllersWithViews().AddApplicationPart(typeof(LarpWeb).Assembly);

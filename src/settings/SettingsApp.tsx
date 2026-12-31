@@ -4,6 +4,7 @@ import { bridge } from "../lib/bridge";
 import { parseConfig, resolveTheme, triggersOf, triggerSummary, type Config, type NodeT } from "../lib/types";
 import { duplicateTrigger, takesOverTyping, unfinished } from "../lib/checks";
 import { MenuEditor } from "./MenuEditor";
+import { UpdateBanner, useUpdate } from "./Updates";
 import { AdvancedTab, AppearanceTab, BehaviorTab, TriggerTab } from "./Tabs";
 
 type Tab = "menu" | "trigger" | "appearance" | "behavior" | "advanced";
@@ -40,6 +41,7 @@ export function SettingsApp() {
   const [info, setInfo] = useState({ configDir: "", rawText: "", loadError: null as string | null, firstRun: false });
   const [outside, setOutside] = useState(false);
   const [welcome, setWelcome] = useState(true);
+  const update = useUpdate();
   const [status, setStatus] = useState<{ kind: "ok" | "warn" | "err"; msg: string } | null>(null);
 
   const load = useCallback(async () => {
@@ -121,6 +123,7 @@ export function SettingsApp() {
         <button className="btn primary" disabled={!dirty || !cfg} onClick={save}><Save size={14} /> Save</button>
       </header>
 
+      <UpdateBanner state={update} dirty={dirty} />
       {info.firstRun && welcome && cfg && (
         <div className="banner info row between">
           <span>Welcome! Try it now: use <b>{triggerSummary(cfg)}</b> anywhere, then rest the pointer on a slice. Make the menu your own below and press <b>Save</b>.</span>
@@ -134,7 +137,7 @@ export function SettingsApp() {
         {cfg && tab === "menu" && theme && <MenuEditor cfg={cfg} theme={theme} setMenu={setMenu} />}
         {cfg && tab === "trigger" && <TriggerTab cfg={cfg} setCfg={setCfg} />}
         {cfg && tab === "appearance" && <AppearanceTab cfg={cfg} setCfg={setCfg} />}
-        {cfg && tab === "behavior" && <BehaviorTab cfg={cfg} setCfg={setCfg} />}
+        {cfg && tab === "behavior" && <BehaviorTab cfg={cfg} setCfg={setCfg} update={update} />}
         {tab === "advanced" && (cfg
           ? <AdvancedTab cfg={cfg} setCfg={setCfg} configDir={info.configDir} loadError={info.loadError} rawText={info.rawText} />
           : <div className="advanced">

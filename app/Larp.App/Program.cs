@@ -5,6 +5,8 @@ namespace Larp.App;
 internal static class Program
 {
     public const string RestartFlag = "--restart";
+    /// <summary>Passed by the installer when it starts the app again after an update.</summary>
+    private const string UpdatedFlag = "--updated";
 
     [STAThread]
     private static void Main(string[] args)
@@ -14,24 +16,26 @@ internal static class Program
 
         ApplicationConfiguration.Initialize(); // PerMonitorV2 DPI, visual styles
 
+        var (dir, backups) = AppPaths.Resolve();
+
         // a restart waits for the old instance to finish quitting instead of mistaking it for "already running"
         var restarting = args.Contains(RestartFlag, StringComparer.OrdinalIgnoreCase);
-        var mutex = new Mutex(true, AppPaths.InstanceMutex, out var first);
+        var mutex = new Mutex(true, AppPaths.InstanceMutex(dir), out var first);
         for (var i = 0; restarting && !first && i < 100; i++)
         {
             mutex.Dispose();
             Thread.Sleep(100);
-            mutex = new Mutex(true, AppPaths.InstanceMutex, out first);
+            mutex = new Mutex(true, AppPaths.InstanceMutex(dir), out first);
         }
         using var _ = mutex;
-        using var showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\larp.productivity.show");
+        using var showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, AppPaths.ShowEvent(dir));
         if (!first)
         {
             if (!background) showSignal.Set(); // already running: just bring up its settings
             return;
         }
 
-        var (dir, backups) = AppPaths.Resolve();
+        if (!WebView2Runtime.Ensure()) return;
 
         ConfigStore store;
         try { store = ConfigStore.Open(dir, backups); }
@@ -41,6 +45,6 @@ internal static class Program
             return;
         }
 
-        Application.Run(new TrayContext(store, showSignal, background));
+        Application.Run(new TrayContext(store, showSignal, background, args.Contains(UpdatedFlag, StringComparer.OrdinalIgnoreCase)));
     }
 }

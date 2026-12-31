@@ -65,20 +65,30 @@ network.
 
 ## 2. Get started
 
-You need Windows 10 or 11, the [.NET 10 SDK](https://dotnet.microsoft.com/download) and [Node 20 or newer](https://nodejs.org).
-In the project folder:
+You need Windows 10 or 11 (64-bit).
+
+**With the installer.** Run `productivity.larp-setup.exe`, choose a folder and whether you want a desktop shortcut and
+start with Windows, and finish. Nothing else needs to be installed first, and no administrator rights are needed. Windows
+may warn that it doesn't know the installer, because it isn't signed: choose **More info**, then **Run anyway**.
+
+**From the source code.** Double-click `start.cmd` in the project folder. It installs the .NET 10 SDK and Node.js if they
+are missing (Windows may ask for your permission), then builds and starts the app. If you have both already, this does
+the same:
 
 ```powershell
 npm install
 npm run app
 ```
 
+If the PC has no Microsoft Edge WebView2 Runtime, the app installs it by itself the first time it starts.
+
 The app starts in the tray and the Settings window opens. The command line tool, `larp.exe`, is in the same folder as
 the app:
 
 | You ran | `larp.exe` is in |
 |---|---|
-| `npm run app` | `app\Larp.App\bin\Release\net10.0-windows\` |
+| The installer | `%LOCALAPPDATA%\Programs\productivity.larp\`, unless you chose another folder |
+| `start.cmd` or `npm run app` | `app\Larp.App\bin\Release\net10.0-windows\` |
 | `npm run app:build` | `publish\` |
 
 The first time it runs, the app adds that folder to your PATH, so you can type just `larp` from anywhere. Open a **new**
@@ -88,18 +98,24 @@ terminal (ones that were already open don't know the command yet) and check:
 larp list
 ```
 
-If you move the project, start the app once from its new place and the entry is updated. If you remove the entry
-yourself, the app doesn't put it back.
+If you move the project, start the app once from its new place and the entry is updated. To turn it off, use
+`larp path off`; the app doesn't put it back. `larp path on` does.
 
-If `larp` isn't recognized, use the full path with `&` in front: `& "D:\path\to\larp.exe" list`. To add it to your PATH
-by hand, run this in the project folder and open a new terminal:
+If `larp` isn't recognized, use the full path with `&` in front: `& "D:\path\to\larp.exe" list`. The same with
+`path on` at the end adds it to your PATH.
 
-```powershell
-[Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + (Resolve-Path 'app\Larp.App\bin\Release\net10.0-windows').Path, 'User')
-```
+**Updating.** An installed app looks for a new version once a day and tells you when there is one. Click the message, or
+choose **Update** in Settings or in the tray menu: it downloads the new version, installs it and starts again. Your menu
+is kept. `larp update` checks right away and `larp update install` installs. To stop the daily check, use Settings >
+Behaviour or `larp behavior set --check-updates false`.
 
-**Updating.** Quit the app first (`larp app quit`, or right-click the tray icon and choose Quit), because a running
-app locks its own files. Then run `npm run app` again.
+New versions come from the project's GitHub page, and a download is only installed if it matches the checksum published
+there. The check sends nothing about you or your menu; GitHub sees your internet address, as any website does.
+
+If you run the source code, get the newer source code and run `start.cmd` again.
+
+**Uninstalling.** Open Windows Settings > Apps, find productivity.larp and choose Uninstall. It asks whether to delete
+your menu and settings too; the backups in Documents always stay.
 
 ## 3. Ideas for your menu
 
@@ -130,10 +146,10 @@ productivity.larp when I sign in to Windows", which applies immediately.
 | **Menu** | Add items and folders, drag to rearrange, choose what each one does and how it looks |
 | **Trigger** | Set the keyboard shortcuts and mouse buttons that open the ring |
 | **Appearance** | Pick a theme, sizes and colours, with a live preview |
-| **Behaviour** | Hover or click, hover time, start with Windows |
+| **Behaviour** | Hover or click, hover time, start with Windows, updates |
 | **Advanced** | Edit the raw configuration, open its folder, reset to the starter menu |
 
-Right-click the tray icon for Settings, the config folder, start with Windows, Hard refresh (restart) and Quit.
+Right-click the tray icon for Settings, the config folder, start with Windows, updates, Hard refresh (restart) and Quit.
 
 **Undo** (Ctrl+Z) takes back your last change, and **Revert** drops everything you haven't saved. An orange **!** marks an
 item that isn't finished, for example because no file is chosen yet.
@@ -158,7 +174,8 @@ changes it tells you instead: **Revert** loads the outside version, **Save** rep
 | Pick an image | `--image <file>` (copied into the config folder, as in the window) |
 | Trigger tab | `larp trigger` |
 | Appearance tab | `larp theme` |
-| Behaviour tab | `larp behavior`, `larp startup` |
+| Behaviour tab | `larp behavior`, `larp startup`, `larp update` |
+| (no equivalent) | `larp path`: type `larp` in any terminal |
 | Edit the JSON, reset | `larp config apply`, `larp config reset --force` |
 | Open config folder | `larp config open-folder` |
 | Undo | `larp undo`, `larp redo` |
@@ -567,7 +584,7 @@ Backslashes are doubled in JSON.
 | `run`, in a terminal | `command`, `"terminal": true` | `shell`, `keepOpen`, `cwd` |
 | `settings` | | |
 
-**Behaviour:** `activation` (`hover` or `click`), `dwellMs`, `warpCursor`.
+**Behaviour:** `activation` (`hover` or `click`), `dwellMs`, `warpCursor`, `checkForUpdates` (`true` or `false`).
 
 **Theme:** `preset`, `mode`, `scale` (1 is 100 percent), `innerRadius`, `thickness`, `gap`, `fontSize`, `animation`,
 `accent`, `sliceColor`, `textColor`.

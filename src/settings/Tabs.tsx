@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { UpdateSettings } from "./Updates";
+import type { UpdateState } from "../lib/bridge";
 import { bridge } from "../lib/bridge";
 import { DEFAULT_BEHAVIOR, DEFAULT_LAYOUT, parseConfig, resolveBehavior, resolveTheme, triggersOf, packTriggers, type Config, type MouseButton, type Theme, type ThemeConfig, type Trigger } from "../lib/types";
 import { PRESETS, toHex } from "../lib/themePresets";
@@ -176,7 +178,7 @@ function StartupToggle() {
   );
 }
 
-export function BehaviorTab({ cfg, setCfg }: P) {
+export function BehaviorTab({ cfg, setCfg, update }: P & { update: UpdateState | null }) {
   const b = resolveBehavior(cfg);
   const set = (p: Partial<typeof b>) => setCfg({ ...cfg, behavior: { ...cfg.behavior, ...p } });
   return (
@@ -199,6 +201,7 @@ export function BehaviorTab({ cfg, setCfg }: P) {
       <p className="muted small">Defaults: {DEFAULT_BEHAVIOR.dwellMs} ms, re-centre on.</p>
       <h4>Background</h4>
       <StartupToggle />
+      <UpdateSettings state={update} on={b.checkForUpdates} setOn={(checkForUpdates) => set({ checkForUpdates })} />
       <h4>Keyboard (in the open menu)</h4>
       <ul className="muted">
         <li><kbd>←</kbd> <kbd>↑</kbd> / <kbd>→</kbd> <kbd>↓</kbd> or <kbd>Tab</kbd> — move around the ring</li>

@@ -313,8 +313,8 @@ public sealed partial class CliApp
         Emit(a, new JsonObject { ["id"] = id }, $"started {id}");
     }
 
-    private static LarpException NotRunning() => new(AppIsRunning()
-        ? "the app is running but can't be reached: it is an older version or uses another config folder. Restart it from its tray icon"
+    private LarpException NotRunning() => new(AppIsRunning()
+        ? "the app is running but can't be reached: it is an older version. Restart it from its tray icon"
         : "the app isn't running; start it with `larp app start`");
 
     private void IconsCmd(List<string> rest)

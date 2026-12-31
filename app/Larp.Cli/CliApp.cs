@@ -72,6 +72,8 @@ public sealed partial class CliApp(TextWriter stdout, TextWriter stderr, TextRea
             case "theme": Theme(rest); break;
             case "behavior" or "behaviour": BehaviorCmd(rest); break;
             case "startup": Startup(rest); break;
+            case "update": Update(rest); break;
+            case "path": PathCmd(rest); break;
             case "icons": IconsCmd(rest); break;
             case "env": Env(rest); break;
             case "config": ConfigCmd(rest); break;
@@ -197,12 +199,12 @@ public sealed partial class CliApp(TextWriter stdout, TextWriter stderr, TextRea
     }
 
     /// <summary>Some instance holds the single-instance lock, whether or not we can talk to it.</summary>
-    private static bool AppIsRunning()
+    private bool AppIsRunning()
     {
         if (!OperatingSystem.IsWindows()) return false;
         try
         {
-            if (!Mutex.TryOpenExisting(AppPaths.InstanceMutex, out var m)) return false;
+            if (!Mutex.TryOpenExisting(AppPaths.InstanceMutex(AppPaths.Resolve(_configDir).Dir), out var m)) return false;
             m.Dispose();
             return true;
         }
