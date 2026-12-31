@@ -8,7 +8,7 @@ This page is enough for most tasks. `larp help <command>` gives exact options; `
 
 ## Find the tool
 
-Try `larp --version`. If it isn't on the PATH, `larp.exe` sits next to `productivity.larp.exe`:
+Try `larp --version`. The app adds it to the PATH on its first run, but terminals opened before that don't see it. If it isn't found, `larp.exe` sits next to `productivity.larp.exe`:
 
 - `app\Larp.App\bin\Release\net10.0-windows\` after `npm run app`
 - `publish\` after `npm run app:build`

@@ -81,20 +81,22 @@ the app:
 | `npm run app` | `app\Larp.App\bin\Release\net10.0-windows\` |
 | `npm run app:build` | `publish\` |
 
-To type just `larp` from anywhere, add that folder to your PATH. Run this in the project folder, then open a new
-terminal:
-
-```powershell
-[Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + (Resolve-Path 'app\Larp.App\bin\Release\net10.0-windows').Path, 'User')
-```
-
-Check that it works:
+The first time it runs, the app adds that folder to your PATH, so you can type just `larp` from anywhere. Open a **new**
+terminal (ones that were already open don't know the command yet) and check:
 
 ```powershell
 larp list
 ```
 
-Without the PATH change, use the full path with `&` in front: `& "D:\path\to\larp.exe" list`.
+If you move the project, start the app once from its new place and the entry is updated. If you remove the entry
+yourself, the app doesn't put it back.
+
+If `larp` isn't recognized, use the full path with `&` in front: `& "D:\path\to\larp.exe" list`. To add it to your PATH
+by hand, run this in the project folder and open a new terminal:
+
+```powershell
+[Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + (Resolve-Path 'app\Larp.App\bin\Release\net10.0-windows').Path, 'User')
+```
 
 **Updating.** Quit the app first (`larp app quit`, or right-click the tray icon and choose Quit), because a running
 app locks its own files. Then run `npm run app` again.

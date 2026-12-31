@@ -58,6 +58,18 @@ internal sealed class TrayContext : ApplicationContext
         if (!_background) _settings.Open();
 
         _ = StartAsync(Url("overlay"));
+        _ = Task.Run(PutCliOnPath); // telling the other windows can take a moment: never hold up the start
+    }
+
+    /// <summary>Makes `larp` work in any new terminal. A convenience: if it fails, the app itself is unaffected.</summary>
+    private void PutCliOnPath()
+    {
+        try
+        {
+            if (!File.Exists(Path.Combine(AppContext.BaseDirectory, "larp.exe")) || !CliOnPath.Register(AppContext.BaseDirectory)) return;
+            _ui.BeginInvoke(() => _tray.ShowBalloonTip(6000, "productivity.larp", "The larp command is ready: open a new terminal and type \"larp help\".", ToolTipIcon.Info));
+        }
+        catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or IOException or InvalidOperationException) { /* the guide explains how to add it by hand */ }
     }
 
     private async Task StartAsync(string overlayUrl)

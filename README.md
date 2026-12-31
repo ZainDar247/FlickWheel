@@ -63,7 +63,8 @@ see its keys — run productivity.larp as administrator if you need the trigger 
 
 ### Command line
 
-`larp.exe` is built into the same folder as the app and can do everything the Settings window and tray menu can:
+`larp.exe` is built into the same folder as the app and can do everything the Settings window and tray menu can.
+The app adds that folder to your PATH the first time it runs, so open a new terminal and type:
 
 ```powershell
 larp list
