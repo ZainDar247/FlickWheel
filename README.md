@@ -47,7 +47,7 @@ says *which menu item id* was chosen, and the server looks the action up in its 
 
 ## Install it
 
-Run `productivity.larp-setup.exe` and follow the wizard. It installs for your Windows account only, needs no
+**[Download the installer](https://github.com/ZainDar247/Productivity-Larp/releases/latest/download/productivity.larp-setup.exe)**, run it and follow the wizard. It installs for your Windows account only, needs no
 administrator rights, and brings everything the app needs. If the PC has no WebView2 Runtime (current Windows has it),
 the app gets it from Microsoft the first time it starts. Uninstall it from Windows Settings > Apps.
 
