@@ -9,8 +9,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- config.example.json is the single source of the default menu (also used by the UI and the tests) -->
-    <EmbeddedResource Include="..\..\config.example.json" LogicalName="config.example.json" />
+    <!-- the menu a new user starts with: everything in it must work on any PC. config.example.json shows every feature -->
+    <EmbeddedResource Include="..\..\config.starter.json" LogicalName="config.starter.json" />
   </ItemGroup>
 
 </Project>

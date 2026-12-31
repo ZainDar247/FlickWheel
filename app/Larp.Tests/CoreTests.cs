@@ -26,11 +26,35 @@ public class EnvTests
     }
 }
 
+/// <summary>config.example.json: the menu with every feature that most tests work on.</summary>
+public static class Example
+{
+    public static string Json { get; } = Read();
+    private static string Read()
+    {
+        var d = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(d.FullName, "config.example.json"))) d = d.Parent!;
+        return File.ReadAllText(Path.Combine(d.FullName, "config.example.json"));
+    }
+}
+
 public class ConfigParserTests
 {
+    [Fact] public void Starter_menu_is_valid_and_needs_nothing_a_new_user_lacks()
+    {
+        Assert.IsType<KeyboardTrigger>(ConfigParser.Parse(DefaultConfig.Json).Trigger);
+        Assert.Equal(["USERPROFILE"], Larp.Cli.ConfigLint.Variables(DefaultConfig.Json));
+        Assert.DoesNotContain(".rdp", DefaultConfig.Json);
+    }
+
+    [Theory]
+    [InlineData("K", true)] [InlineData("Shift+K", true)] [InlineData("Space", true)] [InlineData("Left", true)]
+    [InlineData("Ctrl+K", false)] [InlineData("Win+Space", false)] [InlineData("F1", false)] [InlineData("Shift+F12", false)] [InlineData("Pause", false)]
+    public void Knows_which_shortcuts_would_take_over_typing(string s, bool yes) => Assert.Equal(yes, Shortcut.Parse(s).TakesOverTyping);
+
     [Fact] public void Bundled_example_is_valid()
     {
-        var c = ConfigParser.Parse(DefaultConfig.Json);
+        var c = ConfigParser.Parse(Example.Json);
         Assert.IsType<KeyboardTrigger>(c.Trigger);
         Assert.NotNull(c.FindNode("rdp-admin-1"));
         Assert.IsType<RdpAction>(c.FindNode("rdp-admin-1")!.Action);

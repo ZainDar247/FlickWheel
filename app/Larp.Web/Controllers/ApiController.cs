@@ -12,7 +12,7 @@ public sealed record PickRequest(string? Title, string[]? Extensions);
 
 /// <summary>The JSON API the React UI talks to. Every call is token-protected by <see cref="LocalOnlyMiddleware"/>.</summary>
 [ApiController, Route("api")]
-public sealed class ApiController(ConfigStore store, IDesktop desktop, EventBus bus) : ControllerBase
+public sealed class ApiController(ConfigStore store, IDesktop desktop, AppService app) : ControllerBase
 {
     [HttpGet("config")]
     public ConfigPayload GetConfig() => new(store.RawText(), store.LoadError, store.Dir, store.FirstRun);
@@ -21,20 +21,8 @@ public sealed class ApiController(ConfigStore store, IDesktop desktop, EventBus 
     [HttpPut("config")]
     public async Task<IActionResult> SaveConfig([FromBody] SaveRequest req)
     {
-        Config next;
-        try { next = ConfigParser.Parse(req.Json); }
+        try { await app.SaveAsync(req.Json); }
         catch (LarpException e) { return Problem400(e); }
-
-        var previous = store.Current;
-        try { await desktop.ApplyTriggerAsync(next); }
-        catch (LarpException e)
-        {
-            try { await desktop.ApplyTriggerAsync(previous); } catch (LarpException) { /* keep going: report the original error */ }
-            return Problem400(e);
-        }
-
-        store.Save(req.Json);
-        bus.Publish("config:changed");
         return NoContent();
     }
 
@@ -47,28 +35,14 @@ public sealed class ApiController(ConfigStore store, IDesktop desktop, EventBus 
     {
         try
         {
-            var node = store.Current.FindNode(id) ?? throw new LarpException($"unknown menu item `{id}`");
-            var action = node.Action ?? throw new LarpException("this item has no action yet");
-            var prepared = ActionPreparer.Prepare(action, store.EnvLookup());
-
-            if (prepared is SettingsPrepared) await desktop.OpenSettingsAsync();
-            else await desktop.RunAsync(prepared);
-
-            await CloseOverlay();
+            await app.RunAsync(id);
             return NoContent();
         }
         catch (LarpException e) { return Problem400(e); }
     }
 
     [HttpPost("overlay/close")]
-    public async Task<IActionResult> CloseOverlayRequest() { await CloseOverlay(); return NoContent(); }
-
-    /// <summary>Hide the window (desktop) and tell the page to reset (event).</summary>
-    private async Task CloseOverlay()
-    {
-        await desktop.CloseOverlayAsync();
-        bus.Publish("menu:close");
-    }
+    public async Task<IActionResult> CloseOverlayRequest() { await app.CloseOverlayAsync(); return NoContent(); }
 
     [HttpPost("overlay/ready")]
     public async Task<IActionResult> OverlayReady() { await desktop.OverlayReadyAsync(); return NoContent(); }

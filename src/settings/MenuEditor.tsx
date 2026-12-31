@@ -6,7 +6,8 @@ import { addNode, canMoveTo, duplicateNode, findNode, indentNode, locate, mapNod
 import type { Config, NodeT, Theme } from "../lib/types";
 import { Ring } from "../ui/Ring";
 import { iconByName } from "../ui/Glyph";
-import { defaultAction, NodeForm } from "./NodeForm";
+import { missing } from "../lib/checks";
+import { defaultAction, NodeForm, okToEmpty } from "./NodeForm";
 
 interface Props {
   cfg: Config;
@@ -42,6 +43,7 @@ function Row({ node, depth, sel, collapsed, onSel, onToggle, dnd }: {
         </span>
         <span className="tree-icon">{Icon ? <Icon size={15} /> : node.icon ?? ""}</span>
         <span className="tree-label">{node.label ?? node.id}</span>
+        {missing(node) && <span className="todo" title={`Not finished yet: ${missing(node)}`}>!</span>}
         {folder && <span className="badge">{node.children!.length}</span>}
       </div>
       {folder && open && node.children!.map((c) => (
@@ -144,7 +146,7 @@ export function MenuEditor({ cfg, theme, setMenu }: Props) {
     setSel(n.id);
   };
   const remove = () => {
-    if (!sel) return;
+    if (!sel || (node && !okToEmpty(node, "Deleting it"))) return;
     const next = removeNode(menu, sel);
     setMenu(next);
     setSel(next[0]?.id ?? null);

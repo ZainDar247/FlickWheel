@@ -2,15 +2,15 @@ using System.Reflection;
 
 namespace Larp.Core;
 
-/// <summary>The bundled starter menu (config.example.json, embedded).</summary>
+/// <summary>The bundled starter menu (config.starter.json, embedded).</summary>
 public static class DefaultConfig
 {
     public static string Json { get; } = Load();
 
     private static string Load()
     {
-        using var s = typeof(DefaultConfig).Assembly.GetManifestResourceStream("config.example.json")
-            ?? throw new InvalidOperationException("embedded config.example.json missing");
+        using var s = typeof(DefaultConfig).Assembly.GetManifestResourceStream("config.starter.json")
+            ?? throw new InvalidOperationException("embedded config.starter.json missing");
         using var r = new StreamReader(s);
         return r.ReadToEnd();
     }
@@ -60,7 +60,7 @@ public sealed class ConfigStore
         {
             var text = File.ReadAllText(path);
             var config = ConfigParser.Parse(text);
-            if (!firstRun) Backup(backupDir, text);
+            Backup(backupDir, text); // the starter menu too, so the very first change can be undone
             return new ConfigStore(dir, backupDir, config, null, firstRun);
         }
         catch (Exception e) when (e is LarpException or IOException or UnauthorizedAccessException)
@@ -69,12 +69,17 @@ public sealed class ConfigStore
         }
     }
 
-    private const int KeepBackups = 30;
+    private const int KeepBackups = 100;
 
-    private static string? LatestBackup(string backupDir) =>
+    private static string? LatestBackup(string backupDir) => BackupsIn(backupDir).FirstOrDefault();
+
+    private static IReadOnlyList<string> BackupsIn(string backupDir) =>
         Directory.Exists(backupDir)
-            ? Directory.EnumerateFiles(backupDir, "config-*.json").OrderByDescending(Path.GetFileName).FirstOrDefault()
-            : null;
+            ? [.. Directory.EnumerateFiles(backupDir, "config-*.json").OrderByDescending(Path.GetFileName)]
+            : [];
+
+    /// <summary>Full paths of the kept copies of config.json, newest first.</summary>
+    public IReadOnlyList<string> Backups() => BackupsIn(BackupDir);
 
     /// <summary>Keep a timestamped copy of a valid config (skipped if identical to the newest copy). Never throws.</summary>
     private static void Backup(string backupDir, string json)

@@ -1,0 +1,56 @@
+import type { NodeT, Trigger } from "./types";
+
+/** Things that load fine but are almost certainly a mistake. The CLI applies the same rules (Shortcut.cs, ConfigLint.cs). */
+
+const MODIFIERS: Record<string, string> = {
+  ctrl: "ctrl", control: "ctrl", commandorcontrol: "ctrl", cmdorctrl: "ctrl", shift: "shift", alt: "alt", option: "alt",
+  win: "win", super: "win", meta: "win", cmd: "win", command: "win",
+};
+
+function split(shortcut: string) {
+  const parts = shortcut.split("+").map((p) => p.trim().toLowerCase()).filter(Boolean);
+  const mods = new Set(parts.filter((p) => p in MODIFIERS).map((p) => MODIFIERS[p]));
+  const key = (parts.find((p) => !(p in MODIFIERS)) ?? "").replace(/^(key|digit)(?=.$)/, "");
+  return { mods, key };
+}
+
+/** A key people type or edit with, and no Ctrl, Alt or Win: as a trigger it would stop working in every other program. */
+export function takesOverTyping(shortcut: string): boolean {
+  const { mods, key } = split(shortcut);
+  if (!key || mods.has("ctrl") || mods.has("alt") || mods.has("win")) return false;
+  return !/^(f\d{1,2}|capslock|printscreen|pause|insert|ins)$/.test(key);
+}
+
+const same = (t: Trigger) => {
+  if (t.type === "mouse") return `mouse:${t.button}`;
+  const { mods, key } = split(t.shortcut);
+  return `key:${[...mods].sort().join("+")}+${key}`;
+};
+
+/** The first trigger that repeats an earlier one, or null. */
+export function duplicateTrigger(list: Trigger[]): Trigger | null {
+  const seen = new Set<string>();
+  for (const t of list) {
+    if (seen.has(same(t))) return t;
+    seen.add(same(t));
+  }
+  return null;
+}
+
+/** What an item still needs before it can do anything, or null if it is complete. */
+export function missing(n: NodeT): string | null {
+  if (Array.isArray(n.children)) return null;
+  const a = n.action;
+  if (!a) return "choose what it does";
+  switch (a.type) {
+    case "open": return a.path.trim() ? null : "choose a file, folder or app";
+    case "rdp": return a.file.trim() ? null : "choose an .rdp file";
+    case "run": return a.command.trim() ? null : a.terminal ? "enter a command" : "choose a program";
+    case "url": return /^(https?:\/\/)?$/.test(a.url.trim()) ? "enter an address" : null;
+    case "settings": return null;
+  }
+}
+
+export function unfinished(menu: NodeT[]): NodeT[] {
+  return menu.flatMap((n) => [...(missing(n) ? [n] : []), ...(n.children ? unfinished(n.children) : [])]);
+}

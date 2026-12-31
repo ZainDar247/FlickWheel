@@ -38,7 +38,7 @@ public sealed class WebFixture : IAsyncLifetime
     /// <summary>Back to the starter menu — call before each test so tests can't affect each other.</summary>
     public void Reset()
     {
-        Store.Save(DefaultConfig.Json);
+        Store.Save(Example.Json);
         Desktop.Log.Clear(); Desktop.Ran.Clear(); Desktop.RejectTriggers = false; Desktop.Autostart = false;
         Environment.SetEnvironmentVariable("RDP_DIR", null);
     }
@@ -75,6 +75,9 @@ public sealed class FakeDesktop : IDesktop
     public bool Autostart { get; set; }
     public Task<bool> GetAutostartAsync() => Task.FromResult(Autostart);
     public Task SetAutostartAsync(bool enabled) { Autostart = enabled; Log.Add($"autostart:{enabled}"); return Task.CompletedTask; }
+    public Task OpenMenuAsync() { Log.Add("menu"); return Task.CompletedTask; }
+    public Task RestartAsync() { Log.Add("restart"); return Task.CompletedTask; }
+    public Task QuitAsync() { Log.Add("quit"); return Task.CompletedTask; }
 }
 
 public class WebSecurityTests(WebFixture f) : IClassFixture<WebFixture>

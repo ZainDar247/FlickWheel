@@ -16,12 +16,12 @@ internal static class Program
 
         // a restart waits for the old instance to finish quitting instead of mistaking it for "already running"
         var restarting = args.Contains(RestartFlag, StringComparer.OrdinalIgnoreCase);
-        var mutex = new Mutex(true, @"Local\larp.productivity.instance", out var first);
+        var mutex = new Mutex(true, AppPaths.InstanceMutex, out var first);
         for (var i = 0; restarting && !first && i < 100; i++)
         {
             mutex.Dispose();
             Thread.Sleep(100);
-            mutex = new Mutex(true, @"Local\larp.productivity.instance", out first);
+            mutex = new Mutex(true, AppPaths.InstanceMutex, out first);
         }
         using var _ = mutex;
         using var showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\larp.productivity.show");
@@ -31,13 +31,7 @@ internal static class Program
             return;
         }
 
-        var dir = Environment.GetEnvironmentVariable("LARP_CONFIG_DIR")
-                  ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "larp.productivity");
-
-        // backups live in Documents (not AppData) so wiping app data or removing the app can't take them too
-        var backups = Environment.GetEnvironmentVariable("LARP_CONFIG_DIR") is null
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "productivity.larp", "config-backups")
-            : null;
+        var (dir, backups) = AppPaths.Resolve();
 
         ConfigStore store;
         try { store = ConfigStore.Open(dir, backups); }

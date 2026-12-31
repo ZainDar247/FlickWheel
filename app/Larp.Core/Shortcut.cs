@@ -17,6 +17,12 @@ public sealed record Shortcut(bool Ctrl, bool Shift, bool Alt, bool Win, int Vk)
         ["capslock"] = 0x14, ["printscreen"] = 0x2C, ["pause"] = 0x13,
     };
 
+    /// <summary>
+    /// A key people type or edit with, and no Ctrl, Alt or Win: as a trigger it would stop working in every other
+    /// program. Alone, only F1-F24, CapsLock, PrintScreen, Pause and Insert are harmless.
+    /// </summary>
+    public bool TakesOverTyping => !Ctrl && !Alt && !Win && Vk is not (>= 0x70 and <= 0x87 or 0x14 or 0x2C or 0x13 or 0x2D);
+
     /// <summary>Parse e.g. "Ctrl+Shift+Z", "Alt+F5", "Win+Space". Throws <see cref="ConfigException"/> if unusable.</summary>
     public static Shortcut Parse(string text)
     {

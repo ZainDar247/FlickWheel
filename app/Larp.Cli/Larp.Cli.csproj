@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Larp.Cli</RootNamespace>
+    <!-- larp.exe ships next to productivity.larp.exe (Larp.App references this project) -->
+    <AssemblyName>larp</AssemblyName>
+    <Version>0.1.0</Version>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Larp.Core\Larp.Core.csproj" />
+    <!-- names the ring can draw; regenerate with: npm run icons -->
+    <EmbeddedResource Include="..\..\assets\icon-names.txt" LogicalName="icon-names.txt" />
+    <!-- printed by `larp docs`, so the exe alone is enough to learn the tool -->
+    <EmbeddedResource Include="..\..\docs\GUIDE.md" LogicalName="GUIDE.md" />
+    <EmbeddedResource Include="..\..\docs\AI.md" LogicalName="AI.md" />
+  </ItemGroup>
+
+</Project>
