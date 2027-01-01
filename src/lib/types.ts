@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { getLook, type LookId } from "./looks";
 import { getPreset, type RingStyle } from "./themePresets";
 
 export type DisplayMode = "text" | "icon" | "image" | "icon+text" | "image+text";
@@ -33,9 +34,13 @@ export interface NodeT {
 
 /** What may be written in config.json under "theme" (all optional). */
 export interface ThemeConfig {
+  /** How the ring is drawn and moves (see looks.ts). The preset, sizes and colours below belong to "classic"; the other looks use mode, accent, scale and animation. */
+  look: LookId;
+  /** The design of the Settings window; the same as the ring when left out. */
+  settingsLook: LookId;
   /** One of the built-in ring themes (see themePresets.ts). */
   preset: string;
-  /** Settings-window light/dark; defaults to whatever the preset is. */
+  /** Light or dark, for the Settings window and for every look but classic. Defaults to what suits the look or the preset. */
   mode: "dark" | "light";
   /** Optional overrides on top of the preset: */
   accent: string;
@@ -52,6 +57,9 @@ export interface ThemeConfig {
 
 /** The fully resolved theme the ring is drawn with. */
 export interface Theme {
+  look: LookId;
+  settingsLook: LookId;
+  settingsMode: "dark" | "light";
   preset: string;
   mode: "dark" | "light";
   style: RingStyle;
@@ -75,6 +83,8 @@ export interface Theme {
 export interface Behavior {
   dwellMs: number;
   warpCursor: boolean;
+  /** When a folder opens, the ring moves to the pointer. Otherwise it stays, and warpCursor says whether the pointer goes back to the middle. Not for the classic look. */
+  moveRing: boolean;
   /** Look for a new version once a day (installed copies only). */
   checkForUpdates: boolean;
   /** "hover": resting on a slice fires it after dwellMs (a click fires it at once). "click": only a click / Enter fires it. */
@@ -101,13 +111,17 @@ export const DEFAULT_LAYOUT = { innerRadius: 64, thickness: 150, gap: 6, fontSiz
 
 /** Preset first, then any explicit overrides from the config. Old configs (accent/sliceColor/textColor) keep working. */
 export function buildTheme(t: Partial<ThemeConfig> = {}): Theme {
-  const p = getPreset(t.preset);
+  const p = getPreset(t.preset), look = getLook(t.look), settings = t.settingsLook ? getLook(t.settingsLook) : look;
+  const modeOf = (l: typeof look) => t.mode ?? (l.id === "classic" ? (p.isLight ? "light" : "dark") : l.mode);
   const accent = t.accent ?? p.accent;
   const sliceColor = t.sliceColor ?? p.slice;
   const scale = Math.min(1.5, Math.max(0.4, typeof t.scale === "number" ? t.scale : 1));
   return {
+    look: look.id,
     preset: p.id,
-    mode: t.mode ?? (p.isLight ? "light" : "dark"),
+    settingsLook: settings.id,
+    settingsMode: modeOf(settings),
+    mode: modeOf(look),
     style: p.style,
     isLight: p.isLight,
     accent,
@@ -135,7 +149,7 @@ export const triggerSummary = (c: Pick<Config, "trigger">): string =>
   triggersOf(c).map((t) => (t.type === "keyboard" ? t.shortcut : `the ${t.button} mouse button`)).join(" or ");
 
 export const DEFAULT_THEME: Theme = buildTheme();
-export const DEFAULT_BEHAVIOR: Behavior = { dwellMs: 150, warpCursor: true, checkForUpdates: true, activation: "hover" };
+export const DEFAULT_BEHAVIOR: Behavior = { dwellMs: 300, warpCursor: true, moveRing: false, checkForUpdates: true, activation: "hover" };
 
 export const resolveTheme = (c: Config): Theme => buildTheme(c.theme);
 export const resolveBehavior = (c: Config): Behavior => ({ ...DEFAULT_BEHAVIOR, ...c.behavior });

@@ -31,11 +31,11 @@ public sealed class ApiController(ConfigStore store, IDesktop desktop, AppServic
     /// the server's own copy of the config, so a page can never smuggle in a command of its own.
     /// </summary>
     [HttpPost("run/{id}")]
-    public async Task<IActionResult> Run(string id)
+    public async Task<IActionResult> Run(string id, [FromQuery] int linger = 0)
     {
         try
         {
-            await app.RunAsync(id);
+            await app.RunAsync(id, TimeSpan.FromMilliseconds(Math.Clamp(linger, 0, 500)));
             return NoContent();
         }
         catch (LarpException e) { return Problem400(e); }

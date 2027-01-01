@@ -114,35 +114,45 @@ public sealed partial class CliApp
         return o;
     }
 
+    private static string LookOf(JsonObject theme) => MenuTree.Str(theme, "look")?.ToLowerInvariant() is { } l && Catalog.Looks.Contains(l) ? l : Catalog.Looks[0];
+
     private void Theme(List<string> rest)
     {
         // "theme ocean" and "theme set ocean" mean the preset; in Settings, flat is called Minimal
         rest = [.. rest.Select(x => x.Equals("minimal", StringComparison.OrdinalIgnoreCase) ? "flat" : x)];
         if (rest.Count > 0 && Catalog.Presets.Contains(rest[0].ToLowerInvariant())) rest.Insert(0, "set");
-        var (sub, r) = SubCommand(rest, "show", "show", "set", "presets", "reset-colors");
+        else if (rest.Count > 0 && Catalog.Looks.Contains(rest[0].ToLowerInvariant())) rest.InsertRange(0, ["set", "--look"]);
+        var (sub, r) = SubCommand(rest, "show", "show", "set", "looks", "presets", "reset-colors");
         var a = sub == "set"
-            ? Parse(r, ["preset", "mode", "scale", "animation", "accent", "slice-color", "text-color", "clear*", .. Sizes.Select(s => s.Option)])
+            ? Parse(r, ["look", "settings-look", "preset", "mode", "scale", "animation", "accent", "slice-color", "text-color", "clear*", .. Sizes.Select(s => s.Option)])
             : Parse(r);
         if (sub == "set") a.WordAs("preset");
         a.Take();
         switch (sub)
         {
+            case "looks":
+                Emit(a, new JsonObject { ["looks"] = new JsonArray([.. Catalog.Looks.Select(p => (JsonNode)p)]) }, string.Join("\n", Catalog.Looks));
+                return;
             case "presets":
                 Emit(a, new JsonObject { ["presets"] = new JsonArray([.. Catalog.Presets.Select(p => (JsonNode)p)]) }, string.Join("\n", Catalog.Presets));
                 return;
             case "show":
                 var t = Root(Open())["theme"] as JsonObject ?? [];
                 var preset = MenuTree.Str(t, "preset")?.ToLowerInvariant() is { } p && Catalog.Presets.Contains(p) ? p : "dark";
+                var look = LookOf(t);
                 var view = new JsonObject
                 {
+                    ["look"] = look,
+                    ["settingsLook"] = MenuTree.Str(t, "settingsLook") is { } sl ? LookOf(new JsonObject { ["look"] = sl }) : "same",
                     ["preset"] = preset,
-                    ["mode"] = MenuTree.Str(t, "mode") ?? (preset is "light" or "flat" ? "light" : "dark"),
+                    ["mode"] = MenuTree.Str(t, "mode") ?? ((look == "classic" ? preset is "light" or "flat" : Catalog.LightLooks.Contains(look)) ? "light" : "dark"),
                     ["scalePercent"] = t["scale"] is JsonValue sv && sv.TryGetValue<double>(out var sc) ? Math.Round(sc * 100) : 100,
                 };
                 foreach (var s in Sizes) view[s.Key] = t[s.Key]?.DeepClone() ?? s.Default;
                 view["animation"] = t["animation"]?.DeepClone() ?? true;
                 foreach (var c in new[] { "accent", "sliceColor", "textColor" }) view[c] = t[c]?.DeepClone();
-                var text = string.Join("\n", view.Select(kv => $"{kv.Key}: {kv.Value?.ToString() ?? "(from the preset)"}"));
+                var text = string.Join("\n", view.Select(kv => $"{kv.Key}: {kv.Value?.ToString() ?? (look == "classic" ? "(from the preset)" : "(from the look)")}"))
+                    + (look == "classic" ? "" : "\npreset, innerRadius, thickness, gap, fontSize, sliceColor and textColor only apply to the classic look");
                 Emit(a, new JsonObject { ["theme"] = view }, text);
                 return;
         }
@@ -159,8 +169,19 @@ public sealed partial class CliApp
             var before = t.ToJsonString();
             var any = false;
             void Put(string key, JsonNode? v) { if (v is null) return; t[key] = v; any = true; }
+            var look = a.OneOf("look", Catalog.Looks);
+            Put("look", look);
+            if (a.OneOf("settings-look", ["same", .. Catalog.Looks]) is { } window)
+            {
+                if (window == "same") { t.Remove("settingsLook"); any = true; } else Put("settingsLook", window);
+            }
             if (a.OneOf("preset", Catalog.Presets) is { } preset)
             {
+                if (look is null && LookOf(t) != "classic")
+                {
+                    Put("look", "classic"); // the colour themes are part of it, so that is what was asked for
+                    _warnings.Add("switched to the classic look, which the colour themes belong to; `larp theme quiet` goes back");
+                }
                 foreach (var k in Catalog.ColorKeys) t.Remove(k); // a preset starts from its own colours, as in Settings
                 Put("preset", preset);
             }
@@ -188,7 +209,7 @@ public sealed partial class CliApp
     private void BehaviorCmd(List<string> rest)
     {
         var (sub, r) = SubCommand(rest, "show", "show", "set");
-        var a = sub == "set" ? Parse(r, ["activation", "dwell-ms", "warp-cursor", "check-updates"]) : Parse(r);
+        var a = sub == "set" ? Parse(r, ["activation", "dwell-ms", "warp-cursor", "move-ring", "check-updates"]) : Parse(r);
         a.Take();
 
         static JsonObject View(JsonObject root)
@@ -197,8 +218,9 @@ public sealed partial class CliApp
             return new JsonObject
             {
                 ["activation"] = MenuTree.Str(b, "activation") ?? "hover",
-                ["dwellMs"] = b?["dwellMs"]?.DeepClone() ?? 150,
+                ["dwellMs"] = b?["dwellMs"]?.DeepClone() ?? 300,
                 ["warpCursor"] = b?["warpCursor"]?.DeepClone() ?? true,
+                ["moveRing"] = b?["moveRing"]?.DeepClone() ?? false,
                 ["checkForUpdates"] = b?["checkForUpdates"]?.DeepClone() ?? true,
             };
         }
@@ -211,7 +233,7 @@ public sealed partial class CliApp
             Emit(a, new JsonObject { ["behavior"] = v }, text);
             return;
         }
-        if (!a.AnyValue("activation", "dwell-ms", "warp-cursor", "check-updates")) throw new UsageException("nothing to change; give --activation, --dwell-ms, --warp-cursor or --check-updates");
+        if (!a.AnyValue("activation", "dwell-ms", "warp-cursor", "move-ring", "check-updates")) throw new UsageException("nothing to change; give --activation, --dwell-ms, --warp-cursor, --move-ring or --check-updates");
         Mutate(a, (_, root) =>
         {
             var b = Section(root, "behavior");
@@ -222,6 +244,7 @@ public sealed partial class CliApp
                 if (ms == 0) _warnings.Add("with a hover time of 0, any pointer movement can start an action");
             }
             if (a.Bool("warp-cursor") is { } warp) b["warpCursor"] = warp;
+            if (a.Bool("move-ring") is { } move) b["moveRing"] = move;
             if (a.Bool("check-updates") is { } check) b["checkForUpdates"] = check;
             var v = View(root);
             return (new JsonObject { ["behavior"] = v }, Text(v));

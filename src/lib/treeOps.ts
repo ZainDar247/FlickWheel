@@ -146,3 +146,16 @@ export function moveTo(menu: NodeT[], id: string, target: string, pos: DropPos):
     return [...s.slice(0, i), node, ...s.slice(i)];
   });
 }
+
+/** Ids of the folders around an item, from the outside in; empty for the main ring or an unknown id. */
+export function pathTo(menu: NodeT[], id: string): string[] {
+  const walk = (ns: NodeT[], path: string[]): string[] | null => {
+    for (const n of ns) {
+      if (n.id === id) return path;
+      const r = n.children ? walk(n.children, [...path, n.id]) : null;
+      if (r) return r;
+    }
+    return null;
+  };
+  return walk(menu, []) ?? [];
+}

@@ -20,7 +20,7 @@ public static class Help
 
         Settings
           trigger                keyboard shortcuts and mouse buttons that open the menu
-          theme                  preset, sizes, colours, animation
+          theme                  the look of the ring, light or dark, size, colours
           behavior               hover or click, hover time, cursor re-centring
           startup                start with Windows
           path                   type `larp` in any terminal
@@ -99,17 +99,23 @@ public static class Help
             """,
         ["theme"] = """
             larp theme show
+            larp theme looks                 quiet (the default), detent, headline, fan, ferro, classic
+            larp theme <look>                how the ring looks and moves; switch whenever you like
+            larp theme set [--look <name>] [--mode dark|light] [--scale 40-150] [--animation true|false] [--accent <colour>]
+                           [--settings-look same|<look>]   the design of the Settings window, if not the ring's
+
+            Only for the classic look:
             larp theme presets
-            larp theme <preset>
-            larp theme set [--preset <name>] [--mode dark|light] [--scale 40-150] [--inner-radius 30-140]
-                           [--thickness 60-320] [--gap 0-24] [--font-size 9-24] [--animation true|false]
-                           [--accent <colour>] [--slice-color <colour>] [--text-color <colour>]
+            larp theme <preset>              a colour theme; switches to the classic look
+            larp theme set [--preset <name>] [--inner-radius 30-140] [--thickness 60-320] [--gap 0-24]
+                           [--font-size 9-24] [--slice-color <colour>] [--text-color <colour>]
                            [--clear "accent,slice-color,text-color,mode"]
             larp theme reset-colors
 
-            --mode is the look of the Settings window. Choosing a preset clears colours and mode set earlier.
+            --mode is light or dark, for the ring and the Settings window (with the classic look only for the window).
+            --accent is the highlight colour of quiet, detent, ferro and classic. Choosing a preset clears colours and mode set earlier.
             """,
-        ["behavior"] = "larp behavior show\nlarp behavior set [--activation hover|click] [--dwell-ms 0-1000] [--warp-cursor true|false]\n                  [--check-updates true|false]\n\n--check-updates is the app's own daily look for a new version.",
+        ["behavior"] = "larp behavior show\nlarp behavior set [--activation hover|click] [--dwell-ms 0-1000] [--warp-cursor true|false]\n                  [--move-ring true|false] [--check-updates true|false]\n\n--move-ring: when a folder opens, the ring moves to the pointer instead of staying where it is (default false; not for the classic look).\n--check-updates is the app's own daily look for a new version.",
         ["update"] = "larp update [check]     is there a newer version?\nlarp update install     download and install it; the app restarts by itself and keeps your menu\n\nOnly for copies installed with the installer. Versions come from the project's GitHub releases.",
         ["startup"] = "larp startup status|on|off\n\nStarts the app silently in the tray when you sign in to Windows.",
         ["path"] = "larp path status|on|off\n\nPuts the folder of this larp.exe on your PATH, so `larp` works in any terminal opened afterwards.\nThe app does this by itself on its first run.",

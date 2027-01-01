@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { UpdateSettings } from "./Updates";
 import type { UpdateState } from "../lib/bridge";
 import { bridge } from "../lib/bridge";
-import { DEFAULT_BEHAVIOR, DEFAULT_LAYOUT, parseConfig, resolveBehavior, resolveTheme, triggersOf, packTriggers, type Config, type MouseButton, type Theme, type ThemeConfig, type Trigger } from "../lib/types";
+import { DEFAULT_BEHAVIOR, DEFAULT_LAYOUT, parseConfig, resolveBehavior, resolveTheme, triggersOf, packTriggers, type Config, type MouseButton, type ThemeConfig, type Trigger } from "../lib/types";
+import { getLook, LOOKS, type LookId } from "../lib/looks";
+import { LivePreview, Thumb } from "../looks/LookRing";
 import { PRESETS, toHex } from "../lib/themePresets";
 import { duplicateTrigger, takesOverTyping } from "../lib/checks";
-import { RingPreview } from "./RingPreview";
+import { ClassicThumb, RingPreview } from "./RingPreview";
 import { ColorInput, Field, Slider } from "./widgets";
 import starterConfig from "../../config.starter.json?raw";
 
@@ -99,8 +101,55 @@ export function TriggerTab({ cfg, setCfg }: P) {
 // ---------------- Appearance ----------------
 const OVERRIDES: (keyof ThemeConfig)[] = ["accent", "sliceColor", "textColor", "mode"];
 
+/** One card per look, each showing the user's own menu drawn that way. */
+function LookPicker({ cfg, set }: { cfg: Config; set: (look: LookId) => void }) {
+  const now = resolveTheme(cfg).look;
+  return (
+    <div className="look-grid" role="radiogroup" aria-label="Look of the ring">
+      {LOOKS.map((l) => (
+        <button type="button" key={l.id} role="radio" aria-checked={now === l.id} title={l.hint} className={"look-card" + (now === l.id ? " on" : "")} onClick={() => set(l.id)}>
+          <span className="look-pic">{l.id === "classic" ? <ClassicThumb cfg={cfg} /> : <Thumb look={l.id} cfg={cfg} />}</span>
+          <b>{l.label}</b>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The design of this window: like the ring, or one of its own. */
+function SettingsPicker({ cfg, set }: { cfg: Config; set: (look: LookId | undefined) => void }) {
+  const own = cfg.theme?.settingsLook ? getLook(cfg.theme.settingsLook).id : undefined, mode = resolveTheme(cfg).settingsMode;
+  const option = (id: LookId | undefined, label: string) => (
+    <button type="button" key={id ?? "same"} role="radio" aria-checked={own === id} className={"skin" + (own === id ? " on" : "")} onClick={() => set(id)}>
+      <span className="swatches" data-skin={id ?? resolveTheme(cfg).look} data-mode={mode} aria-hidden="true"><i /><i /><i /></span>{label}
+    </button>
+  );
+  return <div className="skins" role="radiogroup" aria-label="Design of the Settings window">{option(undefined, "Same as the ring")}{LOOKS.map((l) => option(l.id, l.label))}</div>;
+}
+
+function Knob({ at }: { at: number }) {
+  const ticks = Array.from({ length: 11 }, (_, i) => { const a = ((-135 + 27 * i) * Math.PI) / 180, p = (r: number) => `${(r * Math.sin(a)).toFixed(1)} ${(-r * Math.cos(a)).toFixed(1)}`; return `M${p(38)}L${p(43)}`; }).join("");
+  return <svg className="knob" width="92" height="92" viewBox="-46 -46 92 92" aria-hidden="true"><path className="ticks" d={ticks} /><circle className="skirt" r="31" cy="3" /><circle className="cap" r="31" /><path className="mark" d="M0 -27V-15" transform={`rotate(${-135 + 270 * at})`} /></svg>;
+}
+/** Detent's front panel: the settings people change most, under the keys of the ring. */
+export function QuickPanel({ cfg, setCfg }: P) {
+  const th = resolveTheme(cfg), b = resolveBehavior(cfg), size = Math.round(th.scale * 100);
+  const theme = (p: Partial<ThemeConfig>) => setCfg({ ...cfg, theme: { ...cfg.theme, ...p } }), behavior = (p: Partial<typeof b>) => setCfg({ ...cfg, behavior: { ...cfg.behavior, ...p } });
+  const seg = (label: string, options: [string, boolean, () => void][]) => <div className="quick"><b>{label}</b><span className="seg">{options.map(([l, on, pick]) => <button type="button" key={l} aria-pressed={on} className={"seg-btn" + (on ? " on" : "")} onClick={pick}>{l}</button>)}</span></div>;
+  return (
+    <section className="pane quick-panel">
+      <label className="dial"><Knob at={(size - 40) / 110} /><b>Ring size</b><Slider value={size} min={40} max={150} unit="%" onChange={(v) => theme({ scale: v / 100 })} /></label>
+      <label className="dial"><Knob at={b.dwellMs / 1000} /><b>Hover time</b><Slider value={b.dwellMs} min={0} max={1000} step={10} unit=" ms" onChange={(dwellMs) => behavior({ dwellMs })} /></label>
+      <div>
+        {seg("Choose by", [["Hover", b.activation === "hover", () => behavior({ activation: "hover" })], ["Click", b.activation === "click", () => behavior({ activation: "click" })]])}
+        {seg("Finish", [["Light", th.settingsMode === "light", () => theme({ mode: "light" })], ["Dark", th.settingsMode === "dark", () => theme({ mode: "dark" })]])}
+      </div>
+    </section>
+  );
+}
+
 export function AppearanceTab({ cfg, setCfg }: P) {
-  const th = resolveTheme(cfg);
+  const th = resolveTheme(cfg), look = getLook(th.look), classic = look.id === "classic";
   const set = (p: Partial<ThemeConfig>) => setCfg({ ...cfg, theme: { ...cfg.theme, ...p } });
   // picking a theme starts from that theme's own colours: drop the colour overrides
   const pick = (id: string) => {
@@ -109,51 +158,71 @@ export function AppearanceTab({ cfg, setCfg }: P) {
     setCfg({ ...cfg, theme: next });
   };
   const hasOverrides = OVERRIDES.some((k) => cfg.theme?.[k] !== undefined);
+  const [tried, setTried] = useState<string | null>(null);
+  useEffect(() => { if (!tried) return; const t = setTimeout(() => setTried(null), 1800); return () => clearTimeout(t); }, [tried]);
+  const [shrunk, setShrunk] = useState(false);
   return (
-    <div className="two">
+    <div className="appearance">
+      <aside>
+        <h4>Ring</h4>
+        <LookPicker cfg={cfg} set={(id) => set({ look: id })} />
+        <h4>Settings window</h4>
+        <SettingsPicker cfg={cfg} set={(id) => set({ settingsLook: id })} />
+      </aside>
       <div className="form">
-        <Field label="Theme">
-          <div className="theme-grid" role="radiogroup" aria-label="Ring theme">
-            {PRESETS.map((p) => (
-              <button
-                type="button"
-                key={p.id}
-                role="radio"
-                aria-checked={th.preset === p.id}
-                className={"theme-card" + (th.preset === p.id ? " on" : "")}
-                onClick={() => pick(p.id)}
-              >
-                <span className="theme-swatch" style={{ background: `linear-gradient(135deg, ${p.accent}, ${p.accent2})` }}>
-                  <span style={{ background: p.slice, borderColor: p.rim }} />
-                </span>
-                {p.label}
-              </button>
-            ))}
-          </div>
+        <p className="muted look-hint"><b>{look.label}.</b> {look.hint}.</p>
+        <Field group label="Light or dark" hint={classic ? "For the Settings window. The ring has its own colour themes, below." : undefined}>
+          <span className="seg">
+            <button type="button" className={"seg-btn" + (th.settingsMode === "light" ? " on" : "")} aria-pressed={th.settingsMode === "light"} onClick={() => set({ mode: "light" })}>Light</button>
+            <button type="button" className={"seg-btn" + (th.settingsMode === "dark" ? " on" : "")} aria-pressed={th.settingsMode === "dark"} onClick={() => set({ mode: "dark" })}>Dark</button>
+          </span>
         </Field>
-        <Field label="Settings window"><select value={th.mode} onChange={(e) => set({ mode: e.target.value as Theme["mode"] })}><option value="dark">Dark</option><option value="light">Light</option></select></Field>
-        <Field label="Overall size" hint="Scales the whole ring, text included. Lower it to make the menu smaller.">
+        <Field label="Overall size" hint={shrunk && !classic ? "Too large for the preview, which shows it smaller. On the screen it has its full size." : "Scales the whole ring, text included."}>
           <Slider value={Math.round(th.scale * 100)} min={40} max={150} unit="%" onChange={(v) => set({ scale: v / 100 })} />
         </Field>
-        <Field label="Centre size"><Slider value={cfg.theme?.innerRadius ?? DEFAULT_LAYOUT.innerRadius} min={30} max={140} unit=" px" onChange={(innerRadius) => set({ innerRadius })} /></Field>
-        <Field label="Ring thickness"><Slider value={cfg.theme?.thickness ?? DEFAULT_LAYOUT.thickness} min={60} max={320} unit=" px" onChange={(thickness) => set({ thickness })} /></Field>
-        <Field label="Gap between slices"><Slider value={cfg.theme?.gap ?? DEFAULT_LAYOUT.gap} min={0} max={24} unit=" px" onChange={(gap) => set({ gap })} /></Field>
-        <Field label="Text size"><Slider value={cfg.theme?.fontSize ?? DEFAULT_LAYOUT.fontSize} min={9} max={24} unit=" px" onChange={(fontSize) => set({ fontSize })} /></Field>
         <label className="check"><input type="checkbox" checked={th.animation} onChange={(e) => set({ animation: e.target.checked })} /> Animations</label>
+        {!classic && look.accent && (
+          <Field label="Highlight colour"><ColorInput value={cfg.theme?.accent} fallback={look.accent[th.mode]} onChange={(v) => set({ accent: v ?? undefined })} /></Field>
+        )}
 
-        <details className="adv-colors" open={hasOverrides}>
-          <summary>Advanced colour overrides</summary>
-          <p className="field-hint">Optional: these sit on top of the chosen theme. Picking a theme clears them.</p>
-          <Field label="Highlight colour"><ColorInput value={cfg.theme?.accent} fallback={toHex(th.accent)} onChange={(v) => set({ accent: v ?? undefined })} /></Field>
-          <Field label="Slice colour"><ColorInput value={cfg.theme?.sliceColor} fallback={toHex(th.sliceColor)} onChange={(v) => set({ sliceColor: v ?? undefined })} /></Field>
-          <Field label="Text colour"><ColorInput value={cfg.theme?.textColor} fallback={toHex(th.textColor)} onChange={(v) => set({ textColor: v ?? undefined })} /></Field>
-          <button type="button" className="btn" disabled={!hasOverrides} onClick={() => pick(th.preset)}>Clear overrides</button>
-        </details>
+        {classic && <>
+          <Field group label="Colour theme">
+            <div className="theme-grid" role="radiogroup" aria-label="Colour theme">
+              {PRESETS.map((p) => (
+                <button
+                  type="button"
+                  key={p.id}
+                  role="radio"
+                  aria-checked={th.preset === p.id}
+                  className={"theme-card" + (th.preset === p.id ? " on" : "")}
+                  onClick={() => pick(p.id)}
+                >
+                  <span className="theme-swatch" style={{ background: `linear-gradient(135deg, ${p.accent}, ${p.accent2})` }}>
+                    <span style={{ background: p.slice, borderColor: p.rim }} />
+                  </span>
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          </Field>
+          <Field label="Centre size"><Slider value={cfg.theme?.innerRadius ?? DEFAULT_LAYOUT.innerRadius} min={30} max={140} unit=" px" onChange={(innerRadius) => set({ innerRadius })} /></Field>
+          <Field label="Ring thickness"><Slider value={cfg.theme?.thickness ?? DEFAULT_LAYOUT.thickness} min={60} max={320} unit=" px" onChange={(thickness) => set({ thickness })} /></Field>
+          <Field label="Gap between slices"><Slider value={cfg.theme?.gap ?? DEFAULT_LAYOUT.gap} min={0} max={24} unit=" px" onChange={(gap) => set({ gap })} /></Field>
+          <Field label="Text size"><Slider value={cfg.theme?.fontSize ?? DEFAULT_LAYOUT.fontSize} min={9} max={24} unit=" px" onChange={(fontSize) => set({ fontSize })} /></Field>
+
+          <details className="adv-colors" open={hasOverrides}>
+            <summary>Advanced colour overrides</summary>
+            <p className="field-hint">Optional: these sit on top of the chosen theme. Picking a theme clears them.</p>
+            <Field label="Highlight colour"><ColorInput value={cfg.theme?.accent} fallback={toHex(th.accent)} onChange={(v) => set({ accent: v ?? undefined })} /></Field>
+            <Field label="Slice colour"><ColorInput value={cfg.theme?.sliceColor} fallback={toHex(th.sliceColor)} onChange={(v) => set({ sliceColor: v ?? undefined })} /></Field>
+            <Field label="Text colour"><ColorInput value={cfg.theme?.textColor} fallback={toHex(th.textColor)} onChange={(v) => set({ textColor: v ?? undefined })} /></Field>
+            <button type="button" className="btn" disabled={!hasOverrides} onClick={() => pick(th.preset)}>Clear overrides</button>
+          </details>
+        </>}
       </div>
-      <section className="pane preview">
-        <h4>Live preview</h4>
-        <RingPreview cfg={cfg} />
-        <p className="muted small">Real size and behaviour — hover, {resolveBehavior(cfg).activation === "click" ? "click" : "rest on, or click,"} a slice to try it. Actions are not run.</p>
+      <section className="pane preview sticky">
+        {look.id === "classic" ? <RingPreview cfg={cfg} /> : <LivePreview key={look.id} look={look.id} cfg={cfg} onRun={setTried} onShrunk={setShrunk} />}
+        <p className="muted small" role="status">{tried ? <>That would open <b>{tried}</b>.</> : `Try it: ${resolveBehavior(cfg).activation === "click" ? "click" : "rest on, or click,"} an item. Nothing is opened.`}</p>
       </section>
     </div>
   );
@@ -183,22 +252,29 @@ export function BehaviorTab({ cfg, setCfg, update }: P & { update: UpdateState |
   const set = (p: Partial<typeof b>) => setCfg({ ...cfg, behavior: { ...cfg.behavior, ...p } });
   return (
     <div className="form wide">
-      <Field label="A slice is activated by" hint={b.activation === "click" ? "Hovering only highlights a slice; nothing happens until you click it (or press Enter)." : "Resting the pointer on a slice fires it after the hover time below. Clicking fires it immediately."}>
+      <Field group label="A slice is activated by" hint={b.activation === "click" ? "Hovering only highlights a slice; nothing happens until you click it (or press Enter)." : "Resting the pointer on a slice fires it after the hover time below. Clicking fires it immediately."}>
         <span className="seg">
           <button type="button" className={"seg-btn" + (b.activation === "hover" ? " on" : "")} onClick={() => set({ activation: "hover" })}>Mouse hover</button>
           <button type="button" className={"seg-btn" + (b.activation === "click" ? " on" : "")} onClick={() => set({ activation: "click" })}>Mouse click</button>
         </span>
       </Field>
       {b.activation === "hover" && (
-        <Field label="Hover time before a slice fires" hint="The pointer must rest on a slice this long. 0 = instant (careful: any movement can trigger actions).">
+        <Field label="Hover time before a slice fires" hint="The pointer must rest on a slice this long; folders open a little sooner. 0 = instant (careful: any movement can trigger actions).">
           <Slider value={b.dwellMs} min={0} max={1000} step={10} unit=" ms" onChange={(dwellMs) => set({ dwellMs })} />
         </Field>
       )}
       <label className="check">
-        <input type="checkbox" checked={b.warpCursor} onChange={(e) => set({ warpCursor: e.target.checked })} />
-        Move the cursor back to the centre when a new layer opens (recommended)
+        <input type="checkbox" checked={b.warpCursor} disabled={b.moveRing && resolveTheme(cfg).look !== "classic"} onChange={(e) => set({ warpCursor: e.target.checked })} />
+        Move the cursor back to the centre when a folder opens (recommended)
       </label>
-      <p className="muted small">Defaults: {DEFAULT_BEHAVIOR.dwellMs} ms, re-centre on.</p>
+      {resolveTheme(cfg).look !== "classic" && <>
+        <label className="check">
+          <input type="checkbox" checked={b.moveRing} onChange={(e) => set({ moveRing: e.target.checked })} />
+          Move the ring to the cursor when a folder opens
+        </label>
+        <p className="muted small">{b.moveRing ? "The ring follows your cursor, so the cursor stays where it is." : "Off: the ring stays where it opened."}</p>
+      </>}
+      <p className="muted small">Defaults: {DEFAULT_BEHAVIOR.dwellMs} ms, cursor back to the centre, ring stays in place.</p>
       <h4>Background</h4>
       <StartupToggle />
       <UpdateSettings state={update} on={b.checkForUpdates} setOn={(checkForUpdates) => set({ checkForUpdates })} />

@@ -1,59 +1,24 @@
 import { useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Copy, CornerLeftUp, CornerRightDown, Folder, FolderPlus, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Copy, CornerLeftUp, CornerRightDown, FolderPlus, Plus, Trash2 } from "lucide-react";
 import { clamp, fitCount } from "../lib/geometry";
 import { buildItems } from "../lib/menuState";
 import { addNode, canMoveTo, duplicateNode, findNode, indentNode, locate, mapNode, moveNode, moveTo, outdentNode, removeNode, uniqueId, type DropPos } from "../lib/treeOps";
 import type { Config, NodeT, Theme } from "../lib/types";
+import { pathTo } from "../lib/treeOps";
+import { EditPreview } from "../looks/LookRing";
 import { Ring } from "../ui/Ring";
-import { iconByName } from "../ui/Glyph";
-import { missing } from "../lib/checks";
+import { Browser, type Dnd } from "./Browsers";
 import { defaultAction, NodeForm, okToEmpty } from "./NodeForm";
 
 interface Props {
   cfg: Config;
   theme: Theme;
   setMenu: (m: NodeT[]) => void;
+  /** Shown below the menu by the look that has all its controls on one panel. */
+  extra?: React.ReactNode;
 }
 
-/** Drag-and-drop wiring shared by every row of the tree (pointer based: press and hold, then move). */
-interface Dnd {
-  dragId: string | null;
-  drop: { id: string; pos: DropPos } | null;
-  press: (e: React.PointerEvent, node: NodeT) => void;
-}
-
-function Row({ node, depth, sel, collapsed, onSel, onToggle, dnd }: {
-  node: NodeT; depth: number; sel: string | null; collapsed: Set<string>; onSel: (id: string) => void; onToggle: (id: string) => void; dnd: Dnd;
-}) {
-  const folder = Array.isArray(node.children);
-  const open = !collapsed.has(node.id);
-  const Icon = iconByName(node.icon) ?? (folder ? Folder : undefined);
-  const dropHere = dnd.drop?.id === node.id ? dnd.drop.pos : null;
-  return (
-    <>
-      <div
-        data-row-id={node.id}
-        className={"tree-row" + (sel === node.id ? " on" : "") + (dnd.dragId === node.id ? " dragging" : "") + (dropHere ? ` drop-${dropHere}` : "")}
-        style={{ paddingLeft: 8 + depth * 16 }}
-        onClick={() => onSel(node.id)}
-        onPointerDown={(e) => dnd.press(e, node)}
-      >
-        <span className="twisty" onClick={(e) => { e.stopPropagation(); folder && onToggle(node.id); }}>
-          {folder ? (open ? <ChevronDown size={14} /> : <ChevronRight size={14} />) : null}
-        </span>
-        <span className="tree-icon">{Icon ? <Icon size={15} /> : node.icon ?? ""}</span>
-        <span className="tree-label">{node.label ?? node.id}</span>
-        {missing(node) && <span className="todo" title={`Not finished yet: ${missing(node)}`}>!</span>}
-        {folder && <span className="badge">{node.children!.length}</span>}
-      </div>
-      {folder && open && node.children!.map((c) => (
-        <Row key={c.id} node={c} depth={depth + 1} sel={sel} collapsed={collapsed} onSel={onSel} onToggle={onToggle} dnd={dnd} />
-      ))}
-    </>
-  );
-}
-
-export function MenuEditor({ cfg, theme, setMenu }: Props) {
+export function MenuEditor({ cfg, theme, setMenu, extra }: Props) {
   const [sel, setSel] = useState<string | null>(cfg.menu[0]?.id ?? null);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const menu = cfg.menu;
@@ -106,7 +71,7 @@ export function MenuEditor({ cfg, theme, setMenu }: Props) {
       const tn = id ? findNode(tree, id) : null;
       if (!row || !id || !tn) { target = null; setDrop(null); return; }
       const rr = row.getBoundingClientRect();
-      const y = (ev.clientY - rr.top) / rr.height;
+      const y = row.dataset.axis === "x" ? (ev.clientX - rr.left) / rr.width : (ev.clientY - rr.top) / rr.height;
       const pos: DropPos = Array.isArray(tn.children) ? (y < 0.28 ? "before" : y > 0.72 ? "after" : "into") : y < 0.5 ? "before" : "after";
       target = canMoveTo(tree, n.id, id, pos) ? { id, pos } : null;
       setDrop((d) => (d?.id === target?.id && d?.pos === target?.pos ? d : target));
@@ -171,48 +136,55 @@ export function MenuEditor({ cfg, theme, setMenu }: Props) {
     return { items, inner, outer, hl: hl >= 0 ? hl : null };
   }, [menu, node, loc?.parent, sel, theme.innerRadius, theme.thickness]);
 
-  const pad = preview.outer + 10;
+  const pad = preview.outer + 10, skin = theme.settingsLook, sideways = skin === "detent" || skin === "headline" || skin === "fan";
   const tb = (title: string, onClick: () => void, icon: React.ReactNode, disabled = false) => (
     <button type="button" className="icon-btn" title={title} aria-label={title} onClick={onClick} disabled={disabled}>{icon}</button>
   );
 
-  return (
-    <div className="menu-editor">
-      <section className="pane tree">
-        <div className="toolbar">
-          <button type="button" className="btn primary" onClick={() => add(false)}><Plus size={14} /> Item</button>
-          <button type="button" className="btn" onClick={() => add(true)}><FolderPlus size={14} /> Folder</button>
-          <span className="spacer" />
-          {tb("Move up", () => sel && setMenu(moveNode(menu, sel, -1)), <ArrowUp size={15} />, !sel)}
-          {tb("Move down", () => sel && setMenu(moveNode(menu, sel, 1)), <ArrowDown size={15} />, !sel)}
-          {tb("Move out of folder", () => sel && setMenu(outdentNode(menu, sel)), <CornerLeftUp size={15} />, !loc?.parent)}
-          {tb("Move into the folder above", () => sel && setMenu(indentNode(menu, sel)), <CornerRightDown size={15} />, !sel)}
-          {tb("Duplicate", dup, <Copy size={15} />, !sel)}
-          {tb("Delete", remove, <Trash2 size={15} />, !sel)}
-        </div>
-        <div className="tree-list" role="tree" ref={listRef}>
-          {menu.map((n) => <Row key={n.id} node={n} depth={0} sel={sel} collapsed={collapsed} onSel={setSel} onToggle={toggle} dnd={dnd} />)}
-          {menu.length === 0 && <p className="muted pad">The menu is empty. Add your first item.</p>}
-          {menu.length > 0 && <p className="muted small pad">Tip: press and hold a row, then drag it — drop on a folder's middle to move it inside.</p>}
-        </div>
-      </section>
-
-      {ghost && <div className="drag-ghost" style={{ left: ghost.x + 12, top: ghost.y + 8 }}>{ghost.label}</div>}
-
-      <section className="pane details">
-        {node ? <NodeForm key={node.id} node={node} onChange={(n) => setMenu(mapNode(menu, node.id, () => n))} />
-              : <p className="muted pad">Select an item to edit it.</p>}
-      </section>
-
-      <section className="pane preview">
-        <h4>Live preview</h4>
-        <svg viewBox={`${-pad} ${-pad} ${pad * 2} ${pad * 2}`} className="preview-svg">
+  const toolbar = (
+    <div className="toolbar">
+      <button type="button" className="btn primary" onClick={() => add(false)}><Plus size={14} /> Item</button>
+      <button type="button" className="btn" onClick={() => add(true)}><FolderPlus size={14} /> Folder</button>
+      <span className="spacer" />
+      {tb("Move earlier", () => sel && setMenu(moveNode(menu, sel, -1)), sideways ? <ArrowLeft size={16} /> : <ArrowUp size={16} />, !sel)}
+      {tb("Move later", () => sel && setMenu(moveNode(menu, sel, 1)), sideways ? <ArrowRight size={16} /> : <ArrowDown size={16} />, !sel)}
+      {tb("Move out of folder", () => sel && setMenu(outdentNode(menu, sel)), <CornerLeftUp size={16} />, !loc?.parent)}
+      {tb("Move into the folder before it", () => sel && setMenu(indentNode(menu, sel)), <CornerRightDown size={16} />, !sel)}
+      {tb("Duplicate", dup, <Copy size={16} />, !sel)}
+      {tb("Delete", remove, <Trash2 size={16} />, !sel)}
+    </div>
+  );
+  const browser = (
+    <section className="pane tree">
+      {toolbar}
+      <div className="tree-list" ref={listRef}>
+        <Browser skin={skin} menu={menu} sel={sel} onSel={setSel} dnd={dnd} collapsed={collapsed} onToggle={toggle} dark={theme.settingsMode === "dark"} />
+        {menu.length > 0 && !sideways && <p className="muted small pad">Tip: press and hold an item, then drag it. Drop it on the middle of a folder to move it inside.</p>}
+      </div>
+    </section>
+  );
+  const details = (
+    <section className="pane details">
+      {node ? <NodeForm key={node.id} node={node} onChange={(n) => setMenu(mapNode(menu, node.id, () => n))} />
+            : <p className="muted pad">Select an item to edit it.</p>}
+    </section>
+  );
+  const ring = (
+    <section className="pane preview">
+      {theme.look !== "classic" ? <EditPreview look={theme.look} cfg={cfg} path={sel ? pathTo(menu, sel) : []} id={sel} onPick={setSel} />
+      : <svg viewBox={`${-pad} ${-pad} ${pad * 2} ${pad * 2}`} className="preview-svg">
           <Ring items={preview.items} highlight={preview.hl} innerR={preview.inner} outerR={preview.outer} theme={theme}
             title={node?.label ?? ""} subtitle={undefined}
             onPick={(i) => { const it = preview.items[i]; if (it?.kind === "node") setSel(it.node.id); }} />
-        </svg>
-        <p className="muted small">Click a slice to edit it. A folder previews its own contents.</p>
-      </section>
+        </svg>}
+      <p className="muted small">Click an item to edit it.</p>
+    </section>
+  );
+
+  return (
+    <div className="menu-editor" data-skin={skin}>
+      {browser}{ring}{details}{extra}
+      {ghost && <div className="drag-ghost" style={{ left: ghost.x + 12, top: ghost.y + 8 }}>{ghost.label}</div>}
     </div>
   );
 }

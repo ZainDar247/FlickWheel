@@ -12,7 +12,8 @@ export default defineConfig({
     // The ASP.NET Core MVC views load /ui/app.js and /ui/app.css — fixed names, a single chunk.
     outDir: "app/wwwroot/ui",
     emptyOutDir: true,
+    assetsInlineLimit: 200_000, // the typefaces of the looks go into app.css, which is the one stylesheet the views load
     rollupOptions: { output: { entryFileNames: "app.js", chunkFileNames: "app-[name].js", assetFileNames: "app[extname]", inlineDynamicImports: true } },
   },
-  test: { environment: "node", include: ["src/**/*.test.ts"] },
+  test: { environment: "node", css: true, include: ["src/**/*.test.ts"] },
 });

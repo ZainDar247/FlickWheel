@@ -85,8 +85,11 @@ trying things out. Parallel commands are safe; they wait for each other.
 | Copy, delete | `larp duplicate <id>`, `larp remove <id>` |
 | Find an icon | `larp icons <word>` (an emoji works too) |
 | Triggers | `larp trigger list`, `add --key "Ctrl+Alt+Z"`, `add --mouse middle`, `set 1 ...`, `remove 2` |
-| Looks | `larp theme show`, `larp theme presets`, `larp theme set --preset ocean --scale 90` |
+| Look of the ring | `larp theme looks`, `larp theme detent`, `larp theme set --mode light --scale 90` |
+| Design of the Settings window | `larp theme set --settings-look fan`, `same` follows the ring |
+| Classic look only | `larp theme presets`, `larp theme ocean` (a preset switches to the classic look) |
 | Hover or click | `larp behavior set --activation click` |
+| Ring follows the pointer into folders | `larp behavior set --move-ring true` (off by default) |
 | Start with Windows | `larp startup status`, `on`, `off` |
 | Updates | `larp update`, `larp update install` |
 | `larp` in any terminal | `larp path status`, `on`, `off` |

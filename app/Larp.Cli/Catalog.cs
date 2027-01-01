@@ -6,6 +6,8 @@ namespace Larp.Cli;
 public static partial class Catalog
 {
     public static readonly string[] Presets = ["dark", "light", "midnight", "ocean", "sunset", "glass", "neon", "gradient", "flat"];
+    public static readonly string[] Looks = ["quiet", "detent", "headline", "fan", "ferro", "classic"];
+    public static readonly string[] LightLooks = ["detent", "fan"];
     public static readonly string[] Displays = ["text", "icon", "image", "icon+text", "image+text"];
     public static readonly string[] ActionTypes = ["rdp", "open", "run", "url", "settings"];
     public static readonly string[] Shells = ["powershell", "pwsh", "cmd"];

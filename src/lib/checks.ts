@@ -54,3 +54,6 @@ export function missing(n: NodeT): string | null {
 export function unfinished(menu: NodeT[]): NodeT[] {
   return menu.flatMap((n) => [...(missing(n) ? [n] : []), ...(n.children ? unfinished(n.children) : [])]);
 }
+
+/** A short non-alphanumeric string (an emoji) is drawn as text; an unknown icon *name* is ignored. */
+export const isEmoji = (v?: string) => !!v && [...v].length <= 4 && !/^[A-Za-z0-9_-]+$/.test(v);

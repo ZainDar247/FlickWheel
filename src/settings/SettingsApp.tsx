@@ -5,16 +5,8 @@ import { parseConfig, resolveTheme, triggersOf, triggerSummary, type Config, typ
 import { duplicateTrigger, takesOverTyping, unfinished } from "../lib/checks";
 import { MenuEditor } from "./MenuEditor";
 import { UpdateBanner, useUpdate } from "./Updates";
-import { AdvancedTab, AppearanceTab, BehaviorTab, TriggerTab } from "./Tabs";
-
-type Tab = "menu" | "trigger" | "appearance" | "behavior" | "advanced";
-const TABS: { id: Tab; label: string }[] = [
-  { id: "menu", label: "Menu" },
-  { id: "trigger", label: "Trigger" },
-  { id: "appearance", label: "Appearance" },
-  { id: "behavior", label: "Behaviour" },
-  { id: "advanced", label: "Advanced" },
-];
+import { Shell, type Tab } from "./Shell";
+import { AdvancedTab, AppearanceTab, BehaviorTab, QuickPanel, TriggerTab } from "./Tabs";
 
 const ser = (c: Config) => JSON.stringify(c, null, 2);
 
@@ -69,7 +61,7 @@ export function SettingsApp() {
     return () => { off.then((f) => f()); };
   }, [load]);
   const theme = useMemo(() => (cfg ? resolveTheme(cfg) : null), [cfg]);
-  useEffect(() => { document.documentElement.dataset.theme = theme?.mode ?? "dark"; }, [theme?.mode]);
+  useEffect(() => { const d = document.documentElement.dataset; d.theme = theme?.settingsMode ?? "dark"; d.settingsLook = theme?.settingsLook ?? "quiet"; }, [theme?.settingsMode, theme?.settingsLook]);
 
   const save = useCallback(async () => {
     if (!cfg) return;
@@ -106,23 +98,15 @@ export function SettingsApp() {
 
   const setMenu = (menu: NodeT[]) => cfg && setCfg({ ...cfg, menu });
 
-  return (
-    <div className="settings">
-      <header className="top">
-        <h1>productivity<span>.larp</span></h1>
-        <nav className="tabs" role="tablist">
-          {TABS.map((t) => (
-            <button key={t.id} role="tab" aria-selected={tab === t.id} className={"tab" + (tab === t.id ? " on" : "")} onClick={() => setTab(t.id)}>{t.label}</button>
-          ))}
-        </nav>
-        <span className="spacer" />
-        {status && <span className={"status " + status.kind} role="status">{status.msg}</span>}
-        {dirty && <span className="dot" title="Unsaved changes" />}
-        <button className="btn" disabled={past.length === 0} title="Undo the last change (Ctrl+Z)" onClick={undo}><Undo2 size={14} /> Undo</button>
-        <button className="btn" disabled={!dirty} title="Drop all unsaved changes" onClick={load}><RotateCcw size={14} /> Revert</button>
-        <button className="btn primary" disabled={!dirty || !cfg} onClick={save}><Save size={14} /> Save</button>
-      </header>
-
+  const actions = (
+    <span className="actions">
+      <button type="button" className="btn" disabled={past.length === 0} title="Undo the last change (Ctrl+Z)" onClick={undo}><Undo2 size={14} /> Undo</button>
+      <button type="button" className="btn" disabled={!dirty} title="Drop all unsaved changes" onClick={load}><RotateCcw size={14} /> Revert</button>
+      <button type="button" className="btn primary" disabled={!dirty || !cfg} onClick={save}><Save size={14} /> Save</button>
+    </span>
+  );
+  const banners = (
+    <>
       <UpdateBanner state={update} dirty={dirty} />
       {info.firstRun && welcome && cfg && (
         <div className="banner info row between">
@@ -132,9 +116,13 @@ export function SettingsApp() {
       )}
       {outside && <div className="banner err">The configuration was changed outside this window, for example with the <code>larp</code> command. <b>Revert</b> loads that version; <b>Save</b> replaces it with yours.</div>}
       {info.loadError && cfg && <div className="banner err">Config problem: {info.loadError}</div>}
-
-      <main className="content">
-        {cfg && tab === "menu" && theme && <MenuEditor cfg={cfg} theme={theme} setMenu={setMenu} />}
+    </>
+  );
+  const skin = theme?.settingsLook ?? "quiet";
+  if (!cfg && !info.loadError) return null; // not read yet: don't flash another look's window
+  return (
+    <Shell skin={skin} cfg={cfg} tab={tab} setTab={setTab} dirty={dirty} status={status} actions={actions} banners={banners}>
+        {cfg && tab === "menu" && theme && <MenuEditor cfg={cfg} theme={theme} setMenu={setMenu} extra={skin === "detent" && <QuickPanel cfg={cfg} setCfg={setCfg} />} />}
         {cfg && tab === "trigger" && <TriggerTab cfg={cfg} setCfg={setCfg} />}
         {cfg && tab === "appearance" && <AppearanceTab cfg={cfg} setCfg={setCfg} />}
         {cfg && tab === "behavior" && <BehaviorTab cfg={cfg} setCfg={setCfg} update={update} />}
@@ -145,8 +133,7 @@ export function SettingsApp() {
               <p className="muted">The app is running on the built-in defaults. Fix the JSON below and apply it.</p>
               <BrokenEditor raw={info.rawText} onFixed={(c) => { setCfg(c); setTab("menu"); }} />
             </div>)}
-      </main>
-    </div>
+    </Shell>
   );
 }
 

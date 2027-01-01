@@ -13,10 +13,11 @@ from a built-in Settings window, or from the command line with `larp`.
 
 - **Trigger:** keyboard shortcut, or a mouse button — each in *press* or *hold* mode. The trigger is swallowed,
   so the app underneath never receives your `Ctrl+Shift+Z` (or your middle-click).
-- **Hover = select.** A slice fires after a short, configurable dwell (default 150 ms). Clicking a slice fires it instantly.
+- **Hover = select.** A slice fires after a short, configurable dwell (default 300 ms). Clicking a slice fires it instantly.
 - **The pointer can't leave the menu:** selection depends on the *angle* from the centre, so every direction maps to a slice.
-- **Layers:** a folder slice opens the next ring and re-centres the cursor. A **Back** slice (or `Backspace`) goes up.
-- **Close:** click inside the centre circle, press `Esc`, or let an action finish — the menu closes itself.
+- **Looks:** Quiet (the default), Detent, Headline, Fan, Ferro or Classic. Switch any time in Settings > Appearance.
+- **Layers:** a folder slice opens the next ring and re-centres the cursor. The centre (or `Backspace`) goes back.
+- **Close:** click the centre of the first ring, press `Esc`, or let an action finish — the menu closes itself.
 - **Keyboard:** `←`/`↑` `→`/`↓`/`Tab` move around the ring, `Enter` selects, `Backspace` goes back.
 - **No limits:** unlimited items and depth. A crowded ring paginates itself with a "More" slice.
 - **Per-slice look:** icon, emoji, image, text, or icon/image + text; optional colour per slice.
@@ -85,7 +86,7 @@ The app adds that folder to your PATH the first time it runs, so open a new term
 ```powershell
 larp list
 larp add item --label "Projects" --path C:\Projects --icon Folder
-larp theme set --preset ocean
+larp theme detent
 larp help
 ```
 
@@ -141,6 +142,7 @@ app/Larp.DevHost/       MVC backend + fake desktop for dev/tests on any OS
 app/Larp.Tests/         xUnit
 installer/              the setup wizard (Inno Setup)
 docs/                   GUIDE.md (people), AI.md (AI assistants); both are built into larp.exe (`larp docs`)
+src/looks/              the looks of the ring: one engine, one file per look
 assets/                 app icon, icon names for the CLI (npm run icons)
 config.example.json  config.starter.json  .env.example
 ```

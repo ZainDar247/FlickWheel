@@ -114,9 +114,10 @@ begin
   Result := '';
   WasRunning := IsRunningFrom(ExpandConstant('{app}'));
   if WasRunning then Quit(ExpandConstant('{app}'));
-  { "larp update install" started this installer and is about to end }
-  for I := 1 to 50 do
-    if IsInUse(ExpandConstant('{app}\larp.exe')) then Sleep(200) else Break;
+  { A program that has quit can keep its file locked for a moment, and "larp update install", which started this
+    installer, is only just ending: give both time. }
+  for I := 1 to 75 do
+    if IsInUse(ExpandConstant('{app}\{#AppExe}')) or IsInUse(ExpandConstant('{app}\larp.exe')) then Sleep(200) else Break;
   if IsRunningFrom(ExpandConstant('{app}')) then
     Result := 'productivity.larp is still running. Right-click its icon near the clock, choose Quit, then try again.';
 end;
@@ -150,8 +151,12 @@ begin
 end;
 
 function InitializeUninstall: Boolean;
+var
+  I: Integer;
 begin
   if IsRunningFrom(ExpandConstant('{app}')) then Quit(ExpandConstant('{app}'));
+  for I := 1 to 75 do
+    if IsRunningFrom(ExpandConstant('{app}')) then Sleep(200) else Break;
   Result := not IsRunningFrom(ExpandConstant('{app}'));
   if not Result then
     SuppressibleMsgBox('productivity.larp is still running. Right-click its icon near the clock, choose Quit, then try again.', mbError, MB_OK, IDOK);

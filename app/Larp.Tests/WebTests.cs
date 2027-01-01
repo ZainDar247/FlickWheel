@@ -154,6 +154,14 @@ public class WebApiTests : IClassFixture<WebFixture>
             Assert.Equal("mstsc.exe", p.Program);
             Assert.Equal([@"D:\rdp\admin\server1.rdp"], p.Args);
             Assert.Contains("close", f.Desktop.Log);
+
+            // the ring may stay a moment to confirm the choice, but the program starts first and nobody can keep it open for long
+            f.Desktop.Log.Clear();
+            var t = System.Diagnostics.Stopwatch.StartNew();
+            (code, _) = await Do(HttpMethod.Post, "/api/run/rdp-admin-1?linger=99999");
+            Assert.Equal(HttpStatusCode.NoContent, code);
+            Assert.InRange(t.ElapsedMilliseconds, 400, 3000);
+            Assert.Equal(["run", "close"], f.Desktop.Log);
         }
         finally { Environment.SetEnvironmentVariable("RDP_DIR", null); }
     }

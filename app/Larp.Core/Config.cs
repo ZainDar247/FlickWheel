@@ -13,7 +13,7 @@ public sealed record MouseTrigger(MouseButton Button, TriggerMode Mode, int Hold
 
 public sealed record Behavior(int DwellMs, bool WarpCursor, bool CheckForUpdates = true)
 {
-    public static Behavior Default { get; } = new(150, true);
+    public static Behavior Default { get; } = new(300, true);
 }
 
 /// <summary>What a leaf slice does.</summary>

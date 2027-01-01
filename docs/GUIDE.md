@@ -34,9 +34,10 @@ ring opens around the pointer. Each part of the ring is a *slice*.
 click-only. Only the direction from the centre counts, so you don't have to aim precisely.
 
 **Folders.** A slice is either an *item*, which does something, or a *folder*, which opens another ring. Folders can
-hold folders. A Back slice is added for you, and a crowded ring gets a More slice.
+hold folders. To go back, click the centre, and a crowded ring gets a More slice. How the ring looks and moves is up to
+you: see [Appearance](#appearance).
 
-**Closing.** Click the centre, press Esc, or pick something.
+**Closing.** Click the centre of the first ring, press Esc, or pick something.
 
 | Key, while the ring is open | What it does |
 |---|---|
@@ -145,7 +146,7 @@ productivity.larp when I sign in to Windows", which applies immediately.
 |---|---|
 | **Menu** | Add items and folders, drag to rearrange, choose what each one does and how it looks |
 | **Trigger** | Set the keyboard shortcuts and mouse buttons that open the ring |
-| **Appearance** | Pick a theme, sizes and colours, with a live preview |
+| **Appearance** | Pick a look for the ring (left), and for this window; light or dark, size and colours, with a live preview |
 | **Behaviour** | Hover or click, hover time, start with Windows, updates |
 | **Advanced** | Edit the raw configuration, open its folder, reset to the starter menu |
 
@@ -300,26 +301,62 @@ Keys: letters, digits, `F1` to `F24`, `Space`, `Tab`, `Enter`, `Esc`, `Home`, `E
 ### Appearance
 
 ```powershell
+larp theme quiet
+larp theme set --look detent --mode light --scale 90
+larp theme set --accent "#ff9040"
 larp theme show
+larp theme looks
+```
+
+The **look** is how the ring is drawn and how it moves. Change it whenever you like; the menu stays the same.
+
+| Look | What it is like |
+|---|---|
+| `quiet` | Calm, like part of Windows 11. The default |
+| `detent` | A dial: a needle snaps to the item, and its key sinks and lights up |
+| `headline` | One big word in the middle, in the item's colour. The items themselves are icons only |
+| `fan` | Cards. A folder opens around the ring, so you keep seeing where you are; move inwards to go back |
+| `ferro` | A liquid that bulges towards the pointer |
+| `classic` | The original ring, with nine colour themes and adjustable sizes |
+
+The Settings window takes on the same look, each with its own layout. To give it another one, choose it under **Settings
+window** in the Appearance tab, or use `--settings-look`.
+
+In every look but `classic`, **Back** is the centre of the ring: click it, or rest on it. Backspace and the right mouse
+button go back too. Typing a letter jumps to an item, 1 to 9 chooses one, and the mouse wheel turns the page when a level
+has more than 12 items.
+
+| Option | Values | Default |
+|---|---|---|
+| `--look` | quiet, detent, headline, fan, ferro, classic | quiet |
+| `--settings-look` | `same` (as the ring) or any look: the design of the Settings window | same |
+| `--mode` | dark, light: the ring and the Settings window (with `classic` only the window) | what suits the look |
+| `--scale` | 40 to 150 percent | 100 |
+| `--animation` | true, false | true |
+| `--accent` | the highlight colour, for quiet, detent, ferro and classic | from the look |
+
+An item's own colour (`--color`) is used by every look.
+
+**Only for the classic look:**
+
+```powershell
 larp theme presets
-larp theme set --preset ocean --scale 90
-larp theme set --accent "#ff9040" --font-size 14
+larp theme ocean
+larp theme set --font-size 14 --gap 4
 larp theme reset-colors
 ```
 
 | Option | Values | Default |
 |---|---|---|
 | `--preset` | dark, light, midnight, ocean, sunset, glass, neon, gradient, flat | dark |
-| `--scale` | 40 to 150 percent, the whole ring | 100 |
-| `--inner-radius` | 30 to 140, size of the centre | 64 |
-| `--thickness` | 60 to 320, width of the ring | 150 |
-| `--gap` | 0 to 24, space between slices | 6 |
+| `--inner-radius` | 30 to 140 | 64 |
+| `--thickness` | 60 to 320 | 150 |
+| `--gap` | 0 to 24 | 6 |
 | `--font-size` | 9 to 24 | 13 |
-| `--animation` | true, false | true |
-| `--accent`, `--slice-color`, `--text-color` | a colour | from the preset |
-| `--mode` | dark, light: the look of the Settings window | from the preset |
+| `--slice-color`, `--text-color` | a colour | from the preset |
 
-Choosing a preset removes colours and mode you set earlier. In the Settings window, `flat` is called Minimal.
+Choosing a preset switches to the classic look and removes colours and mode you set earlier. In the Settings window, `flat`
+is called Minimal.
 
 ### Behaviour and startup
 
@@ -327,11 +364,15 @@ Choosing a preset removes colours and mode you set earlier. In the Settings wind
 larp behavior set --activation click
 larp behavior set --activation hover --dwell-ms 200
 larp behavior set --warp-cursor false
+larp behavior set --move-ring true
 larp startup on
 ```
 
-`--dwell-ms` (0 to 1000, default 150) is how long the pointer must rest on a slice. `--warp-cursor` moves the pointer
-back to the centre when a folder opens.
+`--dwell-ms` (0 to 1000, default 300) is how long the pointer must rest on a slice. Folders open after 180 ms at most, and
+a quick pass over an item doesn't count as resting.
+
+When a folder opens, the ring stays where it is and the pointer goes back to its middle (`--warp-cursor`, on by default).
+With `--move-ring true` it is the other way round: the pointer stays and the ring moves to it. The classic look never moves.
 
 ### Checking and undoing
 
@@ -529,8 +570,8 @@ You rarely need this, because `larp` and the Settings window write the file for 
 {
   "version": 1,
   "trigger": { "type": "keyboard", "shortcut": "Ctrl+Shift+Z", "mode": "press" },
-  "behavior": { "activation": "hover", "dwellMs": 150, "warpCursor": true },
-  "theme": { "preset": "dark", "scale": 1 },
+  "behavior": { "activation": "hover", "dwellMs": 300, "warpCursor": true, "moveRing": false },
+  "theme": { "look": "quiet", "scale": 1 },
   "menu": [
     {
       "id": "work", "label": "Work", "icon": "Briefcase",
@@ -584,10 +625,11 @@ Backslashes are doubled in JSON.
 | `run`, in a terminal | `command`, `"terminal": true` | `shell`, `keepOpen`, `cwd` |
 | `settings` | | |
 
-**Behaviour:** `activation` (`hover` or `click`), `dwellMs`, `warpCursor`, `checkForUpdates` (`true` or `false`).
+**Behaviour:** `activation` (`hover` or `click`), `dwellMs`, `warpCursor`, `moveRing`, `checkForUpdates`
+(the last three are `true` or `false`).
 
-**Theme:** `preset`, `mode`, `scale` (1 is 100 percent), `innerRadius`, `thickness`, `gap`, `fontSize`, `animation`,
-`accent`, `sliceColor`, `textColor`.
+**Theme:** `look`, `settingsLook` (leave it out to follow the ring), `mode`, `scale` (1 is 100 percent), `animation`, `accent`. Only used by the classic look: `preset`,
+`innerRadius`, `thickness`, `gap`, `fontSize`, `sliceColor`, `textColor`.
 
 Keys the app doesn't know are ignored and kept.
 

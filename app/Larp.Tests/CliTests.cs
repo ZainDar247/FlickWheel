@@ -306,6 +306,37 @@ public class CliSettingsTests : IDisposable
         Assert.Equal(ids, Catalog.Presets);
     }
 
+    [Fact] public void Looks_match_the_user_interface()
+    {
+        var d = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(d.FullName, "src", "lib", "looks.ts"))) d = d.Parent!;
+        var looks = Regex.Matches(File.ReadAllText(Path.Combine(d.FullName, "src", "lib", "looks.ts")), "id: \"(\\w+)\".*mode: \"(\\w+)\"").ToList();
+        Assert.Equal(looks.Select(m => m.Groups[1].Value), Catalog.Looks);
+        Assert.Equal(looks.Where(m => m.Groups[2].Value == "light").Select(m => m.Groups[1].Value), Catalog.LightLooks);
+    }
+
+    [Fact] public void The_look_can_be_switched_freely()
+    {
+        string Look() => (string)_c.Ok("theme", "show")["theme"]!["look"]!;
+        Assert.Equal("quiet", Look());
+        _c.Ok("theme", "fan"); Assert.Equal("fan", Look());
+        Assert.Equal("light", (string)_c.Ok("theme", "show")["theme"]!["mode"]!);
+        _c.Ok("theme", "set", "--look", "ferro", "--mode", "light"); Assert.Equal("ferro", Look());
+        // colour themes belong to classic: choosing one goes there, and says so
+        Assert.Contains("classic", _c.Ok("theme", "ocean").ToJsonString()); Assert.Equal("classic", Look());
+        _c.Ok("undo"); Assert.Equal("ferro", Look());
+        _c.Fails(2, "theme", "set", "--look", "nope");
+
+        string Window() => (string)_c.Ok("theme", "show")["theme"]!["settingsLook"]!;
+        Assert.Equal("same", Window());
+        _c.Ok("theme", "set", "--settings-look", "fan"); Assert.Equal("fan", Window()); Assert.Equal("ferro", Look());
+        _c.Ok("theme", "set", "--settings-look", "same"); Assert.Equal("same", Window());
+
+        Assert.False((bool)_c.Ok("behavior", "show")["behavior"]!["moveRing"]!);
+        _c.Ok("behavior", "set", "--move-ring", "true");
+        Assert.True((bool)_c.Ok("behavior", "show")["behavior"]!["moveRing"]!);
+    }
+
     [Fact] public void Env_edits_keep_the_rest_of_the_file()
     {
         _c.Ok("list");

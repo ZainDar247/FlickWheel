@@ -28,14 +28,19 @@ public sealed class AppService(ConfigStore store, IDesktop desktop, EventBus bus
     }
 
     /// <summary>Run a menu item by id. The action always comes from the app's own copy of the config, never from the caller.</summary>
-    public async Task RunAsync(string id)
+    /// <param name="linger">How long the menu stays visible once the item has started, so it can show what was chosen.</param>
+    public async Task RunAsync(string id, TimeSpan linger = default)
     {
         var node = store.Current.FindNode(id) ?? throw new LarpException($"unknown menu item `{id}`");
         var action = node.Action ?? throw new LarpException("this item has no action yet");
         var prepared = ActionPreparer.Prepare(action, store.EnvLookup());
 
         if (prepared is SettingsPrepared) await desktop.OpenSettingsAsync();
-        else await desktop.RunAsync(prepared);
+        else
+        {
+            await desktop.RunAsync(prepared);
+            if (linger > TimeSpan.Zero) await Task.Delay(linger);
+        }
         await CloseOverlayAsync();
     }
 

@@ -1,6 +1,7 @@
 import { icons, type LucideIcon } from "lucide-react";
 import type { Item } from "../lib/menuState";
 import { itemLabel } from "../lib/menuState";
+import { isEmoji } from "../lib/checks";
 import { clamp } from "../lib/geometry";
 import type { DisplayMode } from "../lib/types";
 import { useImage } from "./useImage";
@@ -8,8 +9,7 @@ import { useImage } from "./useImage";
 export const iconByName = (name?: string): LucideIcon | undefined =>
   name ? (icons as unknown as Record<string, LucideIcon>)[name] : undefined;
 
-/** A short non-alphanumeric string (an emoji) is drawn as text; an unknown icon *name* is ignored. */
-export const isEmoji = (v?: string) => !!v && [...v].length <= 4 && !/^[A-Za-z0-9_-]+$/.test(v);
+export { isEmoji };
 
 export function wrapLabel(label: string, maxChars: number, maxLines = 2): string[] {
   const words = label.split(/\s+/).filter(Boolean);

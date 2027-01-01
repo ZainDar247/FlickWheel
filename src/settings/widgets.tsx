@@ -4,13 +4,15 @@ import { bridge } from "../lib/bridge";
 import { iconByName, isEmoji } from "../ui/Glyph";
 import { useImage } from "../ui/useImage";
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+/** `group`: holds several buttons, so a click on the text must not press the first of them. */
+export function Field({ label, hint, children, group }: { label: string; hint?: string; children: ReactNode; group?: boolean }) {
+  const Tag = group ? "div" : "label";
   return (
-    <label className="field">
+    <Tag className="field">
       <span className="field-label">{label}</span>
       {children}
       {hint && <span className="field-hint">{hint}</span>}
-    </label>
+    </Tag>
   );
 }
 

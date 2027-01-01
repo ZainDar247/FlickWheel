@@ -145,3 +145,14 @@ export function RingPreview({ cfg }: { cfg: Config }) {
     </svg>
   );
 }
+
+/** A small still picture of the classic ring, for the look picker. */
+export function ClassicThumb({ cfg }: { cfg: Config }) {
+  const theme = { ...resolveTheme(cfg), innerRadius: 64, thickness: 150, gap: 6, fontSize: 15, animation: false };
+  const { items } = buildItems(cfg.menu, false, 0, fitCount(64, 214));
+  return (
+    <svg viewBox="-224 -224 448 448" className="look-thumb" aria-hidden="true">
+      <Ring items={items} highlight={items.length > 1 ? 1 : null} innerR={64} outerR={214} theme={theme} title="" />
+    </svg>
+  );
+}

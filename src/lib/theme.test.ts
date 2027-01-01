@@ -16,7 +16,7 @@ describe("theme presets", () => {
     const t = buildTheme({ preset: "neon" });
     expect(t.style).toBe("neon");
     expect(t.accent).toBe(getPreset("neon").accent);
-    expect(buildTheme({ preset: "light" }).mode).toBe("light");
+    expect(buildTheme({ look: "classic", preset: "light" }).mode).toBe("light");
   });
 
   it("keeps legacy colour fields working as overrides on top of the preset", () => {

@@ -33,7 +33,8 @@ export interface Bridge {
   native: boolean;
   getConfig(): Promise<ConfigPayload>;
   saveConfig(json: string): Promise<void>;
-  runNode(id: string): Promise<void>;
+  /** `linger`: how long the window stays after a start that worked, to confirm the choice (ms). */
+  runNode(id: string, linger?: number): Promise<void>;
   closeOverlay(): Promise<void>;
   /** The overlay drew its first frame — the shell may now reveal the window. */
   overlayReady(): Promise<void>;
@@ -82,7 +83,7 @@ const native: Bridge = {
   native: true,
   getConfig: () => api("GET", "/api/config"),
   saveConfig: (json) => api("PUT", "/api/config", { json }),
-  runNode: (id) => api("POST", `/api/run/${encodeURIComponent(id)}`),
+  runNode: (id, linger = 0) => api("POST", `/api/run/${encodeURIComponent(id)}?linger=${Math.round(linger)}`),
   closeOverlay: () => api("POST", "/api/overlay/close"),
   overlayReady: () => api("POST", "/api/overlay/ready"),
   warpCursor: (x, y) => api("POST", "/api/cursor", { x, y }),
@@ -128,7 +129,13 @@ const mock: Bridge = {
     try { localStorage.setItem(KEY, json); } catch { /* ignore */ }
     emit("config:changed");
   },
-  async runNode(id) { mockLog.push(`run:${id}`); emit("menu:close"); },
+  async runNode(id, linger = 0) {
+    mockLog.push(`run:${id}`);
+    const fail = (globalThis as { __larpFail?: string }).__larpFail; // tests: make the next starts fail
+    if (fail) throw new Error(fail);
+    await new Promise((r) => setTimeout(r, linger));
+    emit("menu:close");
+  },
   async closeOverlay() { mockLog.push("close"); emit("menu:close"); },
   async overlayReady() { mockLog.push("ready"); },
   async warpCursor(x, y) { mockLog.push(`warp:${Math.round(x)},${Math.round(y)}`); },

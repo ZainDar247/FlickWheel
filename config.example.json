@@ -1,8 +1,9 @@
 {
   "version": 1,
   "trigger": { "type": "keyboard", "shortcut": "Ctrl+Shift+Z", "mode": "press", "holdMs": 350 },
-  "behavior": { "dwellMs": 150, "warpCursor": true },
+  "behavior": { "dwellMs": 300, "warpCursor": true, "moveRing": false },
   "theme": {
+    "look": "quiet",
     "preset": "dark",
     "innerRadius": 64,
     "thickness": 150,

@@ -1,0 +1,36 @@
+/** A colour for every place in the menu, for the looks that colour their items: [background, text on it]. */
+import type { NodeT } from "../lib/types";
+import { isFolder } from "../lib/menuState";
+
+const PALETTE: [string, string][] = [
+  ["#d5341b", "#fff"], ["#f6c12b", "#141210"], ["#2148d6", "#fff"], ["#0b7350", "#fff"], ["#f4a3bd", "#141210"], ["#ee7a22", "#141210"],
+  ["#8ccbee", "#141210"], ["#56204f", "#fff"], ["#b9d34b", "#141210"], ["#8a4b22", "#fff"], ["#2b9a9a", "#141210"], ["#c7b8f0", "#141210"],
+];
+function placeOf(menu: NodeT[], id: string, depth = 0): [index: number, depth: number] | null {
+  for (let i = 0; i < menu.length; i++) {
+    if (menu[i].id === id) return [i, depth];
+    const d = isFolder(menu[i]) ? placeOf(menu[i].children!, id, depth + 1) : null;
+    if (d) return d;
+  }
+  return null;
+}
+export function colourOf(menu: NodeT[], id: string): [string, string] {
+  const p = placeOf(menu, id);
+  return PALETTE[p ? (p[0] + p[1] * 3) % PALETTE.length : 2];
+}
+let ctx: CanvasRenderingContext2D | null = null;
+/** Any CSS colour as "#rrggbb" or "rgba(…)". */
+export function plain(css: string): string {
+  ctx ??= document.createElement("canvas").getContext("2d")!;
+  ctx.fillStyle = "#808080";
+  ctx.fillStyle = css;
+  return ctx.fillStyle;
+}
+/** Black or white, whichever reads better on a colour given as "rgb(r, g, b)" or "#rrggbb". */
+export function inkOn(css: string): string {
+  const h = /^#([0-9a-f]{6})$/i.exec(css.trim());
+  const c = h ? [0, 2, 4].map((i) => parseInt(h[1].slice(i, i + 2), 16)) : (css.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+  if (c.length < 3) return "#fff";
+  const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.19 ? "#141210" : "#fff";
+}
