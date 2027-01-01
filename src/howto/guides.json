@@ -3,97 +3,104 @@
     "id": "first-steps", "title": "Open the ring and choose something", "tab": "trigger", "also": ["menu", "behavior"], "words": "start begin ring open use close back shortcut",
     "summary": "The basics: open the ring, pick an item, go into a folder and back.",
     "steps": ["Press Ctrl+Shift+Z anywhere. The ring opens around the pointer.", "Move towards an item. The middle tells you what it does.", "Rest on a folder, or click it, and its contents open.", "Click the middle to go back.", "Rest on an item, or click it, and it opens. Esc closes the ring without choosing."],
-    "commands": ["larp app menu"]
+    "commands": ["{{command}} app menu"]
   },
   {
     "id": "add-app", "title": "Add a program, file or folder", "tab": "menu", "words": "item app exe document shortcut open path new",
     "summary": "Put anything that is on your PC in the ring.",
     "steps": ["In Menu, press Item.", "Give it a name.", "Keep “File, folder or app”, then press Browse and pick it. You can also paste a path, which is how you add a folder.", "Press Save. It is in the ring at once."],
-    "commands": ["larp add item --label \"Projects\" --path C:\\Projects --icon Folder"]
+    "commands": ["{{command}} add item --label \"Projects\" --path C:\\Projects --icon Folder"]
   },
   {
     "id": "add-website", "title": "Add a website", "tab": "menu", "words": "url link browser web page internet",
     "summary": "Open a page in your browser straight from the ring.",
     "steps": ["In Menu, press Item and give it a name.", "Choose Website.", "Type or paste the address, including https://.", "Press Save."],
-    "commands": ["larp add item --label \"GitHub\" --url https://github.com --icon Globe"]
+    "commands": ["{{command}} add item --label \"GitHub\" --url https://github.com --icon Globe"]
   },
   {
     "id": "make-folder", "title": "Group things in a folder", "tab": "menu", "words": "submenu sub-menu group category drag into",
     "summary": "A folder opens a ring of its own, so the first ring stays short.",
     "steps": ["In Menu, press Folder and give it a name.", "Press and hold an item, drag it onto the folder and let go.", "Anything you add while the folder is selected goes inside it too.", "Press Save."],
-    "commands": ["larp add folder --label \"Work\" --id work --icon Briefcase", "larp move github --into work"]
+    "commands": ["{{command}} add folder --label \"Work\" --id work --icon Briefcase", "{{command}} move github --into work"]
   },
   {
     "id": "arrange", "title": "Rearrange, copy and delete", "tab": "menu", "words": "order move sort duplicate remove position drag",
     "summary": "Put the things you use most where your hand goes first.",
     "steps": ["Press and hold an item, then drag it between two others.", "Or select it and use the arrow buttons.", "The copy button makes a second one to change.", "The bin deletes it. Undo brings it back.", "Press Save."],
-    "commands": ["larp move github --up", "larp duplicate github", "larp remove github"]
+    "commands": ["{{command}} move github --up", "{{command}} duplicate github", "{{command}} remove github"]
   },
   {
     "id": "remote-desktop", "title": "Add a remote desktop", "tab": "menu", "words": "rdp server mstsc connection remote",
     "summary": "Connect to a computer with one move.",
     "steps": ["You need an .rdp file. To make one, press Start, type mstsc, fill in the computer and user name under Show Options, and choose Save As.", "In Menu, press Item and give it a name.", "Choose Remote desktop, press Browse and pick the .rdp file.", "Press Save. The first time you connect, type the password and tick Remember me."],
-    "commands": ["larp add item --label \"Server 1\" --file C:\\rdp\\server1.rdp --icon Server"]
+    "commands": ["{{command}} add item --label \"Server 1\" --file C:\\rdp\\server1.rdp --icon Server"]
   },
   {
     "id": "rdp-accounts", "title": "Use several accounts on one computer", "tab": "menu", "words": "rdp password same ip multiple logins hosts credentials remember user",
     "summary": "When every RDP file signs in as the same user: Windows keeps one password per computer name, so give each account its own name.",
     "steps": ["Open Notepad as administrator and open C:\\Windows\\System32\\drivers\\etc\\hosts.", "Add one line per account: the same address, each with a name you make up. Save the file.", "Edit each .rdp file and put its own name in Computer. A port goes here too, as in office-admin:3390.", "Add each file to the menu as a remote desktop.", "Open each one once, type its password and tick Remember me. Now they stay apart."],
-    "commands": ["larp add item --label \"Admin\" --file C:\\rdp\\admin.rdp --icon ShieldCheck", "larp add item --label \"Anna\" --file C:\\rdp\\anna.rdp --icon User", "larp validate"],
+    "commands": ["{{command}} add item --label \"Admin\" --file C:\\rdp\\admin.rdp --icon ShieldCheck", "{{command}} add item --label \"Anna\" --file C:\\rdp\\anna.rdp --icon User", "{{command}} validate"],
     "more": "several-accounts-on-the-same-computer"
   },
   {
     "id": "run-command", "title": "Run a command in a terminal", "tab": "menu", "words": "powershell cmd script npm developer terminal console",
     "summary": "Start a dev server or a script in the right folder.",
     "steps": ["In Menu, press Item and give it a name.", "Choose Program or command, then Terminal command.", "Type the command as you would in the terminal.", "Fill in the folder it should start in.", "Press Save."],
-    "commands": ["larp add item --label \"Dev server\" --command \"npm run dev\" --terminal true --cwd C:\\Projects\\shop"]
+    "commands": ["{{command}} add item --label \"Dev server\" --command \"npm run dev\" --terminal true --cwd C:\\Projects\\shop"]
   },
   {
     "id": "icons", "title": "Change the icon, picture or colour", "tab": "menu", "words": "image logo emoji color appearance symbol",
     "summary": "Make items easy to tell apart.",
     "steps": ["In Menu, select the item.", "Next to Icon, press Browse and search by word. An emoji works too.", "Under Image you can pick a picture instead, such as a logo.", "Slice colour gives the item its own colour.", "Press Save."],
-    "commands": ["larp icons server", "larp set github --icon Code --color \"#8250df\""]
+    "commands": ["{{command}} icons server", "{{command}} set github --icon Code --color \"#8250df\""]
   },
   {
     "id": "shortcut", "title": "Change the shortcut, or use a mouse button", "tab": "trigger", "words": "hotkey key keyboard trigger middle click hold",
     "summary": "Open the ring with the keys or the button you like.",
     "steps": ["Go to Trigger.", "Press Record, then press the new keys together.", "To use the mouse as well, press Mouse button. The wheel button is a good choice.", "Press Save. The new shortcut works everywhere."],
-    "commands": ["larp trigger set 1 --key \"Ctrl+Alt+Space\"", "larp trigger add --mouse middle"]
+    "commands": ["{{command}} trigger set 1 --key \"Ctrl+Alt+Space\"", "{{command}} trigger add --mouse middle"]
   },
   {
-    "id": "looks", "title": "Change how the ring looks", "tab": "appearance", "words": "theme quiet detent headline fan ferro classic design size dark light color",
-    "summary": "Six looks, light or dark, in the size you like.",
+    "id": "looks", "title": "Change how the ring looks", "tab": "appearance", "words": "theme quiet detent headline fan ferro design size dark light color",
+    "summary": "Five looks, light or dark, in the size you like.",
     "steps": ["Go to Appearance. The looks are on the left.", "Click one and try it in the preview.", "Choose light or dark.", "Drag Overall size until it suits you.", "Press Save."],
-    "commands": ["larp theme looks", "larp theme detent", "larp theme set --mode dark --scale 90"]
+    "commands": ["{{command}} theme looks", "{{command}} theme detent", "{{command}} theme set --mode dark --scale 90"]
+  },
+  {
+    "id": "customize", "title": "Make the ring your own", "tab": "appearance", "words": "customize customise color colour background text font size icon round shadow speed centre ring theme ocean neon",
+    "summary": "Colours, sizes, text and effects, separately for every look.",
+    "steps": ["Go to Appearance and find Customize, below the size.", "The round buttons set all colours at once. You can change each of them below.", "Open Size and shape, and move a slider. The preview shows it right away.", "The small arrow next to an option undoes it. Reset undoes everything.", "Press Save."],
+    "commands": ["{{command}} theme options", "{{command}} theme colours ocean", "{{command}} theme customize corner 14 iconSize 120", "{{command}} theme reset"],
+    "more": "customizing-a-ring"
   },
   {
     "id": "settings-look", "title": "Change how the Settings window looks", "tab": "appearance", "words": "settings theme design window same as the ring",
     "summary": "Settings follows the look of the ring, or gets one of its own.",
     "steps": ["Go to Appearance and find Settings window, below the looks.", "Pick a design. Only this window changes.", "Same as the ring makes them match again.", "Press Save."],
-    "commands": ["larp theme set --settings-look fan", "larp theme set --settings-look same"]
+    "commands": ["{{command}} theme set --settings-look fan", "{{command}} theme set --settings-look same"]
   },
   {
     "id": "behaviour", "title": "Choose by resting or clicking", "tab": "behavior", "words": "hover click dwell time cursor ring move slow fast behavior",
     "summary": "Decide how the ring reacts to your pointer.",
     "steps": ["Go to Behaviour.", "With Mouse hover, resting on an item opens it. With Mouse click, only a click does.", "If items open too soon, make the hover time longer.", "The last switch lets the ring follow your pointer into folders. It normally stays where it is.", "Press Save."],
-    "commands": ["larp behavior set --activation click", "larp behavior set --dwell-ms 400", "larp behavior set --move-ring true"]
+    "commands": ["{{command}} behavior set --activation click", "{{command}} behavior set --dwell-ms 400", "{{command}} behavior set --move-ring true"]
   },
   {
     "id": "undo", "title": "Undo a change or restore an older menu", "tab": "advanced", "also": ["menu"], "words": "mistake backup revert restore back history reset",
     "summary": "Nothing is lost: every saved version is kept.",
-    "steps": ["Undo takes back your last change. Ctrl+Z does the same.", "Revert drops everything you haven't saved.", "To go back further, open a terminal and type larp undo, once for each saved version.", "larp backup list shows older versions, and larp backup restore brings one back."],
-    "commands": ["larp undo", "larp backup list", "larp backup restore 3"]
+    "steps": ["Undo takes back your last change. Ctrl+Z does the same.", "Revert drops everything you haven't saved.", "To go back further, open a terminal and type {{command}} undo, once for each saved version.", "{{command}} backup list shows older versions, and {{command}} backup restore brings one back."],
+    "commands": ["{{command}} undo", "{{command}} backup list", "{{command}} backup restore 3"]
   },
   {
-    "id": "command-line", "title": "Set it up by command, or let an AI do it", "tab": "advanced", "also": ["menu"], "words": "larp cli terminal ai claude assistant automation script",
-    "summary": "Everything in this window can also be done with the larp command.",
-    "steps": ["Open a terminal and type larp list to see your menu.", "larp add item puts something in the ring, without a Save button.", "larp help explains every command.", "Using an AI assistant? Tell it to run larp docs ai first. Then just say what you want."],
-    "commands": ["larp list", "larp add item --label \"Notes\" --command notepad.exe", "larp help", "larp docs ai"]
+    "id": "command-line", "title": "Set it up by command, or let an AI do it", "tab": "advanced", "also": ["menu"], "words": "{{command}} cli terminal ai claude assistant automation script",
+    "summary": "Everything in this window can also be done with the {{command}} command.",
+    "steps": ["Open a terminal and type {{command}} list to see your menu.", "{{command}} add item puts something in the ring, without a Save button.", "{{command}} help explains every command.", "Using an AI assistant? Tell it to run {{command}} docs ai first. Then just say what you want."],
+    "commands": ["{{command}} list", "{{command}} add item --label \"Notes\" --command notepad.exe", "{{command}} help", "{{command}} docs ai"]
   },
   {
     "id": "startup-updates", "title": "Start with Windows and stay up to date", "tab": "behavior", "words": "autostart boot sign in update version new",
     "summary": "Have the ring ready when you sign in, and get new versions with one click.",
-    "steps": ["Go to Behaviour.", "Turn on Start productivity.larp when I sign in to Windows. This one needs no Save.", "Under Updates, Check now looks for a new version.", "When there is one, a bar with an Update button appears at the top. Your menu is kept."],
-    "commands": ["larp startup on", "larp update", "larp update install"]
+    "steps": ["Go to Behaviour.", "Turn on Start {{name}} when I sign in to Windows. This one needs no Save.", "Under Updates, Check now looks for a new version.", "When there is one, a bar with an Update button appears at the top. Your menu is kept."],
+    "commands": ["{{command}} startup on", "{{command}} update", "{{command}} update install"]
   }
 ]

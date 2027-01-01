@@ -35,13 +35,16 @@ internal static class Program
             return;
         }
 
+        try { Autostart.AdoptFormer(Environment.ProcessPath!); }
+        catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or IOException) { /* Settings shows it as off */ }
+
         if (!WebView2Runtime.Ensure()) return;
 
         ConfigStore store;
         try { store = ConfigStore.Open(dir, backups); }
         catch (Exception e)
         {
-            MessageBox.Show($"Could not open the config folder:\n{dir}\n\n{e.Message}", "productivity.larp", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show($"Could not open the config folder:\n{dir}\n\n{e.Message}", Brand.Name, MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }
 

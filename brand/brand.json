@@ -1,0 +1,9 @@
+{
+  "name": "FlickWheel",
+  "command": "flick",
+  "repository": "ZainDar247/Productivity-Larp",
+  "former": {
+    "names": ["OglaWheel", "productivity.larp"],
+    "commands": ["ogla", "larp"]
+  }
+}

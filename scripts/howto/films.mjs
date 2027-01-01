@@ -1,4 +1,5 @@
 // What happens in each how-to video. Every r.step() starts the next step of the same guide in src/howto/guides.json.
+import { brand } from "../brand.mjs";
 const web = (id, label, icon, url = "https://example.com") => ({ id, label, icon, action: { type: "url", url } });
 const open = (id, label, icon, path) => ({ id, label, icon, action: { type: "open", path } });
 const app = (id, label, icon, command) => ({ id, label, icon, action: { type: "run", command } });
@@ -88,6 +89,12 @@ export const films = {
     const b = await r.box(".look-preview.big"), cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2; await r.move([cx, cy], 500); await r.js("0"); for (const i of [1, 2, 3]) { await r.move(around(cx, cy, i, 6, 95), 330); await r.wait(260); } await r.move([cx, cy], 300); r.poster();
     await r.step(); await r.click(button("Dark"), 1000); await r.step(); const s = await r.box(`.appearance input[type=range]`); await r.move([s[0] + s[2] * 0.545, s[1] + s[3] / 2], 500); await r.down(); await r.move([s[0] + s[2] * 0.36, s[1] + s[3] / 2], 900); await r.wait(250); await r.move([s[0] + s[2] * 0.48, s[1] + s[3] / 2], 600); await r.up(); await r.step(); await save(r);
   },
+  async customize(r) {
+    const range = (k) => `js:document.querySelector('[data-opt="${k}"] input')`;
+    await start(r); await r.step(); await tab(r, "Appearance"); await r.move(".fold", 700); await r.step(); await r.click(`.sets button:nth-child(2)`, 1100); await r.click(`.sets button:nth-child(4)`, 1100); await r.click(`.sets button:nth-child(2)`, 700);
+    await r.step(); await r.click(`[data-group="size"] .fold`, 500); for (const [k, to] of [["centreSize", 0.75], ["ringWidth", 0.6]]) { const b = await r.box(range(k)), y = b[1] + b[3] / 2; await r.move([b[0] + b[2] * (k === "centreSize" ? 0.4 : 0.335), y], 500); await r.down(); await r.move([b[0] + b[2] * to, y], 900); await r.up(); await r.wait(400); } r.poster();
+    await r.step(); await r.click(`[data-opt="ringWidth"] .undo`, 900); await r.step(); await save(r);
+  },
   async "settings-look"(r) {
     const skin = (t) => `js:[...document.querySelectorAll(".skin")].find(c=>c.textContent===${JSON.stringify(t)})`;
     await start(r); await r.step(); await tab(r, "Appearance"); await r.move(skin("Same as the ring"), 700); await r.step(); await r.click(skin("Fan"), 1300); r.poster(); await r.click(skin("Ferro"), 1300); await r.click(skin("Headline"), 1300); await r.step(); await r.click(skin("Same as the ring"), 1200); await r.click(skin("Detent"), 900); await r.step(); await save(r);
@@ -100,18 +107,18 @@ export const films = {
   async undo(r) {
     await start(r); await r.step(); await r.click(row("music"), 250); await r.click('[aria-label="Delete"]', 700); await r.click(button("Undo", ".actions"), 800); await r.step(); await r.click(row("mail"), 250); await r.click('[aria-label="Delete"]', 400); await r.click(row("calendar"), 200); await r.click('[aria-label="Delete"]', 500); await r.click(button("Revert", ".actions"), 800);
     for (const a of [["config", "reset", "--force"], ["theme", "detent"], ["add", "item", "News", "--url", "https://news.example.com"], ["remove", "web"]]) r.larp(...a);
-    await r.step(); await r.open("/scripts/howto/stage.html"); await r.js("scene.terminal()"); await r.js(`await scene.run("larp undo",${JSON.stringify(r.larp("undo"))})`); await r.wait(900); r.poster();
-    await r.step(); await r.js(`await scene.run("larp backup list",${JSON.stringify(r.larp("backup", "list").split("\n").slice(0, 5).join("\n"))})`); await r.wait(900); await r.js(`await scene.run("larp backup restore 3",${JSON.stringify(r.larp("backup", "restore", "3"))})`);
+    await r.step(); await r.open("/scripts/howto/stage.html"); await r.js("scene.terminal()"); await r.js(`await scene.run("${brand.command} undo",${JSON.stringify(r.larp("undo"))})`); await r.wait(900); r.poster();
+    await r.step(); await r.js(`await scene.run("${brand.command} backup list",${JSON.stringify(r.larp("backup", "list").split("\n").slice(0, 5).join("\n"))})`); await r.wait(900); await r.js(`await scene.run("${brand.command} backup restore 3",${JSON.stringify(r.larp("backup", "restore", "3"))})`);
   },
   async "command-line"(r) {
     const say = async (c, ...a) => r.js(`await scene.run(${JSON.stringify(c)},${JSON.stringify(r.larp(...a))})`);
     r.larp("config", "reset", "--force");
-    await r.open("/scripts/howto/stage.html"); await r.js("scene.terminal()"); await r.move([850, 560], 10); await r.begin(); await r.step(); await r.wait(300); await say("larp list", "list"); await r.step(); await say("larp add item --label \"Notes\" --command notepad.exe", "add", "item", "--label", "Notes", "--command", "notepad.exe"); await r.wait(500); await say("larp list", "list"); r.poster();
-    await r.step(); await r.js("scene.clear()"); await r.js(`await scene.run("larp help add",${JSON.stringify(r.larp("help", "add").split("\n").slice(0, 11).join("\n"))})`); await r.step(); await r.js("scene.terminal('AI assistant')"); await r.js(`const p=document.querySelector(".term pre");const say=async(who,t,c)=>{const d=document.createElement("div");d.innerHTML="<"+c+">"+who+"</"+c+"> <span></span>";d.style.marginBottom="12px";p.append(d);for(const w of t.split(" ")){d.lastChild.append(w+" ");await new Promise(r=>setTimeout(r,70))}await new Promise(r=>setTimeout(r,350))};await say("You","Run larp docs ai. Then add a folder Clients with these three RDP files in it.","b");await say("Assistant","Done: a folder Clients with Acme, Birch and Cedar is in your ring.","i")`);
+    await r.open("/scripts/howto/stage.html"); await r.js("scene.terminal()"); await r.move([850, 560], 10); await r.begin(); await r.step(); await r.wait(300); await say(`${brand.command} list`, "list"); await r.step(); await say(`${brand.command} add item --label "Notes" --command notepad.exe`, "add", "item", "--label", "Notes", "--command", "notepad.exe"); await r.wait(500); await say(`${brand.command} list`, "list"); r.poster();
+    await r.step(); await r.js("scene.clear()"); await r.js(`await scene.run("${brand.command} help add",${JSON.stringify(r.larp("help", "add").split("\n").slice(0, 11).join("\n"))})`); await r.step(); await r.js("scene.terminal('AI assistant')"); await r.js(`const p=document.querySelector(".term pre");const say=async(who,t,c)=>{const d=document.createElement("div");d.innerHTML="<"+c+">"+who+"</"+c+"> <span></span>";d.style.marginBottom="12px";p.append(d);for(const w of t.split(" ")){d.lastChild.append(w+" ");await new Promise(r=>setTimeout(r,70))}await new Promise(r=>setTimeout(r,350))};await say("You","Run ${brand.command} docs ai. Then add a folder Clients with these three RDP files in it.","b");await say("Assistant","Done: a folder Clients with Acme, Birch and Cedar is in your ring.","i")`);
   },
   async "startup-updates"(r) {
     const check = (t) => `js:[...document.querySelectorAll(".check")].find(c=>c.textContent.includes(${JSON.stringify(t)})).querySelector("input")`;
-    await start(r); await r.step(); await tab(r, "Behaviour"); await r.step(); await r.move(check("Start productivity.larp"), 700); await r.zoom([215, 200, 600, 380], 1.5); await r.click(undefined, 800); await r.step(); await r.click(button("Check now"), 1200); await r.step(); await r.zoom();
-    await r.js(`__larpEmit("update:changed",{current:"0.2.0",installed:true,available:"0.3.0",installing:false,percent:0,error:null});document.querySelector(".content").scrollTo(0,0)`); await r.wait(500); r.poster(); await r.move(button("Update", ".banner"), 900); await r.wait(600);
+    await start(r); await r.step(); await tab(r, "Behaviour"); await r.step(); await r.move(check(`Start ${brand.name}`), 700); await r.zoom([215, 200, 600, 380], 1.5); await r.click(undefined, 800); await r.step(); await r.click(button("Check now"), 1200); await r.step(); await r.zoom();
+    await r.js(`__larpEmit("update:changed",{current:"0.3.0",installed:true,available:"0.4.0",installing:false,percent:0,error:null});document.querySelector(".content").scrollTo(0,0)`); await r.wait(500); r.poster(); await r.move(button("Update", ".banner"), 900); await r.wait(600);
   },
 };

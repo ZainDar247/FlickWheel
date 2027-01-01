@@ -1,15 +1,15 @@
 # How-to guides
 
 Short guides with a video for the things people do most. In the app they are behind the **?** of every Settings page,
-and `larp howto` shows them in a terminal. For everything else see the [complete guide](GUIDE.md).
+and `flick howto` shows them in a terminal. For everything else see the [complete guide](GUIDE.md).
 
-<!-- Made from src/howto/guides.json by `npm run howto:docs`. Change the texts there. -->
+<!-- Made from src/howto/guides.json by `npm run brand`. Change the texts there. -->
 
 **Menu:** [Add a program, file or folder](#add-a-program-file-or-folder) · [Add a website](#add-a-website) · [Group things in a folder](#group-things-in-a-folder) · [Rearrange, copy and delete](#rearrange-copy-and-delete) · [Add a remote desktop](#add-a-remote-desktop) · [Use several accounts on one computer](#use-several-accounts-on-one-computer) · [Run a command in a terminal](#run-a-command-in-a-terminal) · [Change the icon, picture or colour](#change-the-icon-picture-or-colour)
 
 **Trigger:** [Open the ring and choose something](#open-the-ring-and-choose-something) · [Change the shortcut, or use a mouse button](#change-the-shortcut-or-use-a-mouse-button)
 
-**Appearance:** [Change how the ring looks](#change-how-the-ring-looks) · [Change how the Settings window looks](#change-how-the-settings-window-looks)
+**Appearance:** [Change how the ring looks](#change-how-the-ring-looks) · [Make the ring your own](#make-the-ring-your-own) · [Change how the Settings window looks](#change-how-the-settings-window-looks)
 
 **Behaviour:** [Choose by resting or clicking](#choose-by-resting-or-clicking) · [Start with Windows and stay up to date](#start-with-windows-and-stay-up-to-date)
 
@@ -30,7 +30,7 @@ The basics: open the ring, pick an item, go into a folder and back.
 With the command line:
 
 ```powershell
-larp app menu
+flick app menu
 ```
 
 ## Add a program, file or folder
@@ -47,7 +47,7 @@ Put anything that is on your PC in the ring.
 With the command line:
 
 ```powershell
-larp add item --label "Projects" --path C:\Projects --icon Folder
+flick add item --label "Projects" --path C:\Projects --icon Folder
 ```
 
 ## Add a website
@@ -64,7 +64,7 @@ Open a page in your browser straight from the ring.
 With the command line:
 
 ```powershell
-larp add item --label "GitHub" --url https://github.com --icon Globe
+flick add item --label "GitHub" --url https://github.com --icon Globe
 ```
 
 ## Group things in a folder
@@ -81,8 +81,8 @@ A folder opens a ring of its own, so the first ring stays short.
 With the command line:
 
 ```powershell
-larp add folder --label "Work" --id work --icon Briefcase
-larp move github --into work
+flick add folder --label "Work" --id work --icon Briefcase
+flick move github --into work
 ```
 
 ## Rearrange, copy and delete
@@ -100,9 +100,9 @@ Put the things you use most where your hand goes first.
 With the command line:
 
 ```powershell
-larp move github --up
-larp duplicate github
-larp remove github
+flick move github --up
+flick duplicate github
+flick remove github
 ```
 
 ## Add a remote desktop
@@ -119,7 +119,7 @@ Connect to a computer with one move.
 With the command line:
 
 ```powershell
-larp add item --label "Server 1" --file C:\rdp\server1.rdp --icon Server
+flick add item --label "Server 1" --file C:\rdp\server1.rdp --icon Server
 ```
 
 ## Use several accounts on one computer
@@ -137,9 +137,9 @@ When every RDP file signs in as the same user: Windows keeps one password per co
 With the command line:
 
 ```powershell
-larp add item --label "Admin" --file C:\rdp\admin.rdp --icon ShieldCheck
-larp add item --label "Anna" --file C:\rdp\anna.rdp --icon User
-larp validate
+flick add item --label "Admin" --file C:\rdp\admin.rdp --icon ShieldCheck
+flick add item --label "Anna" --file C:\rdp\anna.rdp --icon User
+flick validate
 ```
 
 More about this: [the complete guide](GUIDE.md#several-accounts-on-the-same-computer).
@@ -159,7 +159,7 @@ Start a dev server or a script in the right folder.
 With the command line:
 
 ```powershell
-larp add item --label "Dev server" --command "npm run dev" --terminal true --cwd C:\Projects\shop
+flick add item --label "Dev server" --command "npm run dev" --terminal true --cwd C:\Projects\shop
 ```
 
 ## Change the icon, picture or colour
@@ -177,8 +177,8 @@ Make items easy to tell apart.
 With the command line:
 
 ```powershell
-larp icons server
-larp set github --icon Code --color "#8250df"
+flick icons server
+flick set github --icon Code --color "#8250df"
 ```
 
 ## Change the shortcut, or use a mouse button
@@ -195,13 +195,13 @@ Open the ring with the keys or the button you like.
 With the command line:
 
 ```powershell
-larp trigger set 1 --key "Ctrl+Alt+Space"
-larp trigger add --mouse middle
+flick trigger set 1 --key "Ctrl+Alt+Space"
+flick trigger add --mouse middle
 ```
 
 ## Change how the ring looks
 
-Six looks, light or dark, in the size you like.
+Five looks, light or dark, in the size you like.
 
 [![Watch: Change how the ring looks](../public/howto/looks.jpg)](../public/howto/looks.webm)
 
@@ -214,10 +214,33 @@ Six looks, light or dark, in the size you like.
 With the command line:
 
 ```powershell
-larp theme looks
-larp theme detent
-larp theme set --mode dark --scale 90
+flick theme looks
+flick theme detent
+flick theme set --mode dark --scale 90
 ```
+
+## Make the ring your own
+
+Colours, sizes, text and effects, separately for every look.
+
+[![Watch: Make the ring your own](../public/howto/customize.jpg)](../public/howto/customize.webm)
+
+1. Go to Appearance and find Customize, below the size.
+2. The round buttons set all colours at once. You can change each of them below.
+3. Open Size and shape, and move a slider. The preview shows it right away.
+4. The small arrow next to an option undoes it. Reset undoes everything.
+5. Press Save.
+
+With the command line:
+
+```powershell
+flick theme options
+flick theme colours ocean
+flick theme customize corner 14 iconSize 120
+flick theme reset
+```
+
+More about this: [the complete guide](GUIDE.md#customizing-a-ring).
 
 ## Change how the Settings window looks
 
@@ -233,8 +256,8 @@ Settings follows the look of the ring, or gets one of its own.
 With the command line:
 
 ```powershell
-larp theme set --settings-look fan
-larp theme set --settings-look same
+flick theme set --settings-look fan
+flick theme set --settings-look same
 ```
 
 ## Choose by resting or clicking
@@ -252,9 +275,9 @@ Decide how the ring reacts to your pointer.
 With the command line:
 
 ```powershell
-larp behavior set --activation click
-larp behavior set --dwell-ms 400
-larp behavior set --move-ring true
+flick behavior set --activation click
+flick behavior set --dwell-ms 400
+flick behavior set --move-ring true
 ```
 
 ## Undo a change or restore an older menu
@@ -265,35 +288,35 @@ Nothing is lost: every saved version is kept.
 
 1. Undo takes back your last change. Ctrl+Z does the same.
 2. Revert drops everything you haven't saved.
-3. To go back further, open a terminal and type larp undo, once for each saved version.
-4. larp backup list shows older versions, and larp backup restore brings one back.
+3. To go back further, open a terminal and type flick undo, once for each saved version.
+4. flick backup list shows older versions, and flick backup restore brings one back.
 
 With the command line:
 
 ```powershell
-larp undo
-larp backup list
-larp backup restore 3
+flick undo
+flick backup list
+flick backup restore 3
 ```
 
 ## Set it up by command, or let an AI do it
 
-Everything in this window can also be done with the larp command.
+Everything in this window can also be done with the flick command.
 
 [![Watch: Set it up by command, or let an AI do it](../public/howto/command-line.jpg)](../public/howto/command-line.webm)
 
-1. Open a terminal and type larp list to see your menu.
-2. larp add item puts something in the ring, without a Save button.
-3. larp help explains every command.
-4. Using an AI assistant? Tell it to run larp docs ai first. Then just say what you want.
+1. Open a terminal and type flick list to see your menu.
+2. flick add item puts something in the ring, without a Save button.
+3. flick help explains every command.
+4. Using an AI assistant? Tell it to run flick docs ai first. Then just say what you want.
 
 With the command line:
 
 ```powershell
-larp list
-larp add item --label "Notes" --command notepad.exe
-larp help
-larp docs ai
+flick list
+flick add item --label "Notes" --command notepad.exe
+flick help
+flick docs ai
 ```
 
 ## Start with Windows and stay up to date
@@ -303,14 +326,14 @@ Have the ring ready when you sign in, and get new versions with one click.
 [![Watch: Start with Windows and stay up to date](../public/howto/startup-updates.jpg)](../public/howto/startup-updates.webm)
 
 1. Go to Behaviour.
-2. Turn on Start productivity.larp when I sign in to Windows. This one needs no Save.
+2. Turn on Start FlickWheel when I sign in to Windows. This one needs no Save.
 3. Under Updates, Check now looks for a new version.
 4. When there is one, a bar with an Update button appears at the top. Your menu is kept.
 
 With the command line:
 
 ```powershell
-larp startup on
-larp update
-larp update install
+flick startup on
+flick update
+flick update install
 ```

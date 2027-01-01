@@ -65,7 +65,7 @@ public sealed partial class CliApp
             }
             else
             {
-                if (!int.TryParse(number, out index) || index < 1 || index > list.Count) throw new UsageException($"there is no trigger `{number}`; `larp trigger list` shows the numbers (1 to {list.Count})");
+                if (!int.TryParse(number, out index) || index < 1 || index > list.Count) throw new UsageException($"there is no trigger `{number}`; `{Brand.Command} trigger list` shows the numbers (1 to {list.Count})");
                 t = list[index - 1];
             }
 
@@ -100,12 +100,6 @@ public sealed partial class CliApp
     }
 
     // ---------------- appearance ----------------
-    private static readonly (string Option, string Key, int Min, int Max, int Default)[] Sizes =
-    [
-        ("inner-radius", "innerRadius", 30, 140, 64), ("thickness", "thickness", 60, 320, 150),
-        ("gap", "gap", 0, 24, 6), ("font-size", "fontSize", 9, 24, 13),
-    ];
-
     private static JsonObject Section(JsonObject root, string key)
     {
         if (root[key] is JsonObject o) return o;
@@ -118,98 +112,141 @@ public sealed partial class CliApp
 
     private void Theme(List<string> rest)
     {
-        // "theme ocean" and "theme set ocean" mean the preset; in Settings, flat is called Minimal
-        rest = [.. rest.Select(x => x.Equals("minimal", StringComparison.OrdinalIgnoreCase) ? "flat" : x)];
-        if (rest.Count > 0 && Catalog.Presets.Contains(rest[0].ToLowerInvariant())) rest.Insert(0, "set");
-        else if (rest.Count > 0 && Catalog.Looks.Contains(rest[0].ToLowerInvariant())) rest.InsertRange(0, ["set", "--look"]);
-        var (sub, r) = SubCommand(rest, "show", "show", "set", "looks", "presets", "reset-colors");
-        var a = sub == "set"
-            ? Parse(r, ["look", "settings-look", "preset", "mode", "scale", "animation", "accent", "slice-color", "text-color", "clear*", .. Sizes.Select(s => s.Option)])
-            : Parse(r);
-        if (sub == "set") a.WordAs("preset");
-        a.Take();
+        if (rest.Count > 0 && Catalog.Looks.Contains(rest[0].ToLowerInvariant())) rest = ["set", "--look", .. rest];
+        else if (rest.Count > 0 && Catalog.ColourSets.Any(s => s.Id == rest[0].ToLowerInvariant())) rest = ["colours", .. rest];
+        else if (rest.Count > 0 && rest[0] == "colors") rest = ["colours", .. rest.Skip(1)];
+        var (sub, r) = SubCommand(rest, "show", "show", "set", "looks", "options", "customize", "colours", "reset");
+        var a = sub == "set" ? Parse(r, ["look", "settings-look", "mode", "scale", "animation", "accent"])
+            : sub is "options" or "customize" or "colours" or "reset" ? Parse(r, ["look"]) : Parse(r);
+
+        // which ring: the one in use, unless another one is named
+        string Which(JsonObject t) => a.OneOf("look", Catalog.Looks) ?? LookOf(t);
+        static JsonObject? Own(JsonObject t, string look) => (t["custom"] as JsonObject)?[look] as JsonObject;
         switch (sub)
         {
             case "looks":
+                a.Take();
                 Emit(a, new JsonObject { ["looks"] = new JsonArray([.. Catalog.Looks.Select(p => (JsonNode)p)]) }, string.Join("\n", Catalog.Looks));
                 return;
-            case "presets":
-                Emit(a, new JsonObject { ["presets"] = new JsonArray([.. Catalog.Presets.Select(p => (JsonNode)p)]) }, string.Join("\n", Catalog.Presets));
-                return;
-            case "show":
+            case "options":
+            {
                 var t = Root(Open())["theme"] as JsonObject ?? [];
-                var preset = MenuTree.Str(t, "preset")?.ToLowerInvariant() is { } p && Catalog.Presets.Contains(p) ? p : "dark";
+                if (a.TakeOptional() is { } word && !a.Has("look")) a.WordAs("look");
+                var look = Which(t);
+                var own = Own(t, look);
+                var list = Catalog.Options.Where(o => o.IsFor(look)).ToList();
+                Emit(a, new JsonObject
+                {
+                    ["look"] = look,
+                    ["options"] = new JsonArray([.. list.Select(o => (JsonNode)new JsonObject { ["key"] = o.Key, ["label"] = o.NameFor(look), ["takes"] = o.Takes, ["default"] = o.DefaultFor(look), ["value"] = own?[o.Key]?.DeepClone() })]),
+                    ["colourSets"] = new JsonArray([.. Catalog.ColourSets.Select(s => (JsonNode)s.Id)]),
+                }, $"{look}\n" + string.Join("\n", list.Select(o => $"  {o.Key,-13} {own?[o.Key]?.ToString() ?? o.DefaultFor(look),-15} {o.NameFor(look)}: {o.Takes}"))
+                    + $"\n\nChange one:   {Brand.Command} theme customize {list[0].Key} \"#203040\"\nAll colours:  {Brand.Command} theme colours {string.Join("|", Catalog.ColourSets.Select(s => s.Id))}");
+                return;
+            }
+            case "show":
+            {
+                a.Take();
+                var t = Root(Open())["theme"] as JsonObject ?? [];
                 var look = LookOf(t);
                 var view = new JsonObject
                 {
                     ["look"] = look,
                     ["settingsLook"] = MenuTree.Str(t, "settingsLook") is { } sl ? LookOf(new JsonObject { ["look"] = sl }) : "same",
-                    ["preset"] = preset,
-                    ["mode"] = MenuTree.Str(t, "mode") ?? ((look == "classic" ? preset is "light" or "flat" : Catalog.LightLooks.Contains(look)) ? "light" : "dark"),
+                    ["mode"] = MenuTree.Str(t, "mode") ?? (Catalog.LightLooks.Contains(look) ? "light" : "dark"),
                     ["scalePercent"] = t["scale"] is JsonValue sv && sv.TryGetValue<double>(out var sc) ? Math.Round(sc * 100) : 100,
+                    ["animation"] = t["animation"]?.DeepClone() ?? true,
+                    ["custom"] = Own(t, look)?.DeepClone() ?? new JsonObject(),
                 };
-                foreach (var s in Sizes) view[s.Key] = t[s.Key]?.DeepClone() ?? s.Default;
-                view["animation"] = t["animation"]?.DeepClone() ?? true;
-                foreach (var c in new[] { "accent", "sliceColor", "textColor" }) view[c] = t[c]?.DeepClone();
-                var text = string.Join("\n", view.Select(kv => $"{kv.Key}: {kv.Value?.ToString() ?? (look == "classic" ? "(from the preset)" : "(from the look)")}"))
-                    + (look == "classic" ? "" : "\npreset, innerRadius, thickness, gap, fontSize, sliceColor and textColor only apply to the classic look");
-                Emit(a, new JsonObject { ["theme"] = view }, text);
+                Emit(a, new JsonObject { ["theme"] = view }, string.Join("\n", view.Where(kv => kv.Key != "custom").Select(kv => $"{kv.Key}: {kv.Value}"))
+                    + string.Concat(((JsonObject)view["custom"]!).Select(kv => $"\n  {kv.Key}: {kv.Value}")) + $"\n`{Brand.Command} theme options` lists what can be changed about this ring");
                 return;
+            }
         }
 
+        var words = a.Words;
+        if (sub is "set" or "reset") a.Take();
         Mutate(a, (_, root) =>
         {
             var t = Section(root, "theme");
-            if (sub == "reset-colors")
+            var before = t.ToJsonString();
+            (JsonObject, string) Done() => (new JsonObject { ["theme"] = t.DeepClone() }, before == t.ToJsonString() ? "the theme already looks like that" : "theme changed");
+            void Customize(string look, string key, JsonNode? value)
             {
-                foreach (var k in Catalog.ColorKeys) t.Remove(k);
-                return (new JsonObject { ["theme"] = t.DeepClone() }, "colours are back to the preset's own");
+                if (value is null) Own(t, look)?.Remove(key);
+                else Section(Section(t, "custom"), look)[key] = value;
+                if (Own(t, look) is { Count: 0 }) ((JsonObject)t["custom"]!).Remove(look);
+                if (t["custom"] is JsonObject { Count: 0 }) t.Remove("custom");
+                if (key == "accent") t.Remove("accent"); // from before 0.3.0, when all looks shared one
             }
 
-            var before = t.ToJsonString();
+            switch (sub)
+            {
+                case "reset":
+                {
+                    var look = Which(t);
+                    foreach (var o in Catalog.Options) Customize(look, o.Key, null);
+                    return Done();
+                }
+                case "colours":
+                {
+                    var set = words.Count == 1 ? Catalog.ColourSets.FirstOrDefault(s => s.Id.Equals(words[0], StringComparison.OrdinalIgnoreCase)) : null;
+                    if (set is null) throw new UsageException($"give one of {string.Join(", ", Catalog.ColourSets.Select(s => s.Id))}");
+                    var look = Which(t);
+                    foreach (var o in Catalog.Options.Where(o => o.Type == "color" && o.IsFor(look))) Customize(look, o.Key, set.Colours.GetValueOrDefault(o.Key));
+                    return Done();
+                }
+                case "customize":
+                {
+                    if (words.Count == 0 || words.Count % 2 != 0) throw new UsageException($"give an option and its value, such as: {Brand.Command} theme customize corner 12; `{Brand.Command} theme options` lists them");
+                    var look = Which(t);
+                    for (var i = 0; i < words.Count; i += 2)
+                    {
+                        var o = Catalog.FindOption(words[i], look) ?? throw new UsageException($"`{words[i]}` is not an option of {look}; `{Brand.Command} theme options {look}` lists them");
+                        Customize(look, o.Key, words[i + 1].Equals("default", StringComparison.OrdinalIgnoreCase) ? null : OptionValue(o, words[i + 1]));
+                    }
+                    return Done();
+                }
+            }
+
             var any = false;
             void Put(string key, JsonNode? v) { if (v is null) return; t[key] = v; any = true; }
-            var look = a.OneOf("look", Catalog.Looks);
-            Put("look", look);
+            Put("look", a.OneOf("look", Catalog.Looks));
             if (a.OneOf("settings-look", ["same", .. Catalog.Looks]) is { } window)
             {
                 if (window == "same") { t.Remove("settingsLook"); any = true; } else Put("settingsLook", window);
             }
-            if (a.OneOf("preset", Catalog.Presets) is { } preset)
-            {
-                if (look is null && LookOf(t) != "classic")
-                {
-                    Put("look", "classic"); // the colour themes are part of it, so that is what was asked for
-                    _warnings.Add("switched to the classic look, which the colour themes belong to; `larp theme quiet` goes back");
-                }
-                foreach (var k in Catalog.ColorKeys) t.Remove(k); // a preset starts from its own colours, as in Settings
-                Put("preset", preset);
-            }
             Put("mode", a.OneOf("mode", "dark", "light"));
             if (a.Int("scale", 40, 150) is { } scale) Put("scale", scale / 100m);
-            foreach (var s in Sizes) if (a.Int(s.Option, s.Min, s.Max) is { } n) Put(s.Key, n);
             if (a.Bool("animation") is { } anim) Put("animation", anim);
-            foreach (var (option, key) in new[] { ("accent", "accent"), ("slice-color", "sliceColor"), ("text-color", "textColor") })
-                if (a.Get(option) is { } c) Put(key, CheckColor(option, c));
-            foreach (var c in a.All("clear").SelectMany(v => v.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)))
+            if (a.Get("accent") is { } accent)
             {
-                t.Remove(c switch
-                {
-                    "accent" => "accent", "slice-color" => "sliceColor", "text-color" => "textColor", "mode" => "mode",
-                    _ => throw new UsageException($"--clear takes accent, slice-color, text-color or mode, not `{c}`"),
-                });
                 any = true;
+                Customize(LookOf(t), "accent", accent.Equals("default", StringComparison.OrdinalIgnoreCase) ? null : CheckColor("accent", accent));
             }
             if (!any) throw new UsageException("nothing to change; give at least one option");
-            return (new JsonObject { ["theme"] = t.DeepClone() }, before == t.ToJsonString() ? "the theme already looks like that" : "theme changed");
+            return Done();
         });
+    }
+
+    private static JsonNode OptionValue(Catalog.RingOption o, string v)
+    {
+        UsageException Wrong() => new($"{o.Key} takes {o.Takes}, not `{v}`");
+        switch (o.Type)
+        {
+            case "color": return Catalog.IsColor(v) ? v : throw Wrong();
+            case "toggle": return v.ToLowerInvariant() switch { "true" or "on" or "yes" => true, "false" or "off" or "no" => false, _ => throw Wrong() };
+            case "choice": return o.Choices!.Keys.FirstOrDefault(k => k.Equals(v, StringComparison.OrdinalIgnoreCase)) ?? throw Wrong();
+            default:
+                return decimal.TryParse(v.TrimEnd('%'), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var n) && n >= (decimal)o.Min && n <= (decimal)o.Max ? n : throw Wrong();
+        }
     }
 
     // ---------------- behaviour ----------------
     private void BehaviorCmd(List<string> rest)
     {
         var (sub, r) = SubCommand(rest, "show", "show", "set");
-        var a = sub == "set" ? Parse(r, ["activation", "dwell-ms", "warp-cursor", "move-ring", "check-updates"]) : Parse(r);
+        var a = sub == "set" ? Parse(r, ["activation", "dwell-ms", "warp-cursor", "move-ring", "check-updates", "save-memory"]) : Parse(r);
         a.Take();
 
         static JsonObject View(JsonObject root)
@@ -222,6 +259,7 @@ public sealed partial class CliApp
                 ["warpCursor"] = b?["warpCursor"]?.DeepClone() ?? true,
                 ["moveRing"] = b?["moveRing"]?.DeepClone() ?? false,
                 ["checkForUpdates"] = b?["checkForUpdates"]?.DeepClone() ?? true,
+                ["saveMemory"] = b?["saveMemory"]?.DeepClone() ?? false,
             };
         }
         static string Text(JsonObject v) => string.Join("\n", v.Select(kv => $"{kv.Key}: {kv.Value}"));
@@ -233,7 +271,7 @@ public sealed partial class CliApp
             Emit(a, new JsonObject { ["behavior"] = v }, text);
             return;
         }
-        if (!a.AnyValue("activation", "dwell-ms", "warp-cursor", "move-ring", "check-updates")) throw new UsageException("nothing to change; give --activation, --dwell-ms, --warp-cursor, --move-ring or --check-updates");
+        if (!a.AnyValue("activation", "dwell-ms", "warp-cursor", "move-ring", "check-updates", "save-memory")) throw new UsageException("nothing to change; give --activation, --dwell-ms, --warp-cursor, --move-ring, --check-updates or --save-memory");
         Mutate(a, (_, root) =>
         {
             var b = Section(root, "behavior");
@@ -246,24 +284,26 @@ public sealed partial class CliApp
             if (a.Bool("warp-cursor") is { } warp) b["warpCursor"] = warp;
             if (a.Bool("move-ring") is { } move) b["moveRing"] = move;
             if (a.Bool("check-updates") is { } check) b["checkForUpdates"] = check;
+            if (a.Bool("save-memory") is { } save) b["saveMemory"] = save;
             var v = View(root);
             return (new JsonObject { ["behavior"] = v }, Text(v));
         });
     }
 
     // ---------------- start with Windows ----------------
-    private static string AppExe => Path.Combine(AppContext.BaseDirectory, "productivity.larp.exe");
+    private static string AppExe => Path.Combine(AppContext.BaseDirectory, Brand.AppExe);
     private static string RequireAppExe() => File.Exists(AppExe) ? AppExe
-        : throw new LarpException($"productivity.larp.exe is not next to this CLI ({AppContext.BaseDirectory}); use the larp.exe in the app's own folder");
+        : throw new LarpException($"{Brand.AppExe} is not next to this CLI ({AppContext.BaseDirectory}); use the {Brand.CommandExe} in the app's own folder");
 
     private void Startup(List<string> rest)
     {
-        var (sub, r) = SubCommand(rest, "status", "status", "on", "off");
+        var (sub, r) = SubCommand(rest, "status", "status", "on", "off", "adopt");
         var a = Parse(r);
         a.Take();
         if (!OperatingSystem.IsWindows()) throw new LarpException("starting at sign-in is only available on Windows");
         if (sub != "status" && a.DryRun) { Emit(a, new JsonObject { ["dryRun"] = true }, $"would turn start at sign-in {sub}"); return; }
-        if (sub != "status") Autostart.Set(RequireAppExe(), sub == "on");
+        if (sub == "adopt") Autostart.AdoptFormer(RequireAppExe()); // for the installer, after the app got a new name
+        else if (sub != "status") Autostart.Set(RequireAppExe(), sub == "on");
         var on = Autostart.IsEnabled(AppExe);
         Emit(a, new JsonObject { ["enabled"] = on }, on ? "starts when you sign in to Windows" : "does not start when you sign in");
     }
@@ -280,7 +320,7 @@ public sealed partial class CliApp
         if (found is null) { Emit(a, data, $"you have the newest version ({updater.Current})"); return; }
         if (sub == "check")
         {
-            Emit(a, data, $"version {found.Version} is available (you have {updater.Current})\n" + (updater.Installed ? "install it with `larp update install`"
+            Emit(a, data, $"version {found.Version} is available (you have {updater.Current})\n" + (updater.Installed ? $"install it with `{Brand.Command} update install`"
                 : "this copy was built from the source code: get the newer source code and run start.cmd"));
             return;
         }
@@ -290,7 +330,7 @@ public sealed partial class CliApp
         Emit(a, data, $"installing version {found.Version}; if the app was running, it restarts by itself in a moment");
     }
 
-    /// <summary>Whether `larp` can be typed in any terminal. The app and the installer turn it on; this is for changing it.</summary>
+    /// <summary>Whether the command can be typed in any terminal. The app and the installer turn it on; this is for changing it.</summary>
     private void PathCmd(List<string> rest)
     {
         var (sub, r) = SubCommand(rest, "status", "status", "on", "off");
@@ -298,12 +338,12 @@ public sealed partial class CliApp
         a.Take();
         if (!OperatingSystem.IsWindows()) throw new LarpException("changing the PATH is only available on Windows");
         var folder = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
-        if (sub != "status" && a.DryRun) { Emit(a, new JsonObject { ["dryRun"] = true, ["folder"] = folder }, $"would turn {sub} typing `larp` in any terminal"); return; }
+        if (sub != "status" && a.DryRun) { Emit(a, new JsonObject { ["dryRun"] = true, ["folder"] = folder }, $"would turn {sub} typing `{Brand.Command}` in any terminal"); return; }
         if (sub == "on") CliOnPath.Register(folder, force: true);
         if (sub == "off") CliOnPath.Unregister(folder);
         var on = CliOnPath.IsRegistered(folder);
         Emit(a, new JsonObject { ["onPath"] = on, ["folder"] = folder },
-            on ? $"on: type `larp` in any terminal opened from now on\n{folder}" : $"off: use the full path\n{Path.Combine(folder, "larp.exe")}");
+            on ? $"on: type `{Brand.Command}` in any terminal opened from now on\n{folder}" : $"off: use the full path\n{Path.Combine(folder, Brand.CommandExe)}");
     }
 
     // ---------------- .env ----------------
@@ -382,7 +422,7 @@ public sealed partial class CliApp
             case "apply": Replace(a, ReadInput(a.Take("file or -")[0]), "applied the new configuration"); break;
             case "reload": Replace(a, null, "checked and reloaded config.json"); break;
             case "reset":
-                if (!a.Flag("force") && !a.DryRun) throw new LarpException("this replaces your whole menu and settings with the starter example; add --force to do it (`larp undo` brings yours back)");
+                if (!a.Flag("force") && !a.DryRun) throw new LarpException($"this replaces your whole menu and settings with the starter example; add --force to do it (`{Brand.Command} undo` brings yours back)");
                 Replace(a, DefaultConfig.Json, "back to the starter menu");
                 break;
             case "open-folder":
@@ -443,7 +483,7 @@ public sealed partial class CliApp
         var file = int.TryParse(pick, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n >= 1 && n <= files.Count
             ? files[n - 1]
             : files.FirstOrDefault(f => Path.GetFileName(f).Equals(pick, StringComparison.OrdinalIgnoreCase))
-              ?? throw new LarpException($"no backup `{pick}`; `larp backup list` shows them");
+              ?? throw new LarpException($"no backup `{pick}`; `{Brand.Command} backup list` shows them");
         Commit(a, store, File.ReadAllText(file), new JsonObject { ["restored"] = Path.GetFileName(file) }, $"restored {Path.GetFileName(file)}");
     }
 
@@ -493,7 +533,7 @@ public sealed partial class CliApp
             redo.RemoveAt(0);
         }
         Commit(a, store, File.ReadAllText(target), new JsonObject { ["restored"] = Path.GetFileName(target), ["saved"] = SavedAt(target) },
-            $"{(back ? "went back" : "went forward")} to the version of {SavedAt(target)} ({CountItems(target)} items). {(back ? "`larp undo` goes back further, `larp redo` returns" : "`larp undo` goes back again")}");
+            $"{(back ? "went back" : "went forward")} to the version of {SavedAt(target)} ({CountItems(target)} items). {(back ? $"`{Brand.Command} undo` goes back further, `{Brand.Command} redo` returns" : $"`{Brand.Command} undo` goes back again")}");
         if (!a.DryRun) File.WriteAllLines(stateFile, [Path.GetFileName(target), .. redo]);
     }
 
@@ -582,11 +622,11 @@ public sealed partial class CliApp
         {
             if (a.Flag("open")) { OpenGuide("list"); Emit(a, [], "the guides are open in the Settings window"); return; }
             Emit(a, new JsonObject { ["guides"] = new JsonArray([.. Catalog.Guides.Select(g => (JsonNode)Brief(g))]) },
-                string.Join("\n", Catalog.Guides.Select(Line)) + "\n\n`larp howto <name or words>` shows the steps; add --open to watch the video in Settings.");
+                string.Join("\n", Catalog.Guides.Select(Line)) + $"\n\n`{Brand.Command} howto <name or words>` shows the steps; add --open to watch the video in Settings.");
             return;
         }
         var found = Catalog.Guides.FirstOrDefault(g => g.Id.Equals(query, StringComparison.OrdinalIgnoreCase)) is { } exact ? [exact] : Catalog.SearchGuides(query).ToList();
-        if (found.Count == 0) throw new LarpException($"no guide about `{query}`; `larp howto` lists them all");
+        if (found.Count == 0) throw new LarpException($"no guide about `{query}`; `{Brand.Command} howto` lists them all");
         if (found.Count > 1 && !a.Flag("open"))
         {
             Emit(a, new JsonObject { ["guides"] = new JsonArray([.. found.Select(g => (JsonNode)Brief(g))]) }, $"{found.Count} guides:\n" + string.Join("\n", found.Select(Line)));
@@ -598,7 +638,7 @@ public sealed partial class CliApp
         data["steps"] = new JsonArray([.. guide.Steps.Select(s => (JsonNode)s)]);
         data["commands"] = new JsonArray([.. guide.Commands.Select(s => (JsonNode)s)]);
         Emit(a, new JsonObject { ["guide"] = data }, $"{guide.Title}\n{guide.Summary}\n\nIn the Settings window\n" + string.Join("\n", guide.Steps.Select((s, i) => $"  {i + 1}. {s}"))
-            + "\n\nWith this command\n" + string.Join("\n", guide.Commands.Select(c => "  " + c)) + $"\n\nWatch it: larp howto {guide.Id} --open");
+            + "\n\nWith this command\n" + string.Join("\n", guide.Commands.Select(c => "  " + c)) + $"\n\nWatch it: {Brand.Command} howto {guide.Id} --open");
     }
 
     private void OpenGuide(string id)
@@ -610,11 +650,11 @@ public sealed partial class CliApp
     private void Docs(List<string> rest)
     {
         var a = Parse(rest);
-        stdout.WriteLine(Catalog.Text(a.TakeOptional() switch
+        stdout.WriteLine(Brand.Fill(Catalog.Text(a.TakeOptional() switch
         {
             null or "guide" => "GUIDE.md",
             "ai" => "AI.md",
             var other => throw new UsageException($"there is no `{other}` document; use guide or ai"),
-        }));
+        })));
     }
 }

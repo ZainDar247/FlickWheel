@@ -1,4 +1,4 @@
-# Gets a PC ready to build productivity.larp from its source code, then builds and starts it. Run it through start.cmd.
+# Gets a PC ready to build the app from its source code, then builds and starts it. Run it through start.cmd.
 # Missing tools come from winget, the package manager that is part of Windows 10 and 11.
 # -Check only says what is missing.
 param([switch]$Check)

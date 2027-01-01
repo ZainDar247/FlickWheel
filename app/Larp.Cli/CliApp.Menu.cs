@@ -83,7 +83,7 @@ public sealed partial class CliApp
             else
             {
                 var label = a.Get("label");
-                if (string.IsNullOrWhiteSpace(label)) throw new UsageException($"give it a label: larp add {sub} \"My label\"{(sub == "item" ? " --path ..." : "")}");
+                if (string.IsNullOrWhiteSpace(label)) throw new UsageException($"give it a label: {Brand.Command} add {sub} \"My label\"{(sub == "item" ? " --path ..." : "")}");
                 var node = new JsonObject { ["id"] = tree.NewId(a.Get("id"), label) };
                 ApplyLook(node, a, store);
                 if (sub == "folder") node["children"] = new JsonArray();
@@ -160,7 +160,7 @@ public sealed partial class CliApp
             if (name is null)
             {
                 var near = Catalog.SimilarIcons(icon).Take(8).ToList();
-                throw new UsageException($"unknown icon `{icon}`" + (near.Count > 0 ? $"; similar: {string.Join(", ", near)}" : "; search with `larp icons <word>`, or use an emoji"));
+                throw new UsageException($"unknown icon `{icon}`" + (near.Count > 0 ? $"; similar: {string.Join(", ", near)}" : $"; search with `{Brand.Command} icons <word>`, or use an emoji"));
             }
             node["icon"] = name;
             // an explicit image mode would hide the icon that was just chosen
@@ -261,7 +261,7 @@ public sealed partial class CliApp
             var inside = MenuTree.Children(s.Node) is { } c ? MenuTree.Walk(c).Count() : 0;
             if (inside > 0 && !a.Flag("force")) throw new LarpException($"`{id}` is a folder holding {inside} item(s); add --force to delete them all");
             s.Siblings.RemoveAt(s.Index);
-            return (new JsonObject { ["id"] = id, ["removed"] = s.Node }, $"removed {id}{(inside > 0 ? $" and {inside} item(s) in it" : "")} (`larp undo` brings it back)");
+            return (new JsonObject { ["id"] = id, ["removed"] = s.Node }, $"removed {id}{(inside > 0 ? $" and {inside} item(s) in it" : "")} (`{Brand.Command} undo` brings it back)");
         });
     }
 
@@ -315,7 +315,7 @@ public sealed partial class CliApp
 
     private LarpException NotRunning() => new(AppIsRunning()
         ? "the app is running but can't be reached: it is an older version. Restart it from its tray icon"
-        : "the app isn't running; start it with `larp app start`");
+        : $"the app isn't running; start it with `{Brand.Command} app start`");
 
     private void IconsCmd(List<string> rest)
     {

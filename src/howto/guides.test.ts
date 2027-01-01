@@ -3,6 +3,7 @@ import guide from "../../docs/GUIDE.md?raw";
 import page from "../../docs/HOWTO.md?raw";
 // @ts-expect-error a plain script without types
 import { howtoPage } from "../../scripts/howto/docs.mjs";
+import { fill } from "../lib/brand";
 import { TABS } from "../settings/Shell";
 import { findGuides, guideById, GUIDES, guidesFor, stepAt, timing } from "./guides";
 
@@ -38,8 +39,8 @@ describe("how-to guides", () => {
   it("knows which step is being shown", () => {
     expect([0, 2.9, 3, 9].map((t) => stepAt([0, 3, 6], t))).toEqual([0, 0, 1, 2]);
   });
-  it("docs/HOWTO.md is up to date (npm run howto:docs), and links to headings that exist", () => {
-    expect(page.replace(/\r/g, "")).toBe(howtoPage(GUIDES));
+  it("docs/HOWTO.md is up to date (npm run brand), and links to headings that exist", () => {
+    expect(page.replace(/\r/g, "")).toBe(fill(howtoPage(GUIDES)));
     for (const g of GUIDES) if (g.more) expect(guide.toLowerCase()).toContain(`\n### ${g.more.replace(/-/g, " ")}`);
     expect(guideById("rdp-accounts")?.more).toBeTruthy();
   });

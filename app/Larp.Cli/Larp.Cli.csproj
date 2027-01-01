@@ -6,8 +6,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Larp.Cli</RootNamespace>
-    <!-- larp.exe ships next to productivity.larp.exe (Larp.App references this project) -->
-    <AssemblyName>larp</AssemblyName>
+    <!-- ships next to the app (Larp.App references this project) -->
+    <AssemblyName>$(BrandCommand)</AssemblyName>
     <InvariantGlobalization>true</InvariantGlobalization>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
@@ -17,9 +17,11 @@
     <ProjectReference Include="..\Larp.Core\Larp.Core.csproj" />
     <!-- names the ring can draw; regenerate with: npm run icons -->
     <EmbeddedResource Include="..\..\assets\icon-names.txt" LogicalName="icon-names.txt" />
-    <!-- printed by `larp docs`, so the exe alone is enough to learn the tool -->
-    <EmbeddedResource Include="..\..\docs\GUIDE.md" LogicalName="GUIDE.md" />
-    <EmbeddedResource Include="..\..\docs\AI.md" LogicalName="AI.md" />
+    <!-- printed by its `docs` command, so the exe alone is enough to learn the tool -->
+    <EmbeddedResource Include="..\..\docs\src\GUIDE.md" LogicalName="GUIDE.md" />
+    <EmbeddedResource Include="..\..\docs\src\AI.md" LogicalName="AI.md" />
+    <!-- what can be changed about a ring: the same list as in Settings -->
+    <EmbeddedResource Include="..\..\src\looks\options.json" LogicalName="options.json" />
     <!-- the same guides as behind the ? buttons in Settings -->
     <EmbeddedResource Include="..\..\src\howto\guides.json" LogicalName="guides.json" />
   </ItemGroup>

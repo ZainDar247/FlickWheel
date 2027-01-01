@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="..\..\brand\brand.json" LogicalName="brand.json" />
     <!-- the menu a new user starts with: everything in it must work on any PC. config.example.json shows every feature -->
     <EmbeddedResource Include="..\..\config.starter.json" LogicalName="config.starter.json" />
   </ItemGroup>

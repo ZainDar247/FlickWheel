@@ -1,11 +1,13 @@
+using Larp.Core;
+
 namespace Larp.Cli;
 
 public static class Help
 {
     private const string Overview = """
-        larp - control productivity.larp (the radial menu) from the command line
+        {{command}} - control {{name}} (the radial menu) from the command line
 
-        Usage: larp <command> [options]
+        Usage: {{command}} <command> [options]
 
         Menu items
           list [folder]          show the menu as a tree, with every item's id
@@ -23,7 +25,7 @@ public static class Help
           theme                  the look of the ring, light or dark, size, colours
           behavior               hover or click, hover time, cursor re-centring
           startup                start with Windows
-          path                   type `larp` in any terminal
+          path                   type `{{command}}` in any terminal
           env                    values for ${NAME} placeholders (.env)
 
         Configuration
@@ -49,12 +51,12 @@ public static class Help
 
     private static readonly Dictionary<string, string> Topics = new()
     {
-        ["list"] = "larp list [folder-id]\n\nShows the menu as a tree: id, kind and label. --json returns the full items.",
-        ["show"] = "larp show <id>\n\nPrints one item as it is stored. --json adds its parent folder and position.",
+        ["list"] = "{{command}} list [folder-id]\n\nShows the menu as a tree: id, kind and label. --json returns the full items.",
+        ["show"] = "{{command}} show <id>\n\nPrints one item as it is stored. --json adds its parent folder and position.",
         ["add"] = """
-            larp add item   <label> <action options> [look options] [place]
-            larp add folder <label> [look options] [place]
-            larp add json   <file | -> [place]      one item object or an array, folders included
+            {{command}} add item   <label> <action options> [look options] [place]
+            {{command}} add folder <label> [look options] [place]
+            {{command}} add json   <file | -> [place]      one item object or an array, folders included
 
             Action options (the type is worked out from the option you use)
               --file <x.rdp> [--arg /admin ...]     remote desktop
@@ -74,75 +76,72 @@ public static class Help
               --id <id>   choose the id; otherwise it is made from the label
             """,
         ["set"] = """
-            larp set <id> [options]
+            {{command}} set <id> [options]
 
-            Takes every action and look option of `larp add item` (see `larp help add`), plus
+            Takes every action and look option of `{{command}} add item` (see `{{command}} help add`), plus
               --type <type>          switch to another kind of action
               --kind item|folder     turn a folder into an item or back (--force if that deletes items)
               --clear "<a,b>"        remove label, icon, image, color, display, args or cwd
 
             --arg replaces the whole argument list.
             """,
-        ["move"] = "larp move <id> --up | --down | --before <id> | --after <id> | --into <folder-id> | --out | --to-root\n\n--out puts the item right after the folder it is in.",
-        ["duplicate"] = "larp duplicate <id>\n\nCopies the item right after itself and prints the new id.",
-        ["remove"] = "larp remove <id> [--force]\n\n--force is needed for a folder that isn't empty. `larp undo` brings it back.",
-        ["run"] = "larp run <id>\n\nThe running app performs the item's action. --dry-run shows the action and checks its variables instead.",
-        ["icons"] = "larp icons [word] [--limit 100]\n\nSearches the icon names, e.g. `larp icons server`.",
+        ["move"] = "{{command}} move <id> --up | --down | --before <id> | --after <id> | --into <folder-id> | --out | --to-root\n\n--out puts the item right after the folder it is in.",
+        ["duplicate"] = "{{command}} duplicate <id>\n\nCopies the item right after itself and prints the new id.",
+        ["remove"] = "{{command}} remove <id> [--force]\n\n--force is needed for a folder that isn't empty. `{{command}} undo` brings it back.",
+        ["run"] = "{{command}} run <id>\n\nThe running app performs the item's action. --dry-run shows the action and checks its variables instead.",
+        ["icons"] = "{{command}} icons [word] [--limit 100]\n\nSearches the icon names, e.g. `{{command}} icons server`.",
         ["trigger"] = """
-            larp trigger list
-            larp trigger add --key "Ctrl+Alt+Z" [--mode press|hold] [--hold-ms 100-1500]
-            larp trigger add --mouse middle|back|forward|right|left [--mode ...] [--hold-ms ...]
-            larp trigger set <number> [--key ...] [--mouse ...] [--mode ...] [--hold-ms ...]
-            larp trigger remove <number>
+            {{command}} trigger list
+            {{command}} trigger add --key "Ctrl+Alt+Z" [--mode press|hold] [--hold-ms 100-1500]
+            {{command}} trigger add --mouse middle|back|forward|right|left [--mode ...] [--hold-ms ...]
+            {{command}} trigger set <number> [--key ...] [--mouse ...] [--mode ...] [--hold-ms ...]
+            {{command}} trigger remove <number>
 
             Any trigger opens the menu. The last one can't be removed. A key you type with needs Ctrl, Alt or Win
             (or --force), because a trigger no longer reaches other programs.
             """,
         ["theme"] = """
-            larp theme show
-            larp theme looks                 quiet (the default), detent, headline, fan, ferro, classic
-            larp theme <look>                how the ring looks and moves; switch whenever you like
-            larp theme set [--look <name>] [--mode dark|light] [--scale 40-150] [--animation true|false] [--accent <colour>]
+            {{command}} theme show
+            {{command}} theme looks                      quiet (the default), detent, headline, fan, ferro
+            {{command}} theme <look>                     how the ring looks and moves; switch whenever you like
+            {{command}} theme set [--look <name>] [--mode dark|light] [--scale 40-150] [--animation true|false] [--accent <colour>]
                            [--settings-look same|<look>]   the design of the Settings window, if not the ring's
 
-            Only for the classic look:
-            larp theme presets
-            larp theme <preset>              a colour theme; switches to the classic look
-            larp theme set [--preset <name>] [--inner-radius 30-140] [--thickness 60-320] [--gap 0-24]
-                           [--font-size 9-24] [--slice-color <colour>] [--text-color <colour>]
-                           [--clear "accent,slice-color,text-color,mode"]
-            larp theme reset-colors
+            Everything else about a ring. Each look keeps its own choices.
+            {{command}} theme options [look]             what can be changed, and what it is now
+            {{command}} theme customize <option> <value> [<option> <value> ...]   "default" as a value undoes it
+            {{command}} theme colours <set>              midnight, ocean, forest, sunset, neon, contrast, paper, rose
+            {{command}} theme reset                      the ring as it came
 
-            --mode is light or dark, for the ring and the Settings window (with the classic look only for the window).
-            --accent is the highlight colour of quiet, detent, ferro and classic. Choosing a preset clears colours and mode set earlier.
+            These change the ring in use; add --look <name> for another one.
             """,
-        ["behavior"] = "larp behavior show\nlarp behavior set [--activation hover|click] [--dwell-ms 0-1000] [--warp-cursor true|false]\n                  [--move-ring true|false] [--check-updates true|false]\n\n--move-ring: when a folder opens, the ring moves to the pointer instead of staying where it is (default false; not for the classic look).\n--check-updates is the app's own daily look for a new version.",
-        ["update"] = "larp update [check]     is there a newer version?\nlarp update install     download and install it; the app restarts by itself and keeps your menu\n\nOnly for copies installed with the installer. Versions come from the project's GitHub releases.",
-        ["startup"] = "larp startup status|on|off\n\nStarts the app silently in the tray when you sign in to Windows.",
-        ["path"] = "larp path status|on|off\n\nPuts the folder of this larp.exe on your PATH, so `larp` works in any terminal opened afterwards.\nThe app does this by itself on its first run.",
+        ["behavior"] = "{{command}} behavior show\n{{command}} behavior set [--activation hover|click] [--dwell-ms 0-1000] [--warp-cursor true|false]\n                  [--move-ring true|false] [--check-updates true|false] [--save-memory true|false]\n\n--move-ring: when a folder opens, the ring moves to the pointer instead of staying where it is (default false).\n--check-updates is the app's own daily look for a new version.\n--save-memory closes the ring's window after 10 minutes without use (about 20 MB instead of 70); the next opening then takes about half a second (default false).",
+        ["update"] = "{{command}} update [check]     is there a newer version?\n{{command}} update install     download and install it; the app restarts by itself and keeps your menu\n\nOnly for copies installed with the installer. Versions come from the project's GitHub releases.",
+        ["startup"] = "{{command}} startup status|on|off\n\nStarts the app silently in the tray when you sign in to Windows.",
+        ["path"] = "{{command}} path status|on|off\n\nPuts the folder of this {{command}}.exe on your PATH, so `{{command}}` works in any terminal opened afterwards.\nThe app does this by itself on its first run.",
         ["env"] = """
-            larp env list                    names only, never values
-            larp env set <NAME> <value>
-            larp env set <NAME> --stdin      read the value from standard input (keeps it out of the shell history)
-            larp env unset <NAME>
+            {{command}} env list                    names only, never values
+            {{command}} env set <NAME> <value>
+            {{command}} env set <NAME> --stdin      read the value from standard input (keeps it out of the shell history)
+            {{command}} env unset <NAME>
 
             Use a value in the menu as ${NAME}, e.g. --file '${RDP_DIR}\server1.rdp'.
             """,
         ["config"] = """
-            larp config show                 print config.json
-            larp config path                 where config, .env, images and backups are
-            larp config apply <file | ->     replace the whole configuration, if it is valid
-            larp config reload               check config.json after editing it by hand, and load it into the app
-            larp config reset --force        back to the starter menu
-            larp config open-folder          open the folder in Explorer
+            {{command}} config show                 print config.json
+            {{command}} config path                 where config, .env, images and backups are
+            {{command}} config apply <file | ->     replace the whole configuration, if it is valid
+            {{command}} config reload               check config.json after editing it by hand, and load it into the app
+            {{command}} config reset --force        back to the starter menu
+            {{command}} config open-folder          open the folder in Explorer
             """,
-        ["backup"] = "larp backup list\nlarp backup restore <number | name>\n\nThe newest 100 saved versions are kept.",
-        ["undo"] = "larp undo\nlarp redo\n\nundo goes back one saved version each time you run it; redo goes forward again.",
-        ["redo"] = "larp undo\nlarp redo\n\nundo goes back one saved version each time you run it; redo goes forward again.",
-        ["validate"] = "larp validate [file | -]\n\nErrors stop a config from loading (exit code 1). Warnings point at missing files and variables, unknown icons,\nand RDP files that would share one saved password.",
-        ["app"] = "larp app status|start|restart|quit|settings|menu\n\nsettings opens the Settings window; menu opens the ring at the cursor.",
-        ["docs"] = "larp docs        the full guide\nlarp docs ai     the short guide for AI assistants",
-        ["howto"] = "larp howto                 all how-to guides\nlarp howto <name or words>  the steps, in the Settings window and with this command\nlarp howto <name> --open    watch the video in the Settings window\n\nExamples: larp howto website, larp howto rdp-accounts --open\nThe same guides are behind the ? buttons in Settings.",
+        ["backup"] = "{{command}} backup list\n{{command}} backup restore <number | name>\n\nThe newest 100 saved versions are kept.",
+        ["undo"] = "{{command}} undo\n{{command}} redo\n\nundo goes back one saved version each time you run it; redo goes forward again.",
+        ["redo"] = "{{command}} undo\n{{command}} redo\n\nundo goes back one saved version each time you run it; redo goes forward again.",
+        ["validate"] = "{{command}} validate [file | -]\n\nErrors stop a config from loading (exit code 1). Warnings point at missing files and variables, unknown icons,\nand RDP files that would share one saved password.",
+        ["app"] = "{{command}} app status|start|restart|quit|settings|menu\n\nsettings opens the Settings window; menu opens the ring at the cursor.",
+        ["docs"] = "{{command}} docs        the full guide\n{{command}} docs ai     the short guide for AI assistants",
+        ["howto"] = "{{command}} howto                 all how-to guides\n{{command}} howto <name or words>  the steps, in the Settings window and with this command\n{{command}} howto <name> --open    watch the video in the Settings window\n\nExamples: {{command}} howto website, {{command}} howto rdp-accounts --open\nThe same guides are behind the ? buttons in Settings.",
         ["quoting"] = """
             PowerShell   use single quotes around ${NAME}, or PowerShell replaces it: '${RDP_DIR}\a.rdp'
                          also quote lists: --clear "icon,color"
@@ -167,12 +166,12 @@ public static class Help
                  username:s:Administrator
             3. Remove the old shared login:  cmdkey /delete:TERMSRV/192.168.1.50
             4. Add the files to the menu
-                 larp add folder --label Office --id office
-                 larp add item --parent office --label Admin --file C:\rdp\office-admin.rdp --icon ShieldCheck
-                 larp add item --parent office --label Anna  --file C:\rdp\office-anna.rdp --icon User
+                 {{command}} add folder --label Office --id office
+                 {{command}} add item --parent office --label Admin --file C:\rdp\office-admin.rdp --icon ShieldCheck
+                 {{command}} add item --parent office --label Anna  --file C:\rdp\office-anna.rdp --icon User
             5. Open each item once, type its password and tick "Remember me".
 
-            `larp validate` warns about RDP files that still share an address. `larp docs` explains each step.
+            `{{command}} validate` warns about RDP files that still share an address. `{{command}} docs` explains each step.
             """,
     };
 
@@ -191,7 +190,9 @@ public static class Help
 
     public static IEnumerable<string> Names => Topics.Keys;
 
-    public static string For(string topic)
+    public static string For(string topic) => Brand.Fill(Find(topic));
+
+    private static string Find(string topic)
     {
         if (topic == "") return Overview;
         if (!Topics.ContainsKey(topic) && Aliases.TryGetValue(topic, out var real)) topic = real[0];

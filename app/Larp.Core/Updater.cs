@@ -14,10 +14,11 @@ public sealed record UpdateInfo(string Version, Uri Download, string Sha256, lon
 /// </summary>
 public sealed class Updater(HttpMessageHandler? handler = null, string? currentVersion = null, string? appDir = null)
 {
-    public const string ReleasesPage = "https://github.com/ZainDar247/Productivity-Larp/releases";
-    private const string LatestRelease = "https://api.github.com/repos/ZainDar247/Productivity-Larp/releases/latest";
-    private const string DownloadPrefix = ReleasesPage + "/download/";
-    private const string InstallerName = "productivity.larp-setup.exe";
+    public static readonly string ReleasesPage = $"https://github.com/{Brand.Repository}/releases";
+    private static readonly string LatestRelease = $"https://api.github.com/repos/{Brand.Repository}/releases/latest";
+    private static readonly string OwnerPrefix = $"https://github.com/{Brand.Repository.Split('/')[0]}/";
+    /// <summary>The app may get a new name one day, so any name in front of this is accepted.</summary>
+    private const string InstallerSuffix = "-setup.exe";
     private const string TempPrefix = "larp-update-";
     private const long MaxSize = 500L * 1024 * 1024;
 
@@ -32,7 +33,7 @@ public sealed class Updater(HttpMessageHandler? handler = null, string? currentV
     private static HttpClient Client(HttpMessageHandler? handler)
     {
         var c = handler is null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
-        c.DefaultRequestHeaders.Add("User-Agent", "productivity.larp"); // GitHub refuses requests without one
+        c.DefaultRequestHeaders.Add("User-Agent", Brand.Name.Replace(' ', '-')); // GitHub refuses requests without one
         return c;
     }
 
@@ -64,11 +65,11 @@ public sealed class Updater(HttpMessageHandler? handler = null, string? currentV
 
             foreach (var asset in root.GetProperty("assets").EnumerateArray())
             {
-                if (asset.GetProperty("name").GetString() != InstallerName) continue;
+                if (asset.GetProperty("name").GetString()?.EndsWith(InstallerSuffix, StringComparison.Ordinal) != true) continue;
                 var url = asset.GetProperty("browser_download_url").GetString() ?? "";
                 var digest = asset.TryGetProperty("digest", out var d) ? d.GetString() : null;
                 var size = asset.GetProperty("size").GetInt64();
-                if (!url.StartsWith(DownloadPrefix, StringComparison.Ordinal) || size is <= 0 or > MaxSize
+                if (!IsOurs(url) || size is <= 0 or > MaxSize
                     || digest is not { Length: 71 } || !digest.StartsWith("sha256:", StringComparison.Ordinal) || !digest[7..].All(char.IsAsciiHexDigit))
                     throw new LarpException($"version {newest} can't be installed automatically; get it from {ReleasesPage}");
                 return new UpdateInfo(newest.ToString(3), new Uri(url), digest[7..], size);
@@ -81,13 +82,17 @@ public sealed class Updater(HttpMessageHandler? handler = null, string? currentV
         }
     }
 
+    /// <summary>A release file of the same owner. The repository may be renamed: GitHub then forwards the old address.</summary>
+    private static bool IsOurs(string url) => url.StartsWith(OwnerPrefix, StringComparison.Ordinal)
+        && url[OwnerPrefix.Length..].Split('/') is [{ Length: > 0 }, "releases", "download", { Length: > 0 }, { Length: > 0 }];
+
     /// <summary>Download, verify and start the installer. It waits for this process to be gone, so the caller can finish normally.</summary>
     public async Task InstallAsync(UpdateInfo update, Action<int>? progress = null, CancellationToken ct = default)
     {
         if (!Installed) throw new LarpException($"this copy was built from the source code: get the newer source code and run start.cmd, or use the installer from {ReleasesPage}");
         RemoveOldDownloads();
         var dir = Directory.CreateTempSubdirectory(TempPrefix).FullName; // ours alone, so nothing else can be loaded from next to the installer
-        var setup = Path.Combine(dir, InstallerName);
+        var setup = Path.Combine(dir, Brand.Installer);
         try
         {
             await DownloadAsync(update, setup, progress, ct);

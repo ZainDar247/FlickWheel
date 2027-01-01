@@ -12,6 +12,8 @@ export interface RingItem {
   folder: boolean;
   node?: NodeT;
   icon?: string;
+  /** What to show of it, if the ring has a say in that. */
+  display?: NodeT["display"];
   /** A colour the user gave this item. */
   color?: string;
 }
@@ -32,7 +34,7 @@ export function describe(n: NodeT): string {
 }
 
 export const toItem = (n: NodeT): RingItem => ({
-  kind: "node", node: n, label: n.label?.trim() || n.id, sub: describe(n), folder: isFolder(n), icon: n.icon,
+  kind: "node", node: n, label: n.label?.trim() || n.id, sub: describe(n), folder: isFolder(n), icon: n.icon, display: n.display ?? (n.image ? "image+text" : "icon+text"),
   color: n.color && CSS.supports("color", n.color) ? n.color : undefined,
 });
 export const BACK: RingItem = { kind: "back", label: "Back", sub: "", folder: false, icon: "Undo2" };
@@ -47,7 +49,7 @@ export type Images = (src: string) => string | undefined;
  * give "" – or their first letter with `letter`, for looks whose items are round keys.
  */
 export function symbol(it: RingItem, size: number, sw: number, images: Images, letter = false): string {
-  const d = it.node?.display ?? (it.node?.image ? "image+text" : "icon+text");
+  const d = it.display ?? "icon+text";
   if (d.startsWith("image") && it.node?.image) {
     const url = images(it.node.image), s = size * 1.25;
     if (url) return `<image href="${esc(url)}" x="${f1(-s / 2)}" y="${f1(-s / 2)}" width="${f1(s)}" height="${f1(s)}" preserveAspectRatio="xMidYMid meet"/>`;
@@ -59,4 +61,4 @@ export function symbol(it: RingItem, size: number, sw: number, images: Images, l
   return letter ? `<text class="sym" text-anchor="middle" y="${f1(size * 0.34)}" style="font-size:${f1(size * 0.95)}px;font-weight:600;fill:currentColor">${esc([...it.label][0]?.toUpperCase() ?? "?")}</text>` : "";
 }
 /** Whether the name belongs next to the symbol: "icon only" and "picture only" leave it to the centre. */
-export const showsName = (it: RingItem) => it.kind !== "node" || !it.node?.display || it.node.display.includes("text");
+export const showsName = (it: RingItem) => it.kind !== "node" || !it.display || it.display.includes("text");

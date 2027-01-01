@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { bridge } from "../lib/bridge";
 import { parseConfig, resolveTheme, type Config } from "../lib/types";
 import { LookOverlay } from "./LookOverlay";
-import { Overlay } from "./Overlay";
 
 /** Picks the look from the configuration. It can change at any time: the next opening uses the new one. */
 export function OverlayApp() {
@@ -18,7 +17,10 @@ export function OverlayApp() {
     const off = bridge.on("config:changed", () => { load(); });
     return () => { off.then((f) => f()); };
   }, []);
+  // the ring (a child) has added its listeners by now
+  const settled = !!cfg || !!error;
+  useEffect(() => { if (settled) bridge.overlayListening().catch(() => {}); }, [settled]);
   if (!cfg) return error ? <div className="overlay-error">{error}</div> : null;
   const { look } = resolveTheme(cfg);
-  return look === "classic" ? <Overlay /> : <LookOverlay key={look} look={look} cfg={cfg} cfgError={error} />;
+  return <LookOverlay key={look} look={look} cfg={cfg} cfgError={error} />;
 }

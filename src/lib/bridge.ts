@@ -40,6 +40,8 @@ export interface Bridge {
   closeOverlay(): Promise<void>;
   /** The overlay drew its first frame — the shell may now reveal the window. */
   overlayReady(): Promise<void>;
+  /** The overlay page is there and hears the events. */
+  overlayListening(): Promise<void>;
   warpCursor(x: number, y: number): Promise<void>;
   loadImage(path: string): Promise<string>;
   /** Copy a local image into the config folder; resolves to the config-relative path ("images/x.png"). */
@@ -49,7 +51,7 @@ export interface Bridge {
   /** Is the app registered to start when the user signs in to Windows? */
   getAutostart(): Promise<boolean>;
   setAutostart(enabled: boolean): Promise<boolean>;
-  /** A guide that `larp howto --open` asked for, once. */
+  /** A guide that `howto --open` on the command line asked for, once. */
   takeGuide(): Promise<string | null>;
   getUpdate(): Promise<UpdateState>;
   checkUpdate(): Promise<UpdateState>;
@@ -91,6 +93,11 @@ const native: Bridge = {
   runNode: (id, linger = 0) => api("POST", `/api/run/${encodeURIComponent(id)}?linger=${Math.round(linger)}`),
   closeOverlay: () => api("POST", "/api/overlay/close"),
   overlayReady: () => api("POST", "/api/overlay/ready"),
+  async overlayListening() {
+    const es = events();
+    if (es.readyState !== EventSource.OPEN) await new Promise((ok) => es.addEventListener("open", ok, { once: true }));
+    await api("POST", "/api/overlay/listening");
+  },
   warpCursor: (x, y) => api("POST", "/api/cursor", { x, y }),
   loadImage: async (path) => (await api<{ dataUrl: string }>("GET", `/api/image?path=${encodeURIComponent(path)}`)).dataUrl,
   importImage: async (path) => (await api<{ path: string }>("POST", "/api/image/import", { path })).path,
@@ -145,6 +152,7 @@ const mock: Bridge = {
   },
   async closeOverlay() { mockLog.push("close"); emit("menu:close"); },
   async overlayReady() { mockLog.push("ready"); },
+  async overlayListening() {},
   async warpCursor(x, y) { mockLog.push(`warp:${Math.round(x)},${Math.round(y)}`); (globalThis as { __larpWarp?: (s: string) => void }).__larpWarp?.(`${x},${y}`); },
   async loadImage(path) { return (globalThis as { __larpImages?: Record<string, string> }).__larpImages?.[path] ?? path; },
   async importImage(path) { return path; },

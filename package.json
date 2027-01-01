@@ -1,7 +1,7 @@
 {
-  "name": "productivity.larp",
+  "name": "radial-menu",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "description": "A global radial menu launcher: hotkey -> ring of fully customisable actions.",
   "scripts": {
@@ -15,7 +15,7 @@
     "app:build": "npm run build && dotnet publish app/Larp.App -c Release -o publish",
     "installer": "node scripts/build-installer.mjs",
     "howto": "node scripts/howto/record.mjs",
-    "howto:docs": "node scripts/howto/docs.mjs"
+    "brand": "node scripts/brand.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.77.0",

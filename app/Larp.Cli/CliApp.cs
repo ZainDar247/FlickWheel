@@ -38,7 +38,7 @@ public sealed partial class CliApp(TextWriter stdout, TextWriter stderr, TextRea
             else
             {
                 stderr.WriteLine($"error: {e.Message}");
-                if (usage) stderr.WriteLine($"Try: larp help {Help.TopicFor(argv)}".TrimEnd());
+                if (usage) stderr.WriteLine($"Try: {Brand.Command} help {Help.TopicFor(argv)}".TrimEnd());
             }
             return usage ? 2 : 1;
         }
@@ -46,7 +46,7 @@ public sealed partial class CliApp(TextWriter stdout, TextWriter stderr, TextRea
 
     private void Dispatch(string[] argv)
     {
-        // global options may come before the command: larp --json list
+        // global options may come before the command: --json list
         var skip = 0;
         while (skip < argv.Length && argv[skip].StartsWith('-') && argv[skip] is not ("--help" or "-h" or "--version"))
             skip += argv[skip] == "--config-dir" ? 2 : 1;
@@ -54,7 +54,7 @@ public sealed partial class CliApp(TextWriter stdout, TextWriter stderr, TextRea
         var cmd = Help.Canonical(argv[skip]);
         var rest = argv.Take(skip).Concat(argv.Skip(skip + 1)).ToList();
 
-        if (cmd is "--version" or "version") { stdout.WriteLine($"larp {typeof(CliApp).Assembly.GetName().Version!.ToString(3)}"); return; }
+        if (cmd is "--version" or "version") { stdout.WriteLine($"{Brand.Command} {typeof(CliApp).Assembly.GetName().Version!.ToString(3)}"); return; }
         if (cmd is "--help" or "-h" or "help") { stdout.WriteLine(Help.For(rest.Where((r, i) => !r.StartsWith('-') && (i == 0 || rest[i - 1] != "--config-dir")).FirstOrDefault() ?? "")); return; }
         if (rest.TakeWhile(r => r != "--").Any(r => r is "--help" or "-h")) { stdout.WriteLine(Help.For(cmd)); return; }
 
@@ -84,7 +84,7 @@ public sealed partial class CliApp(TextWriter stdout, TextWriter stderr, TextRea
             case "app": App(rest); break;
             case "docs": Docs(rest); break;
             case "howto": Howto(rest); break;
-            default: throw new UsageException($"unknown command `{cmd}`; `larp help` lists them all");
+            default: throw new UsageException($"unknown command `{cmd}`; `{Brand.Command} help` lists them all");
         }
     }
 
@@ -119,7 +119,7 @@ public sealed partial class CliApp(TextWriter stdout, TextWriter stderr, TextRea
     private static void RequireHealthy(ConfigStore s)
     {
         if (s.LoadError is { } e)
-            throw new LarpException($"config.json can't be used: {e}. Fix it with `larp config apply <file>`, or go back with `larp backup list` and `larp backup restore`");
+            throw new LarpException($"config.json can't be used: {e}. Fix it with `{Brand.Command} config apply <file>`, or go back with `{Brand.Command} backup list` and `{Brand.Command} backup restore`");
     }
 
     private static JsonObject Root(ConfigStore s) { RequireHealthy(s); return (JsonObject)JsonNode.Parse(s.RawText())!; }
@@ -148,7 +148,7 @@ public sealed partial class CliApp(TextWriter stdout, TextWriter stderr, TextRea
             try { return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                if (i >= 200) throw new LarpException($"another larp command is still busy, or {dir} is not writable: {e.Message}");
+                if (i >= 200) throw new LarpException($"another {Brand.Command} command is still busy, or {dir} is not writable: {e.Message}");
                 Thread.Sleep(100);
             }
         }
@@ -170,7 +170,7 @@ public sealed partial class CliApp(TextWriter stdout, TextWriter stderr, TextRea
         var errors = ConfigLint.Errors(json);
         if (errors.Count > 0) throw new LarpException("nothing was saved. " + string.Join("; ", errors.Select(e => $"{e.Where}: {e.Message}")));
 
-        // tell about problems with what was just added or changed right away, not only in `larp validate`
+        // tell about problems with what was just added or changed right away, not only in `validate`
         if (_touched.Count > 0)
             _warnings.AddRange(ConfigLint.Warnings(json, store).Where(w => w.Where.Split(", ").Any(_touched.Contains) && w.Message != ConfigLint.EmptyFolder).Select(w => $"{w.Where}: {w.Message}"));
 

@@ -5,13 +5,14 @@ using Microsoft.Win32;
 namespace Larp.Core;
 
 /// <summary>
-/// Lets people type `larp` in any terminal: the app adds its own folder to the user's PATH (no admin rights needed).
+/// Lets people type the command in any terminal: the app adds its own folder to the user's PATH (no admin rights needed).
 /// It does so once per folder and remembers it, so someone who removes the entry doesn't get it back at every start,
 /// and a moved app replaces its old entry instead of leaving a dead one behind.
 /// </summary>
 public static class CliOnPath
 {
     private const string EnvironmentKey = "Environment";
+    /// <summary>Fixed, whatever the app is called: the installer and older versions use it too.</summary>
     private const string AppKey = @"Software\productivity.larp";
     private const string RememberedValue = "CliFolder";
 
@@ -41,7 +42,7 @@ public static class CliOnPath
     private static bool Same(string a, string b) => Normal(a).Equals(Normal(b), StringComparison.OrdinalIgnoreCase);
     private static string Normal(string s) => Environment.ExpandEnvironmentVariables(s.Trim().Trim('"')).TrimEnd('\\', '/');
 
-    /// <summary>Registers <paramref name="folder"/>. True if PATH changed; terminals opened from now on know `larp`.</summary>
+    /// <summary>Registers <paramref name="folder"/>. True if PATH changed; terminals opened from now on know the command.</summary>
     [SupportedOSPlatform("windows")]
     public static bool Register(string folder, bool force = false) => Change((environment, app) => Register(environment, app, folder, force));
 

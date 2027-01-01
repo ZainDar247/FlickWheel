@@ -10,6 +10,7 @@ import type { Behavior, NodeT } from "../lib/types";
 import type { LookId } from "../lib/looks";
 import { clamp, el, f1, lerp, angOf, Spring, TAU, motion } from "./kit";
 import { ADD, BACK, more, toItem, type Images, type RingItem } from "./items";
+import { FAMILIES, type Custom } from "./options";
 
 export type Direction = "in" | "out" | "page";
 
@@ -17,8 +18,10 @@ export type Direction = "in" | "out" | "page";
 export interface Drawing {
   /** Inside this radius the pointer is on the centre. */
   inner: number;
-  /** Radius that has to fit on the screen. */
+  /** Radius of everything it draws. */
   readonly extent: number;
+  /** The part of it that has to fit in any case, if the look can make do with less room; the size is only limited by this. */
+  readonly core?: number;
   closeMs: number;
   /** How long the confirmation of a choice takes. */
   fireMs: number;
@@ -70,7 +73,6 @@ export class Engine {
   behavior: Pick<Behavior, "dwellMs" | "activation" | "moveRing"> = { dwellMs: 300, activation: "hover", moveRing: false };
   mode: "dark" | "light" = "dark";
   size = 1;
-  accent?: string;
 
   items: RingItem[] = [];
   path: NodeT[] = [];
@@ -91,7 +93,7 @@ export class Engine {
 
   readonly svg: SVGSVGElement;
   readonly g: SVGGElement;
-  readonly D: Drawing;
+  D!: Drawing;
   readonly embed: boolean;
   readonly images: Images;
   private live: HTMLElement;
@@ -103,21 +105,22 @@ export class Engine {
   private lastAngle = 0;
   private raf = 0; private last = 0;
   private timer: number | undefined;
+  private speedUp = 1;
   private offset = 0; private heldAt: number | null = null;
   private off = new AbortController();
 
-  constructor(readonly root: HTMLElement, readonly look: LookId, make: Look, private o: EngineOptions = {}) {
+  constructor(readonly root: HTMLElement, readonly look: LookId, private make: Look, public c: Custom, private o: EngineOptions = {}) {
     this.embed = !!o.embed;
     this.images = o.images ?? (() => undefined);
     this.svg = el("svg", { class: "look-svg", width: "100%", height: "100%", role: "menu", "aria-label": "Radial menu" }, root);
     this.g = el("g", {}, this.svg);
     this.g.style.display = "none";
-    this.D = make(this);
+    this.remake(c);
     this.live = root.appendChild(document.createElement("div"));
     this.live.className = "sr-only";
     this.live.setAttribute("aria-live", "polite");
 
-    if (this.embed) { const r = new ResizeObserver(() => this.apply()); r.observe(root); this.off.signal.addEventListener("abort", () => r.disconnect()); }
+    if (this.embed) { const r = new ResizeObserver(() => { if (this.D.core) this.refresh(); this.apply(); }); r.observe(root); this.off.signal.addEventListener("abort", () => r.disconnect()); }
 
     const at = (e: MouseEvent): [number, number] => { const r = root.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     const opt = { signal: this.off.signal };
@@ -127,6 +130,29 @@ export class Engine {
     root.addEventListener("contextmenu", (e) => { e.preventDefault(); if (this.isOpen && !this.closing) { if (this.inFolder) this.back(); else if (!this.embed) this.close(); } }, opt);
     root.addEventListener("wheel", (e) => { if (this.isOpen && !this.closing && this.pages > 1) { e.preventDefault(); this.turn(e.deltaY > 0 ? 1 : -1, undefined, true); } }, { ...opt, passive: false });
   }
+
+  /** Draw it with other customizations. The looks read them once, when they are set up. */
+  remake(c: Custom) {
+    const now = this.heldAt ?? this.now();
+    this.c = c;
+    this.speedUp = c.speed / 100;
+    if (this.heldAt === null) this.offset = performance.now() - now / this.speedUp; // the clock goes on from where it was
+    this.g.replaceChildren();
+    this.g.style.opacity = String(c.opacity / 100);
+    const { x, y } = { x: this.px.x, y: this.py.x };
+    this.px = new Spring(x, 900, 60); this.py = new Spring(y, 900, 60);
+    this.D = this.make(this);
+    this.px.snap(x); this.py.snap(y);
+  }
+  /** The typeface for measuring and drawing: the user's, or the look's own. */
+  family(own: string) { return FAMILIES[this.c.font] ?? own; }
+  /** The item as this ring shows it. */
+  item = (n: NodeT): RingItem => {
+    const it = toItem(n), { show } = this.c, pic = !!n.image && (n.display ?? "image").startsWith("image");
+    if (this.c.capitals) it.label = it.label.toLocaleUpperCase();
+    if (show === "both") it.display = pic ? "image+text" : "icon+text"; else if (show === "icons") it.display = pic ? "image" : "icon"; else if (show === "names") it.display = "text";
+    return it;
+  };
 
   destroy() {
     this.off.abort();
@@ -138,9 +164,9 @@ export class Engine {
 
   // ---------------- clock ----------------
   /** Time for animations. It stands still while the window isn't on screen yet, so the opening is seen from its start. */
-  now() { return this.heldAt ?? performance.now() - this.offset; }
+  now() { return this.heldAt ?? (performance.now() - this.offset) * this.speedUp; }
   hold() { if (this.heldAt === null) this.heldAt = this.now(); }
-  release() { if (this.heldAt !== null) { this.offset = performance.now() - this.heldAt; this.heldAt = null; } }
+  release() { if (this.heldAt !== null) { this.offset = performance.now() - this.heldAt / this.speedUp; this.heldAt = null; } }
 
   private run() {
     if (this.raf) return;
@@ -150,7 +176,7 @@ export class Engine {
       if (!this.isOpen) return;
       const now = this.now(), passed = Math.max(0, now - this.last);
       this.last = now;
-      this.tick(now, Math.min(passed, 34) / 1000, Math.min(passed, 250));
+      this.tick(now, Math.min(passed, 34) / 1000, Math.min(passed / this.speedUp, 250));
       if (this.isOpen) this.raf = requestAnimationFrame(loop);
     };
     this.raf = requestAnimationFrame(loop);
@@ -162,11 +188,15 @@ export class Engine {
   /** The ring as large as the user wants it would not fit here. */
   get shrunk() { return this.scale < this.size - 0.005; }
   /** Shrinks when the ring would not fit. */
-  get scale() { return Math.min(this.size, Math.max(0.2, (Math.min(this.W, this.H) / 2 - (this.o.extent ? 4 : 8)) / (this.o.extent ?? this.D.extent))); }
+  get scale() { return Math.min(this.size, Math.max(0.2, (Math.min(this.W, this.H) / 2 - (this.o.extent ? 4 : 8)) / (this.o.extent ?? this.D.core ?? this.D.extent))); }
+  /** How far out there is room to draw, in the look's units. */
+  get room() { return (Math.min(this.W, this.H) / 2 - 8) / this.scale; }
   get folder(): NodeT | null { return this.path[this.path.length - 1] ?? null; }
   /** Is there something to go back to? */
   get inFolder() { return this.path.length > 0; }
-  ang(i: number, n = this.items.length) { return (TAU / n) * i; }
+  /** How far the whole ring is turned. */
+  get turned() { return (this.c.rotation / 360) * TAU; }
+  ang(i: number, n = this.items.length) { return (TAU / n) * i + this.turned; }
 
   private level(): NodeT[] { return this.path.length ? this.folder!.children ?? [] : this.menu; }
 
@@ -174,12 +204,12 @@ export class Engine {
     const lv = this.level();
     this.pages = 1;
     if (!lv.length) this.items = this.path.length ? [BACK, ADD] : [ADD];
-    else if (lv.length <= CAPACITY) { this.page = 0; this.items = lv.map(toItem); }
+    else if (lv.length <= CAPACITY) { this.page = 0; this.items = lv.map(this.item); }
     else {
       const size = CAPACITY - 1;
       this.pages = Math.ceil(lv.length / size);
       this.page = ((this.page % this.pages) + this.pages) % this.pages;
-      this.items = [...lv.slice(this.page * size, (this.page + 1) * size).map(toItem), more(this.page, this.pages)];
+      this.items = [...lv.slice(this.page * size, (this.page + 1) * size).map(this.item), more(this.page, this.pages)];
     }
   }
 
@@ -204,7 +234,7 @@ export class Engine {
     if (this.D.hit) return this.D.hit(dx, dy);
     const n = this.items.length;
     if (!n || Math.hypot(dx, dy) < this.D.inner) return null;
-    return Math.floor(((angOf(dx, dy) + TAU / n / 2) % TAU) / (TAU / n)) % n;
+    return Math.floor(((angOf(dx, dy) - this.turned + TAU / n / 2 + 2 * TAU) % TAU) / (TAU / n)) % n;
   }
 
   // ---------------- open, redraw, close ----------------
@@ -252,7 +282,7 @@ export class Engine {
     this.closing = true;
     window.clearTimeout(this.timer);
     const done = () => { this.hide(); then?.(); };
-    if (motion.still) done(); else this.timer = window.setTimeout(done, ms);
+    if (motion.still) done(); else this.timer = window.setTimeout(done, ms / this.speedUp);
   }
 
   // ---------------- pointer and choosing ----------------
@@ -322,7 +352,7 @@ export class Engine {
   }
 
   /** How long the window should stay after a choice, for the confirmation. */
-  get linger() { return motion.still ? 0 : this.D.fireMs; }
+  get linger() { return motion.still ? 0 : this.D.fireMs / this.speedUp; }
   /** Confirm the choice while the program is being started. */
   private finish(i: number) {
     this.D.fire(i, this.now());

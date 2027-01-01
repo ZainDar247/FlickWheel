@@ -5,13 +5,14 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { brand, fill } from "../brand.mjs";
 import { launch, wait } from "./browser.mjs";
 import { films, MENU } from "./films.mjs";
 import { webm } from "./webm.mjs";
 
 const root = resolve(import.meta.dirname, "../.."), out = join(root, "public/howto"), timings = join(root, "src/howto/timings.json"), URL_ = "http://localhost:1421";
 const W = 960, H = 600, VIDEO = [1200, 750], POSTER = [480, 300];
-const guides = JSON.parse(readFileSync(join(root, "src/howto/guides.json"), "utf8"));
+const guides = JSON.parse(fill(readFileSync(join(root, "src/howto/guides.json"), "utf8")));
 const only = process.argv.slice(2), todo = guides.filter((g) => !only.length || only.includes(g.id));
 if (!todo.length) { console.error(`No such guide. There are: ${guides.map((g) => g.id).join(", ")}`); process.exit(1); }
 mkdirSync(out, { recursive: true });
@@ -52,7 +53,7 @@ async function make(guide, edge) {
 
     const r = {
       js: p.js, wait, W, H, menu: MENU,
-      larp: (...args) => { const e = join(root, "app/Larp.Cli/bin/Debug/net10.0/larp.exe"); if (!existsSync(e)) throw new Error("build the CLI first: dotnet build app/Larp.Cli"); return spawnSync(e, [...args, "--config-dir", join(root, "build/howto-" + guide.id)], { encoding: "utf8" }).stdout.trimEnd(); },
+      larp: (...args) => { const e = join(root, "app/Larp.Cli/bin/Debug/net10.0", brand.command + ".exe"); if (!existsSync(e)) throw new Error("build the CLI first: dotnet build app/Larp.Cli"); return spawnSync(e, [...args, "--config-dir", join(root, "build/howto-" + guide.id)], { encoding: "utf8" }).stdout.trimEnd(); },
       /** Leaves out of the video whatever happens in here. */
       cut: async (what) => { const t = clock(); await what(); await wait(150); cuts.push([t, clock()]); },
       async open(path, config) {

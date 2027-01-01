@@ -32,7 +32,7 @@ public sealed partial class MenuTree(JsonObject root)
         if (all.FirstOrDefault(s => Id(s.Node) == id) is { } hit) return hit;
         var near = all.Where(s => Id(s.Node).Equals(id, StringComparison.OrdinalIgnoreCase)
             || (Str(s.Node, "label") ?? "").Contains(id, StringComparison.OrdinalIgnoreCase)).Select(s => $"`{Id(s.Node)}`").Take(5).ToList();
-        throw new LarpException($"no menu item with id `{id}`" + (near.Count > 0 ? $"; did you mean {string.Join(", ", near)}?" : "; `larp list` shows every id"));
+        throw new LarpException($"no menu item with id `{id}`" + (near.Count > 0 ? $"; did you mean {string.Join(", ", near)}?" : $"; `{Brand.Command} list` shows every id"));
     }
 
     public JsonArray FolderChildren(string id) =>

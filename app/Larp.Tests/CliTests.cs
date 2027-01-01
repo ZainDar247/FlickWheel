@@ -164,8 +164,8 @@ public class CliMenuTests : IDisposable
         Assert.Equal("work", (string)_c.Ok("add", "folder", "Work")["id"]!);
         _c.Ok("add", "item", "Mail", "--url", "https://a.b", "--parent", "work");
         _c.Ok("ls"); _c.Ok("edit", "mail", "--label", "Post"); _c.Ok("cp", "mail"); _c.Ok("rm", "mail-2");
-        _c.Ok("move", "work", "up"); _c.Ok("theme", "ocean"); _c.Ok("theme", "set", "minimal"); _c.Ok("trigger", "add", "Ctrl+Alt+K");
-        Assert.Equal("flat", (string)_c.Ok("theme", "show")["theme"]!["preset"]!);
+        _c.Ok("move", "work", "up"); _c.Ok("theme", "ocean"); _c.Ok("theme", "customize", "icon-size", "120%", "centerSize", "90"); _c.Ok("trigger", "add", "Ctrl+Alt+K");
+        Assert.Equal(120, (int)_c.Ok("theme", "show")["theme"]!["custom"]!["iconSize"]!);
         _c.Ok("trigger", "rm", "2");
         Assert.Contains("--parent", _c.Fails(2, "add", "item", "X", "--url", "https://a.b", "--folder", "work"));
         Assert.Contains("--label", _c.Fails(2, "set", "mail", "--name", "x"));
@@ -285,25 +285,53 @@ public class CliSettingsTests : IDisposable
 
     [Fact] public void Theme_and_behaviour_use_the_same_limits_and_rules_as_settings()
     {
-        _c.Ok("theme", "set", "--accent", "#ff0000", "--scale", "85", "--gap", "3", "--animation", "false");
+        _c.Ok("theme", "set", "--accent", "#ff0000", "--scale", "85", "--animation", "false");
         var t = JsonNode.Parse(File.ReadAllText(_c.ConfigFile))!["theme"]!;
-        Assert.Equal(0.85, (double)t["scale"]!); Assert.Equal("#ff0000", (string)t["accent"]!);
-        _c.Ok("theme", "set", "--preset", "neon"); // picking a preset drops colour overrides
-        Assert.Null(JsonNode.Parse(File.ReadAllText(_c.ConfigFile))!["theme"]!["accent"]);
+        Assert.Equal(0.85, (double)t["scale"]!); Assert.Equal("#ff0000", (string)t["custom"]!["quiet"]!["accent"]!);
         Assert.Equal(85, (int)_c.Ok("theme", "show")["theme"]!["scalePercent"]!);
         _c.Fails(2, "theme", "set", "--scale", "10");
-        _c.Fails(2, "theme", "set", "--preset", "nope");
+        _c.Fails(2, "theme", "set", "--preset", "neon");
         _c.Ok("behavior", "set", "--activation", "click", "--dwell-ms", "300", "--warp-cursor", "off");
         Assert.Equal(new Behavior(300, false), _c.Config().Behavior);
         _c.Fails(2, "behavior", "set", "--dwell-ms", "5000");
     }
 
-    [Fact] public void Presets_match_the_user_interface()
+    [Fact] public void Every_ring_option_can_be_set_and_undone_and_each_look_keeps_its_own()
     {
-        var d = new DirectoryInfo(AppContext.BaseDirectory);
-        while (!File.Exists(Path.Combine(d.FullName, "src", "lib", "themePresets.ts"))) d = d.Parent!;
-        var ids = Regex.Matches(File.ReadAllText(Path.Combine(d.FullName, "src", "lib", "themePresets.ts")), "id: \"(\\w+)\"").Select(m => m.Groups[1].Value);
-        Assert.Equal(ids, Catalog.Presets);
+        JsonObject Custom() => (JsonObject)_c.Ok("theme", "show")["theme"]!["custom"]!;
+        foreach (var look in Catalog.Looks)
+        {
+            _c.Ok("theme", look);
+            Assert.Empty(Custom());
+            var options = Catalog.Options.Where(o => o.IsFor(look)).ToList();
+            foreach (var o in options)
+            {
+                var value = o.Type switch { "color" => "#123456", "toggle" => "false", "choice" => o.Choices!.Keys.Last(), _ => $"{o.Max:0}" };
+                _c.Ok("theme", "customize", o.Key, value);
+            }
+            Assert.Equal(options.Count, Custom().Count);
+            _c.Fails(2, "theme", "customize", "iconSize", "9999"); _c.Fails(2, "theme", "customize", "ring", "nope nope"); _c.Fails(2, "theme", "customize", "zebra", "1");
+            _c.Ok("theme", "customize", "iconSize", "default");
+            Assert.Equal(options.Count - 1, Custom().Count);
+            Assert.Equal(options.Count, _c.Ok("theme", "options", look)["options"]!.AsArray().Count);
+            _c.Ok("theme", "colours", "rose");
+            Assert.Equal("#c4305a", (string)Custom()["accent"]!);
+        }
+        _c.Ok("theme", "reset", "--look", "quiet"); Assert.NotEmpty(Custom()); // the other one
+        _c.Ok("theme", "reset"); Assert.Empty(Custom());
+        _c.Ok("theme", "quiet"); Assert.Empty(Custom());
+    }
+
+    [Fact] public void Someone_who_used_the_removed_classic_look_gets_the_default_one()
+    {
+        _c.Ok("list"); // writes the starter menu
+        var root = (JsonObject)JsonNode.Parse(File.ReadAllText(_c.ConfigFile))!;
+        root["theme"] = new JsonObject { ["look"] = "classic", ["preset"] = "neon", ["gap"] = 9 };
+        File.WriteAllText(_c.ConfigFile, root.ToJsonString());
+        Assert.Equal("quiet", (string)_c.Ok("theme", "show")["theme"]!["look"]!);
+        Assert.Contains("classic", _c.Ok("validate").ToJsonString());
+        _c.Ok("theme", "set", "--scale", "90");
+        _c.Fails(2, "theme", "set", "--look", "classic");
     }
 
     [Fact] public void Looks_match_the_user_interface()
@@ -322,9 +350,7 @@ public class CliSettingsTests : IDisposable
         _c.Ok("theme", "fan"); Assert.Equal("fan", Look());
         Assert.Equal("light", (string)_c.Ok("theme", "show")["theme"]!["mode"]!);
         _c.Ok("theme", "set", "--look", "ferro", "--mode", "light"); Assert.Equal("ferro", Look());
-        // colour themes belong to classic: choosing one goes there, and says so
-        Assert.Contains("classic", _c.Ok("theme", "ocean").ToJsonString()); Assert.Equal("classic", Look());
-        _c.Ok("undo"); Assert.Equal("ferro", Look());
+        _c.Ok("theme", "ocean"); Assert.Equal("ferro", Look()); // a set of colours, for the look in use
         _c.Fails(2, "theme", "set", "--look", "nope");
 
         string Window() => (string)_c.Ok("theme", "show")["theme"]!["settingsLook"]!;
@@ -332,6 +358,9 @@ public class CliSettingsTests : IDisposable
         _c.Ok("theme", "set", "--settings-look", "fan"); Assert.Equal("fan", Window()); Assert.Equal("ferro", Look());
         _c.Ok("theme", "set", "--settings-look", "same"); Assert.Equal("same", Window());
 
+        Assert.False((bool)_c.Ok("behavior", "show")["behavior"]!["saveMemory"]!);
+        _c.Ok("behavior", "set", "--save-memory", "true");
+        Assert.True(_c.Config().Behavior.SaveMemory);
         Assert.False((bool)_c.Ok("behavior", "show")["behavior"]!["moveRing"]!);
         _c.Ok("behavior", "set", "--move-ring", "true");
         Assert.True((bool)_c.Ok("behavior", "show")["behavior"]!["moveRing"]!);
@@ -401,7 +430,7 @@ public class CliSettingsTests : IDisposable
         Assert.Equal("add-website", (string)_c.Ok("how", "do", "I", "add", "a", "website?")["guide"]!["id"]!);
         Assert.Equal("rdp-accounts", (string)_c.Ok("howto", "same", "password")["guide"]!["id"]!);
         Assert.True(_c.Ok("howto", "menu")["guides"]!.AsArray().Count > 1);
-        Assert.Contains("larp howto", _c.Fails(1, "howto", "zebra"));
+        Assert.Contains(Brand.Command + " howto", _c.Fails(1, "howto", "zebra"));
         Assert.Contains("1. ", _c.Raw(null, "howto", "arrange").Out);
     }
 
@@ -414,7 +443,7 @@ public class CliSettingsTests : IDisposable
             foreach (var command in guide.Commands)
             {
                 var words = Regex.Matches(command, "\"([^\"]*)\"|\\S+").Select(m => m.Groups[1].Success ? m.Groups[1].Value : m.Value).ToList();
-                Assert.Equal("larp", words[0]);
+                Assert.Equal(Brand.Command, words[0]);
                 if (words[1] is "app" or "startup" or "update") continue; // these would act on this PC
                 var r = _c.Raw(null, [.. words.Skip(1)]);
                 Assert.True(r.Code == 0, $"{command}: {r.Out}{r.Err}");
@@ -425,7 +454,12 @@ public class CliSettingsTests : IDisposable
     [Fact] public void Every_command_has_help_and_the_docs_are_built_in()
     {
         foreach (var t in Help.Names) Assert.Equal(0, _c.Raw(null, "help", t).Code);
-        Assert.Contains("larp", _c.Raw(null, "docs").Out);
+        foreach (var text in Help.Names.Select(t => _c.Raw(null, "help", t).Out).Append(_c.Raw(null, "docs").Out).Append(_c.Raw(null, "docs", "ai").Out))
+        {
+            Assert.Contains(Brand.Command, text + Brand.Command);
+            Assert.DoesNotContain("{{", text);
+            Assert.DoesNotMatch(@"(?m)^\s*larp ", text); // a former name
+        }
         Assert.Equal(0, _c.Raw(null, "docs", "ai").Code);
         Assert.Equal(2, _c.Raw(null, "help", "nope").Code);
     }

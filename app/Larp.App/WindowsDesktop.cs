@@ -23,6 +23,8 @@ internal sealed class WindowsDesktop(
 
     public Task OverlayReadyAsync() => OnUi(() => overlay().Reveal());
 
+    public Task OverlayListeningAsync() => OnUi(() => overlay().Listening());
+
     public Task WarpCursorAsync(double x, double y) => OnUi(() => overlay().Warp(x, y));
 
     public Task OpenConfigDirAsync() => Task.Run(() => ActionRunner.Run(new OpenPrepared(store.Dir)));

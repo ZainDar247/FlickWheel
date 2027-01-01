@@ -29,9 +29,9 @@ public sealed class EventsController(EventBus bus) : ControllerBase
     {
         Response.Headers.ContentType = "text/event-stream";
         Response.Headers.CacheControl = "no-store";
+        using var sub = bus.Subscribe(); // first, so that whoever sees "connected" misses nothing
         await Write(": connected\n\n", ct);
 
-        using var sub = bus.Subscribe();
         try
         {
             while (!ct.IsCancellationRequested)

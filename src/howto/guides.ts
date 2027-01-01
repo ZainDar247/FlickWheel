@@ -1,8 +1,9 @@
+import { fill } from "../lib/brand";
 import list from "./guides.json";
 import timings from "./timings.json";
 import type { Tab } from "../settings/Shell";
 
-/** One how-to guide. The texts are in guides.json, which the `larp` command and docs/HOWTO.md use as well. */
+/** One how-to guide. The texts are in guides.json, which the command line and docs/HOWTO.md use as well. */
 export interface Guide {
   id: string;
   title: string;
@@ -14,12 +15,12 @@ export interface Guide {
   /** Extra words to find it by. */
   words: string;
   steps: string[];
-  /** The same with the larp command. */
+  /** The same on the command line. */
   commands: string[];
   /** A heading in the complete guide that says more. */
   more?: string;
 }
-export const GUIDES = list as Guide[];
+export const GUIDES = JSON.parse(fill(JSON.stringify(list))) as Guide[];
 /** The guides behind the ? of a page: first the ones about it, then the ones that are also useful there. */
 export const guidesFor = (tab: Tab) => [...GUIDES.filter((g) => g.tab === tab), ...GUIDES.filter((g) => g.also?.includes(tab))];
 export const guideById = (id: string | null | undefined) => GUIDES.find((g) => g.id === id);

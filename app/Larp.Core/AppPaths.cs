@@ -3,7 +3,10 @@ using System.Text;
 
 namespace Larp.Core;
 
-/// <summary>Names and folders the app and the CLI must agree on.</summary>
+/// <summary>
+/// Names and folders the app and the CLI must agree on. They keep the app's first name on purpose, whatever it is called
+/// now (<see cref="Brand"/>): with a new folder people would lose their menu.
+/// </summary>
 public static class AppPaths
 {
     public const string ConfigDirVariable = "LARP_CONFIG_DIR";

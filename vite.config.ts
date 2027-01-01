@@ -1,9 +1,10 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import brand from "./brand/brand.json" with { type: "json" };
 
 // `npm run dev` serves the UI in a plain browser against a mock backend (?view=overlay|settings).
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), { name: "brand", transformIndexHtml: (html) => html.replace("%BRAND%", brand.name) }],
   clearScreen: false,
   server: { port: 1420, strictPort: true, watch: { ignored: ["**/app/**"] } },
   build: {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Braces, Keyboard, LayoutGrid, MousePointer2, Palette, type LucideIcon } from "lucide-react";
+import { nameParts } from "../lib/brand";
 import { getLook, type LookId } from "../lib/looks";
 import { resolveBehavior, resolveTheme, triggerSummary, type Config } from "../lib/types";
 
@@ -36,7 +37,7 @@ function Tabs({ tab, setTab, icons = false, vertical = false }: { tab: Tab; setT
     </div>
   );
 }
-const Brand = () => <h1>productivity<span>.larp</span></h1>;
+const Brand = () => <h1>{nameParts()[0]}<span>{nameParts()[1]}</span></h1>;
 const Status = ({ status }: Pick<ShellProps, "status">) => (status ? <span className={"status " + status.kind} role="status">{status.msg}</span> : null);
 const Dot = ({ dirty }: { dirty: boolean }) => (dirty ? <span className="dot" title="Unsaved changes" /> : null);
 
@@ -73,13 +74,6 @@ export function Shell(p: ShellProps) {
     case "headline":
       return <Bands {...p} />;
     case "fan":
-      return (
-        <div className="settings">
-          <header className="top"><Brand /><Tabs tab={p.tab} setTab={p.setTab} /><span className="spacer" /><Status status={p.status} /><Dot dirty={p.dirty} />{p.actions}</header>
-          {p.banners}{page}
-        </div>
-      );
-    case "classic":
       return (
         <div className="settings">
           <header className="top"><Brand /><Tabs tab={p.tab} setTab={p.setTab} /><span className="spacer" /><Status status={p.status} /><Dot dirty={p.dirty} />{p.actions}</header>

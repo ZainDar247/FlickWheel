@@ -16,8 +16,8 @@ public sealed class FakeGitHub : HttpMessageHandler
     public byte[] Installer { get; set; } = Encoding.UTF8.GetBytes("not really an installer");
     public string? Sha { get; set; }
     public string Tag { get; set; } = "v0.2.0";
-    public string Name { get; set; } = "productivity.larp-setup.exe";
-    public string Url { get; set; } = Updater.ReleasesPage + "/download/v0.2.0/productivity.larp-setup.exe";
+    public string Name { get; set; } = Brand.Installer;
+    public string Url { get; set; } = Updater.ReleasesPage + "/download/v0.2.0/" + Brand.Installer;
     public long? Size { get; set; }
     public HttpStatusCode Status { get; set; } = HttpStatusCode.OK;
 
@@ -56,6 +56,13 @@ public class UpdaterTests
         if (url is not null) _hub.Url = url;
         if (sha is not null) _hub.Sha = sha;
         Assert.Contains("can't be installed automatically", Assert.Throws<LarpException>(() => Parse()).Message);
+    }
+
+    [Fact] public void A_new_name_for_the_app_or_the_repository_does_not_stop_updates()
+    {
+        _hub.Name = "Something-Else-setup.exe";
+        _hub.Url = $"https://github.com/{Brand.Repository.Split('/')[0]}/Something-Else/releases/download/v0.2.0/Something-Else-setup.exe";
+        Assert.Equal("0.2.0", Parse()?.Version);
     }
 
     [Fact] public void Reports_an_answer_it_does_not_understand() => Assert.Throws<LarpException>(() => Updater.Parse("[]", "0.1.0"));

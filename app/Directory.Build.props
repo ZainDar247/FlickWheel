@@ -1,8 +1,15 @@
 <Project>
-  <!-- one version number for everything: the one in package.json -->
+  <!-- one version number for everything: the one in package.json. The names come from brand/brand.json -->
   <PropertyGroup>
     <LarpPackageJson>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../package.json'))</LarpPackageJson>
     <Version>$([System.Text.RegularExpressions.Regex]::Match($(LarpPackageJson), '(?&lt;=.version.:\s*.)\d+\.\d+\.\d+'))</Version>
     <LarpPackageJson />
+    <BrandJson>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../brand/brand.json'))</BrandJson>
+    <BrandName>$([System.Text.RegularExpressions.Regex]::Match($(BrandJson), '(?&lt;=.name.:\s*.)[\w .-]+'))</BrandName>
+    <BrandCommand>$([System.Text.RegularExpressions.Regex]::Match($(BrandJson), '(?&lt;=.command.:\s*.)[\w.-]+'))</BrandCommand>
+    <BrandFormerCommands>$([System.Text.RegularExpressions.Regex]::Match($(BrandJson), '(?&lt;=.commands.:\s*\[)[^\]]*').Value.Replace('"', '').Replace(',', ';').Replace(' ', ''))</BrandFormerCommands>
+    <BrandJson />
+    <Product>$(BrandName)</Product>
+    <Company>$(BrandName)</Company>
   </PropertyGroup>
 </Project>

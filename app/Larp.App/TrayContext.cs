@@ -43,8 +43,9 @@ internal sealed class TrayContext : ApplicationContext
         _web.Start();
         string Url(string page) => LarpWeb.PageUrl(_web, page, _token);
 
-        overlay = _overlay = new OverlayController(_web.Services.GetRequiredService<EventBus>());
-        settings = _settings = new SettingsController(() => Url("settings"), icon);
+        overlay = _overlay = new OverlayController(_web.Services.GetRequiredService<EventBus>(), () => Url("overlay"), () => _store.Current.Behavior.SaveMemory,
+            e => Balloon($"The ring could not start: {e.Message}", ToolTipIcon.Warning));
+        settings = _settings = new SettingsController(() => Url("settings"), icon, text => Balloon(text, ToolTipIcon.Warning));
         triggers = _triggers = new TriggerService(_ui, () => _overlay.Visible, _overlay.Toggle, _overlay.Open);
 
         _updates = _web.Services.GetRequiredService<UpdateService>();
@@ -52,7 +53,7 @@ internal sealed class TrayContext : ApplicationContext
         _tray = new NotifyIcon
         {
             Icon = icon,
-            Text = "productivity.larp",
+            Text = Brand.Name,
             Visible = true,
             ContextMenuStrip = BuildMenu(),
         };
@@ -68,31 +69,32 @@ internal sealed class TrayContext : ApplicationContext
         // launched by hand: show Settings right away, don't make the user wait for the menu window to warm up
         if (!_background) _settings.Open();
 
-        _ = StartAsync(Url("overlay"));
+        _ = StartAsync();
+        _ = Task.Run(WebHosting.RemoveOldCache);
         _ = Task.Run(PutCliOnPath); // telling the other windows can take a moment: never hold up the start
     }
 
-    /// <summary>Makes `larp` work in any new terminal. A convenience: if it fails, the app itself is unaffected.</summary>
+    /// <summary>Makes the command line work in any new terminal. A convenience: if it fails, the app itself is unaffected.</summary>
     private void PutCliOnPath()
     {
         try
         {
             if (!AppPaths.IsDefault(_store.Dir)) return; // a second copy on its own config folder doesn't take over the command
-            if (!File.Exists(Path.Combine(AppContext.BaseDirectory, "larp.exe")) || !CliOnPath.Register(AppContext.BaseDirectory)) return;
-            _ui.BeginInvoke(() => Balloon("The larp command is ready: open a new terminal and type \"larp help\"."));
+            if (!File.Exists(Path.Combine(AppContext.BaseDirectory, Brand.CommandExe)) || !CliOnPath.Register(AppContext.BaseDirectory)) return;
+            _ui.BeginInvoke(() => Balloon($"The {Brand.Command} command is ready: open a new terminal and type \"{Brand.Command} help\"."));
         }
         catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or IOException or InvalidOperationException) { /* the guide explains how to add it by hand */ }
     }
 
-    private async Task StartAsync(string overlayUrl)
+    private async Task StartAsync()
     {
         try
         {
-            await _overlay.InitAsync(overlayUrl);
+            await _overlay.ReadyAsync();
         }
         catch (Exception e)
         {
-            MessageBox.Show($"The menu window could not start.\n\n{e.Message}\n\n{WebHosting.RuntimeHelp}", "productivity.larp", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show($"The menu window could not start.\n\n{e.Message}\n\n{WebHosting.RuntimeHelp}", Brand.Name, MessageBoxButtons.OK, MessageBoxIcon.Error);
             ExitThread();
             return;
         }
@@ -112,7 +114,7 @@ internal sealed class TrayContext : ApplicationContext
     private void Balloon(string text, ToolTipIcon icon = ToolTipIcon.Info, Action? click = null)
     {
         _balloonClick = click;
-        _tray.ShowBalloonTip(6000, "productivity.larp", text, icon);
+        _tray.ShowBalloonTip(6000, Brand.Name, text, icon);
     }
 
     private void ShowUpdate(UpdateState s)

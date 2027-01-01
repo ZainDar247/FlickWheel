@@ -1,17 +1,17 @@
-# productivity.larp: the complete guide
+# FlickWheel: the complete guide
 
-productivity.larp is a launcher for Windows. You press a shortcut, a ring of your own choices appears around the
+FlickWheel is a launcher for Windows. You press a shortcut, a ring of your own choices appears around the
 mouse pointer, and you pick one: open a remote desktop, start a program, run a command, open a website or a folder.
 
 You can set it up in two ways, and mix them freely:
 
 - **The Settings window**, with your mouse.
-- **The `larp` command**, from a terminal or a script, or by an AI assistant working for you.
+- **The `flick` command**, from a terminal or a script, or by an AI assistant working for you.
 
 Prefer to watch? The [how-to guides](HOWTO.md) show the most common tasks as short videos. They are also behind the **?**
 of every page in the Settings window.
 
-Setting it up with an AI assistant? Give it [AI.md](AI.md), or tell it to run `larp docs ai`.
+Setting it up with an AI assistant? Give it [AI.md](AI.md), or tell it to run `flick docs ai`.
 
 **Contents**
 
@@ -19,7 +19,7 @@ Setting it up with an AI assistant? Give it [AI.md](AI.md), or tell it to run `l
 2. [Get started](#2-get-started)
 3. [Ideas for your menu](#3-ideas-for-your-menu)
 4. [The Settings window](#4-the-settings-window)
-5. [The larp command](#5-the-larp-command)
+5. [The flick command](#5-the-flick-command)
 6. [Remote desktop](#6-remote-desktop), including [several accounts on one computer](#several-accounts-on-the-same-computer)
 7. [Variables and secrets](#7-variables-and-secrets)
 8. [Files and backups](#8-files-and-backups)
@@ -60,8 +60,8 @@ you: see [Appearance](#appearance).
 | `settings` | Opens the Settings window | |
 
 **Behind the scenes.** Everything except "start with Windows" and your `.env` values is stored in one file,
-`config.json`. The Settings window and the `larp` command both edit that file. When the app is running, `larp` hands
-the change to the app, which checks it, activates it and saves it. When the app isn't running, `larp` writes the file
+`config.json`. The Settings window and the `flick` command both edit that file. When the app is running, `flick` hands
+the change to the app, which checks it, activates it and saves it. When the app isn't running, `flick` writes the file
 itself. Either way an invalid change is refused and the old configuration stays.
 
 Only programs running under your own Windows account can talk to the app this way, and nothing is reachable from the
@@ -71,7 +71,7 @@ network.
 
 You need Windows 10 or 11 (64-bit).
 
-**With the installer.** Run `productivity.larp-setup.exe`, choose a folder and whether you want a desktop shortcut and
+**With the installer.** Run `FlickWheel-setup.exe`, choose a folder and whether you want a desktop shortcut and
 start with Windows, and finish. Nothing else needs to be installed first, and no administrator rights are needed. Windows
 may warn that it doesn't know the installer, because it isn't signed: choose **More info**, then **Run anyway**.
 
@@ -86,39 +86,43 @@ npm run app
 
 If the PC has no Microsoft Edge WebView2 Runtime, the app installs it by itself the first time it starts.
 
-The app starts in the tray and the Settings window opens. The command line tool, `larp.exe`, is in the same folder as
+The app starts in the tray and the Settings window opens. The command line tool, `flick.exe`, is in the same folder as
 the app:
 
-| You ran | `larp.exe` is in |
+| You ran | `flick.exe` is in |
 |---|---|
-| The installer | `%LOCALAPPDATA%\Programs\productivity.larp\`, unless you chose another folder |
+| The installer | `%LOCALAPPDATA%\Programs\FlickWheel\`, unless you chose another folder |
 | `start.cmd` or `npm run app` | `app\Larp.App\bin\Release\net10.0-windows\` |
 | `npm run app:build` | `publish\` |
 
-The first time it runs, the app adds that folder to your PATH, so you can type just `larp` from anywhere. Open a **new**
+The first time it runs, the app adds that folder to your PATH, so you can type just `flick` from anywhere. Open a **new**
 terminal (ones that were already open don't know the command yet) and check:
 
 ```powershell
-larp list
+flick list
 ```
 
 If you move the project, start the app once from its new place and the entry is updated. To turn it off, use
-`larp path off`; the app doesn't put it back. `larp path on` does.
+`flick path off`; the app doesn't put it back. `flick path on` does.
 
-If `larp` isn't recognized, use the full path with `&` in front: `& "D:\path\to\larp.exe" list`. The same with
+If `flick` isn't recognized, use the full path with `&` in front: `& "D:\path\to\flick.exe" list`. The same with
 `path on` at the end adds it to your PATH.
 
 **Updating.** An installed app looks for a new version once a day and tells you when there is one. Click the message, or
 choose **Update** in Settings or in the tray menu: it downloads the new version, installs it and starts again. Your menu
-is kept. `larp update` checks right away and `larp update install` installs. To stop the daily check, use Settings >
-Behaviour or `larp behavior set --check-updates false`.
+is kept. `flick update` checks right away and `flick update install` installs. To stop the daily check, use Settings >
+Behaviour or `flick behavior set --check-updates false`.
 
 New versions come from the project's GitHub page, and a download is only installed if it matches the checksum published
 there. The check sends nothing about you or your menu; GitHub sees your internet address, as any website does.
 
+Versions before 0.3.0 were called productivity.larp, and the command was `larp`. Updating one changes the name and the icon
+and keeps your menu, the folder it is installed in and "Start with Windows". `larp` goes on working as well. If you had
+pinned the app to the taskbar, pin it again.
+
 If you run the source code, get the newer source code and run `start.cmd` again.
 
-**Uninstalling.** Open Windows Settings > Apps, find productivity.larp and choose Uninstall. It asks whether to delete
+**Uninstalling.** Open Windows Settings > Apps, find FlickWheel and choose Uninstall. It asks whether to delete
 your menu and settings too; the backups in Documents always stay.
 
 ## 3. Ideas for your menu
@@ -134,16 +138,16 @@ Six to eight slices per ring are quick to hit. Beyond that, group things in fold
 A small work menu, built from the command line:
 
 ```powershell
-larp add folder --label "Work" --id work --icon Briefcase
-larp add item --parent work --label "Projects" --path C:\Projects --icon Folder
-larp add item --parent work --label "Dev server" --command "npm run dev" --terminal true --cwd C:\Projects\shop --icon Terminal
-larp add item --parent work --label "Issues" --url https://github.com/issues --icon Bug
+flick add folder --label "Work" --id work --icon Briefcase
+flick add item --parent work --label "Projects" --path C:\Projects --icon Folder
+flick add item --parent work --label "Dev server" --command "npm run dev" --terminal true --cwd C:\Projects\shop --icon Terminal
+flick add item --parent work --label "Issues" --url https://github.com/issues --icon Bug
 ```
 
 ## 4. The Settings window
 
 Double-click the tray icon to open it. Nothing is stored until you press **Save** (Ctrl+S), except "Start
-productivity.larp when I sign in to Windows", which applies immediately.
+FlickWheel when I sign in to Windows", which applies immediately.
 
 **Need help with something?** Press the **?** next to Undo. It shows the how-to guides for the page you are on, each with a
 short video and its steps; click a step to jump to it. **All guides** lists every guide and has a search box, and
@@ -165,42 +169,42 @@ item that isn't finished, for example because no file is chosen yet.
 If something else changes the configuration while Settings is open, the window follows along. If you have unsaved
 changes it tells you instead: **Revert** loads the outside version, **Save** replaces it with yours.
 
-## 5. The larp command
+## 5. The flick command
 
-`larp help` lists everything and `larp help <command>` explains one command.
+`flick help` lists everything and `flick help <command>` explains one command.
 
 ### Everything the Settings window does, as a command
 
 | In the window | Command |
 |---|---|
-| See the menu | `larp list` |
-| + Item, + Folder | `larp add item`, `larp add folder` |
-| Edit an item | `larp set <id>` |
-| Drag, or the arrow buttons | `larp move <id>` |
-| Duplicate, Delete | `larp duplicate <id>`, `larp remove <id>` |
-| Browse icons | `larp icons <word>` |
+| See the menu | `flick list` |
+| + Item, + Folder | `flick add item`, `flick add folder` |
+| Edit an item | `flick set <id>` |
+| Drag, or the arrow buttons | `flick move <id>` |
+| Duplicate, Delete | `flick duplicate <id>`, `flick remove <id>` |
+| Browse icons | `flick icons <word>` |
 | Pick an image | `--image <file>` (copied into the config folder, as in the window) |
-| Trigger tab | `larp trigger` |
-| Appearance tab | `larp theme` |
-| Behaviour tab | `larp behavior`, `larp startup`, `larp update` |
-| (no equivalent) | `larp path`: type `larp` in any terminal |
-| Edit the JSON, reset | `larp config apply`, `larp config reset --force` |
-| Open config folder | `larp config open-folder` |
-| Undo | `larp undo`, `larp redo` |
-| Go back to an older save | `larp backup` (the window has no equivalent) |
-| Tray: Settings, Hard refresh, Quit | `larp app settings`, `larp app restart`, `larp app quit` |
-| Trigger the ring | `larp app menu` |
-| The **?** guides | `larp howto`, `larp howto website`; add `--open` to watch the video in the window |
+| Trigger tab | `flick trigger` |
+| Appearance tab | `flick theme` |
+| Behaviour tab | `flick behavior`, `flick startup`, `flick update` |
+| (no equivalent) | `flick path`: type `flick` in any terminal |
+| Edit the JSON, reset | `flick config apply`, `flick config reset --force` |
+| Open config folder | `flick config open-folder` |
+| Undo | `flick undo`, `flick redo` |
+| Go back to an older save | `flick backup` (the window has no equivalent) |
+| Tray: Settings, Hard refresh, Quit | `flick app settings`, `flick app restart`, `flick app quit` |
+| Trigger the ring | `flick app menu` |
+| The **?** guides | `flick howto`, `flick howto website`; add `--open` to watch the video in the window |
 
 The live preview is the one thing that only exists in the window, because it is a picture.
 
 ### Rules that apply to every command
 
-- **Every item has an id**, such as `web`. `larp list` shows them, and commands use the id rather than the label.
+- **Every item has an id**, such as `web`. `flick list` shows them, and commands use the id rather than the label.
 - **Changes are live at once** when the app is running. There is no separate save step.
 - **A command that fails changes nothing.**
 - **Familiar words work too:** `ls`, `rm`, `delete`, `edit`, `mv` and `copy`.
-- **Not sure how?** `larp howto` followed by what you want to do, as in `larp howto add a website`, shows the steps.
+- **Not sure how?** `flick howto` followed by what you want to do, as in `flick howto add a website`, shows the steps.
 - `--dry-run` checks a change and reports what would happen, without doing it.
 - `--json` prints a machine-readable result.
 - `--config-dir <folder>` works on a different configuration, handy for experiments.
@@ -209,20 +213,20 @@ The live preview is the one thing that only exists in the window, because it is 
 ### Menu items
 
 ```powershell
-larp list                         # the whole menu
-larp list work                    # one folder
-larp show web                     # one item in full
+flick list                         # the whole menu
+flick list work                    # one folder
+flick show web                     # one item in full
 ```
 
 **Add.** The option you use decides what kind of item it is:
 
 ```powershell
-larp add item "Server 1" --file C:\rdp\server1.rdp --arg /admin
-larp add item --label "Projects" --path C:\Projects
-larp add item --label "GitHub" --url https://github.com
-larp add item --label "Notes" --command notepad.exe --arg C:\notes.txt
-larp add item --label "Dev server" --command "npm run dev" --terminal true --cwd C:\Projects\shop
-larp add item --label "Settings" --type settings
+flick add item "Server 1" --file C:\rdp\server1.rdp --arg /admin
+flick add item --label "Projects" --path C:\Projects
+flick add item --label "GitHub" --url https://github.com
+flick add item --label "Notes" --command notepad.exe --arg C:\notes.txt
+flick add item --label "Dev server" --command "npm run dev" --terminal true --cwd C:\Projects\shop
+flick add item --label "Settings" --type settings
 ```
 
 | Option | For | Meaning |
@@ -247,55 +251,55 @@ The id is made from the label; choose your own with `--id`.
 
 | Option | Meaning |
 |---|---|
-| `--icon` | An icon name (`larp icons server` searches them) or an emoji |
+| `--icon` | An icon name (`flick icons server` searches them) or an emoji |
 | `--image` | A picture file, up to 8 MB, or a web address |
 | `--color` | Slice colour, such as `#4f8cff` |
 | `--display` | `text`, `icon`, `image`, `icon+text` or `image+text` |
 
-**Change.** `larp set` takes the same options and leaves everything else as it was:
+**Change.** `flick set` takes the same options and leaves everything else as it was:
 
 ```powershell
-larp set web --label "My GitHub" --color "#8250df"
-larp set web --type open --path C:\Projects    # do something else entirely
-larp set web --clear "color,icon"              # remove settings
-larp set work --kind item --type settings --force   # folder to item; deletes what was inside
+flick set web --label "My GitHub" --color "#8250df"
+flick set web --type open --path C:\Projects    # do something else entirely
+flick set web --clear "color,icon"              # remove settings
+flick set work --kind item --type settings --force   # folder to item; deletes what was inside
 ```
 
 **Arrange.**
 
 ```powershell
-larp move web --up
-larp move web --after downloads
-larp move web --into work
-larp move web --out          # out of the folder it is in, right after it
-larp move web --to-root
+flick move web --up
+flick move web --after downloads
+flick move web --into work
+flick move web --out          # out of the folder it is in, right after it
+flick move web --to-root
 ```
 
 **Copy, delete, try out.**
 
 ```powershell
-larp duplicate web
-larp remove web
-larp remove work --force     # a folder that isn't empty
-larp run web                 # does what choosing the slice does; the app must be running
-larp run web --dry-run       # only checks it
+flick duplicate web
+flick remove web
+flick remove work --force     # a folder that isn't empty
+flick run web                 # does what choosing the slice does; the app must be running
+flick run web --dry-run       # only checks it
 ```
 
 **Add many at once** from a JSON file (the format is in [section 9](#9-configjson-reference)). Ids are filled in if
 you leave them out:
 
 ```powershell
-larp add json servers.json --parent work
+flick add json servers.json --parent work
 ```
 
 ### Triggers
 
 ```powershell
-larp trigger list
-larp trigger add --key "Ctrl+Alt+Space"
-larp trigger add --mouse middle --mode hold --hold-ms 400
-larp trigger set 1 --key "Alt+F1"
-larp trigger remove 2
+flick trigger list
+flick trigger add --key "Ctrl+Alt+Space"
+flick trigger add --mouse middle --mode hold --hold-ms 400
+flick trigger set 1 --key "Alt+F1"
+flick trigger remove 2
 ```
 
 `press` opens the ring immediately; `hold` waits until you have held the key or button for `--hold-ms` (100 to 1500).
@@ -310,11 +314,11 @@ Keys: letters, digits, `F1` to `F24`, `Space`, `Tab`, `Enter`, `Esc`, `Home`, `E
 ### Appearance
 
 ```powershell
-larp theme quiet
-larp theme set --look detent --mode light --scale 90
-larp theme set --accent "#ff9040"
-larp theme show
-larp theme looks
+flick theme quiet
+flick theme set --look detent --mode light --scale 90
+flick theme set --accent "#ff9040"
+flick theme show
+flick theme looks
 ```
 
 The **look** is how the ring is drawn and how it moves. Change it whenever you like; the menu stays the same.
@@ -326,76 +330,114 @@ The **look** is how the ring is drawn and how it moves. Change it whenever you l
 | `headline` | One big word in the middle, in the item's colour. The items themselves are icons only |
 | `fan` | Cards. A folder opens around the ring, so you keep seeing where you are; move inwards to go back |
 | `ferro` | A liquid that bulges towards the pointer |
-| `classic` | The original ring, with nine colour themes and adjustable sizes |
 
 The Settings window takes on the same look, each with its own layout. To give it another one, choose it under **Settings
 window** in the Appearance tab, or use `--settings-look`.
 
-In every look but `classic`, **Back** is the centre of the ring: click it, or rest on it. Backspace and the right mouse
+**Back** is the centre of the ring: click it, or rest on it. Backspace and the right mouse
 button go back too. Typing a letter jumps to an item, 1 to 9 chooses one, and the mouse wheel turns the page when a level
 has more than 12 items.
 
 | Option | Values | Default |
 |---|---|---|
-| `--look` | quiet, detent, headline, fan, ferro, classic | quiet |
+| `--look` | quiet, detent, headline, fan, ferro | quiet |
 | `--settings-look` | `same` (as the ring) or any look: the design of the Settings window | same |
-| `--mode` | dark, light: the ring and the Settings window (with `classic` only the window) | what suits the look |
+| `--mode` | dark, light: the ring and the Settings window | what suits the look |
 | `--scale` | 40 to 150 percent | 100 |
 | `--animation` | true, false | true |
-| `--accent` | the highlight colour, for quiet, detent, ferro and classic | from the look |
+| `--accent` | the highlight colour of the look in use; `default` undoes it | from the look |
 
 An item's own colour (`--color`) is used by every look.
 
-**Only for the classic look:**
+### Customizing a ring
+
+Every look can be changed to your taste, and keeps its own choices when you switch to another one. In Settings it is all under
+**Appearance > Customize**, with a preview; the round buttons are ready-made colours, and the small arrow next to an
+option undoes it.
 
 ```powershell
-larp theme presets
-larp theme ocean
-larp theme set --font-size 14 --gap 4
-larp theme reset-colors
+flick theme options
+flick theme customize corner 14 iconSize 120
+flick theme customize ring "#203040"
+flick theme colours ocean
+flick theme customize corner default
+flick theme reset
 ```
 
-| Option | Values | Default |
-|---|---|---|
-| `--preset` | dark, light, midnight, ocean, sunset, glass, neon, gradient, flat | dark |
-| `--inner-radius` | 30 to 140 | 64 |
-| `--thickness` | 60 to 320 | 150 |
-| `--gap` | 0 to 24 | 6 |
-| `--font-size` | 9 to 24 | 13 |
-| `--slice-color`, `--text-color` | a colour | from the preset |
+These change the ring in use; `--look fan` changes another one. The sets of colours are midnight, ocean, forest, sunset,
+neon, contrast, paper and rose. If you choose a ring colour but no text colour, the text turns black or white by itself.
 
-Choosing a preset switches to the classic look and removes colours and mode you set earlier. In the Settings window, `flat`
-is called Minimal.
+| Option | What it is | Values | Default | Looks |
+|---|---|---|---|---|
+| `ring` | Ring | a colour | from the look | all |
+| `centre` | Centre | a colour | from the look | quiet, detent, headline, fan |
+| `text` | Icons and text | a colour | from the look | all |
+| `accent` | Highlight | a colour | from the look | all |
+| `border` | Outline | a colour | from the look | all |
+| `dial` | Dial | a colour | from the look | detent |
+| `keys` | Buttons | a colour | from the look | detent |
+| `vivid` | Colour strength | 0 to 200 percent | 100 | fan |
+| `centreSize` | Centre size | 60 to 160 percent | 100 | all |
+| `ringWidth` | Ring width | 70 to 160 percent | 100 | all |
+| `gap` | Space between items | 0 to 24 px | 10 (fan 3) | quiet, fan |
+| `corner` | Roundness | 0 to 24 px | 7 | quiet, fan |
+| `borderWidth` | Outline thickness | 0 to 6 px | 1 | all |
+| `rotation` | Turn the ring | -180 to 180 degrees | 0 | all |
+| `show` | Show | item, both, icons, names | item | quiet, detent, fan, ferro |
+| `iconSize` | Icon size | 60 to 180 percent | 100 | all |
+| `iconStroke` | Icon line thickness | 50 to 200 percent | 100 | all |
+| `folderMarks` | Mark folders | true, false | true | all |
+| `font` | Typeface | look, segoe, barlow, archivo, bricolage, rubik, georgia, consolas | look | all |
+| `textSize` | Names | 70 to 180 percent | 100 | quiet, detent, fan, ferro |
+| `centreText` | Text in the centre | 60 to 160 percent | 100 | all |
+| `weight` | Boldness of names | 300 to 800 | 400 (detent 500, fan 600, ferro 500) | quiet, detent, fan, ferro |
+| `capitals` | Names in capitals | true, false | false | all |
+| `details` | Say what an item does | true, false | true | quiet, detent, headline, ferro |
+| `idle` | Centre at rest | time, date, nothing | time | headline |
+| `opacity` | Solidity | 30 to 100 percent | 100 | all |
+| `shadow` | Shadow | 0 to 250 percent | 100 | all |
+| `speed` | Animation speed | 40 to 250 percent | 100 | all |
+| `line` | Highlight line | 0 to 300 percent | 100 | quiet, headline, fan, ferro |
+| `lamps` | Lamps around the edge | true, false | true | detent |
+| `ticks` | Marks on the dial | true, false | true | detent |
+| `pull` | Pull towards the pointer | 0 to 180 percent | 100 | ferro |
+| `shine` | Shine | 0 to 100 percent | 100 | ferro |
 
 ### Behaviour and startup
 
 ```powershell
-larp behavior set --activation click
-larp behavior set --activation hover --dwell-ms 200
-larp behavior set --warp-cursor false
-larp behavior set --move-ring true
-larp startup on
+flick behavior set --activation click
+flick behavior set --activation hover --dwell-ms 200
+flick behavior set --warp-cursor false
+flick behavior set --move-ring true
+flick behavior set --save-memory true
+flick startup on
 ```
 
 `--dwell-ms` (0 to 1000, default 300) is how long the pointer must rest on a slice. Folders open after 180 ms at most, and
 a quick pass over an item doesn't count as resting.
 
 When a folder opens, the ring stays where it is and the pointer goes back to its middle (`--warp-cursor`, on by default).
-With `--move-ring true` it is the other way round: the pointer stays and the ring moves to it. The classic look never moves.
+With `--move-ring true` it is the other way round: the pointer stays and the ring moves to it.
+
+**Memory.** The app keeps the ring ready, so it opens instantly. That takes about 70 MB, and more while Settings is open. With
+`--save-memory true` (or **Save memory when I don't use the ring** in Settings > Behaviour) it closes the ring's window after
+10 minutes without use and shrinks to about 20 MB. The next opening then takes about half a second; after that it is
+instant again.
 
 ### Checking and undoing
 
 ```powershell
-larp validate
-larp undo
-larp redo
-larp backup list
-larp backup restore 3
+flick validate
+flick undo
+flick redo
+flick backup list
+flick backup restore 3
 ```
 
-`larp validate` finds missing files, missing variables, unknown icons, empty folders, and RDP files that would
-overwrite each other's password. `larp undo` goes back one version each time you run it, and `larp redo` goes
-forward again. `larp backup list` shows when each version was saved and how many items it had.
+`flick validate` finds missing files, missing variables, unknown icons, empty folders, and RDP files that would
+overwrite each other's password. `flick undo` goes back one version each time you run it, and `flick redo` goes
+forward again. `flick backup list` shows when each version was saved and how many items it had.
 
 ### Quoting
 
@@ -415,7 +457,7 @@ An `.rdp` file holds the computer, the user name and the display settings of one
 type **mstsc**, choose **Show Options**, fill in **Computer** and **User name**, and use **Save As**. Then add it:
 
 ```powershell
-larp add item --label "Server 1" --file C:\rdp\server1.rdp --icon Server
+flick add item --label "Server 1" --file C:\rdp\server1.rdp --icon Server
 ```
 
 If the server doesn't use the standard port 3389, put the port after the name: `server1:3390`.
@@ -499,9 +541,9 @@ Any other file that still uses the plain IP address will ask for its password ag
 **Step 4: add both to the menu.**
 
 ```powershell
-larp add folder --label "Office" --id office --icon Building
-larp add item --parent office --label "Admin" --file C:\rdp\admin.rdp --icon ShieldCheck
-larp add item --parent office --label "Anna" --file C:\rdp\anna.rdp --icon User
+flick add folder --label "Office" --id office --icon Building
+flick add item --parent office --label "Admin" --file C:\rdp\admin.rdp --icon ShieldCheck
+flick add item --parent office --label "Anna" --file C:\rdp\anna.rdp --icon User
 ```
 
 If the files were already in your menu and you edited them in place, there is nothing to do.
@@ -509,7 +551,7 @@ If the files were already in your menu and you edited them in place, there is no
 **Step 5: save each password once.** Open each item, type its password and tick **Remember me**. From then on each
 one signs in with its own account.
 
-**Check the result.** `larp validate` warns about RDP files that still share an address. This lists the saved logins:
+**Check the result.** `flick validate` warns about RDP files that still share an address. This lists the saved logins:
 
 ```powershell
 cmdkey /list | Select-String TERMSRV -Context 0,3
@@ -530,23 +572,23 @@ Write `${NAME}` anywhere in a path, address, command or argument and the app fil
 That keeps private details out of `config.json`, and lets you change a folder in one place.
 
 ```powershell
-larp env set RDP_DIR C:\Users\me\rdp
-larp add item --label "Server 1" --file '${RDP_DIR}\server1.rdp'
-larp env list
+flick env set RDP_DIR C:\Users\me\rdp
+flick add item --label "Server 1" --file '${RDP_DIR}\server1.rdp'
+flick env list
 ```
 
 Values are looked up in this order:
 
-1. `.env` in the config folder, which `larp env` edits
+1. `.env` in the config folder, which `flick env` edits
 2. `.env` in the folder the app was started from (when you run it from the project)
 3. Windows environment variables, such as `${USERPROFILE}`
 
 If a value is missing, the item shows an error and starts nothing. For a real dollar sign write `$$`.
 
-`larp env list` shows names but never values. To keep a value out of your terminal history, pipe it in:
+`flick env list` shows names but never values. To keep a value out of your terminal history, pipe it in:
 
 ```powershell
-Read-Host "Value" | larp env set API_TOKEN --stdin
+Read-Host "Value" | flick env set API_TOKEN --stdin
 ```
 
 `.env` is an ordinary text file, so anyone who can read your files can read it. Don't put remote desktop passwords
@@ -554,7 +596,7 @@ there; let Windows remember them, as described above.
 
 ## 8. Files and backups
 
-`larp config path` prints the exact locations.
+`flick config path` prints the exact locations.
 
 | What | Where |
 |---|---|
@@ -568,12 +610,12 @@ itself. `.env` and pictures are not backed up.
 
 Set the environment variable `LARP_CONFIG_DIR` to use another folder. Backups then go in a `backups` folder inside it.
 
-**Moving to another PC:** copy the config folder, then run `larp validate` there to find paths that don't exist.
+**Moving to another PC:** copy the config folder, then run `flick validate` there to find paths that don't exist.
 
 ## 9. config.json reference
 
-You rarely need this, because `larp` and the Settings window write the file for you. If you do edit it by hand, run
-`larp config reload` afterwards to check it and load it into the app.
+You rarely need this, because `flick` and the Settings window write the file for you. If you do edit it by hand, run
+`flick config reload` afterwards to check it and load it into the app.
 
 ```json
 {
@@ -634,34 +676,37 @@ Backslashes are doubled in JSON.
 | `run`, in a terminal | `command`, `"terminal": true` | `shell`, `keepOpen`, `cwd` |
 | `settings` | | |
 
-**Behaviour:** `activation` (`hover` or `click`), `dwellMs`, `warpCursor`, `moveRing`, `checkForUpdates`
-(the last three are `true` or `false`).
+**Behaviour:** `activation` (`hover` or `click`), `dwellMs`, `warpCursor`, `moveRing`, `checkForUpdates`, `saveMemory`
+(the last four are `true` or `false`).
 
-**Theme:** `look`, `settingsLook` (leave it out to follow the ring), `mode`, `scale` (1 is 100 percent), `animation`, `accent`. Only used by the classic look: `preset`,
-`innerRadius`, `thickness`, `gap`, `fontSize`, `sliceColor`, `textColor`.
+**Theme:** `look`, `settingsLook` (leave it out to follow the ring), `mode`, `scale` (1 is 100 percent), `animation`, and `custom`:
+what you changed about each look, such as `"custom": { "quiet": { "corner": 14, "ring": "#203040" } }`. The options are in
+[Customizing a ring](#customizing-a-ring).
 
 Keys the app doesn't know are ignored and kept.
 
 ## 10. Troubleshooting
 
-**The shortcut does nothing.** Run `larp app status`. If the app isn't running, use `larp app start`. If it only fails
+**The shortcut does nothing.** Run `flick app status`. If the app isn't running, use `flick app start`. If it only fails
 over one particular program, that program probably runs as administrator, and Windows hides its key presses from normal
-apps. Running productivity.larp as administrator solves that; you then need an administrator terminal for `larp` too.
+apps. Running FlickWheel as administrator solves that; you then need an administrator terminal for `flick` too.
 
-**`larp` says the app is running but not reachable.** The running app is an older version, uses another config folder,
+**`flick` says the app is running but not reachable.** The running app is an older version, uses another config folder,
 or was started as administrator. Changes are still saved. Right-click the tray icon and choose Hard refresh (restart)
 to load them, or quit it and start the current version.
 
-**An item shows an error.** The reason appears next to the ring. `larp validate` lists missing files and variables.
+**An item shows an error.** The reason appears next to the ring. `flick validate` lists missing files and variables.
 
-**An icon is missing.** The name is probably wrong; search with `larp icons <word>`. If there is an image or icon but
-you only see text, check `display` with `larp show <id>`.
+**An icon is missing.** The name is probably wrong; search with `flick icons <word>`. If there is an image or icon but
+you only see text, check `display` with `flick show <id>`.
 
 **The configuration can't be used.** The app falls back to the starter menu and leaves your file alone. See the reason
-with `larp validate`, then use `larp backup list` and `larp backup restore <number>`, or correct the file and run
-`larp config reload`.
+with `flick validate`, then use `flick backup list` and `flick backup restore <number>`, or correct the file and run
+`flick config reload`.
 
 **Every RDP file signs in as the same user.** See
 [Several accounts on the same computer](#several-accounts-on-the-same-computer).
 
-**I deleted something by accident.** `larp undo`.
+**I deleted something by accident.** `flick undo`.
+
+<!-- Made from docs/src/GUIDE.md by `npm run brand`. Change the text there. -->

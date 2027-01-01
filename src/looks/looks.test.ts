@@ -3,10 +3,12 @@ import { describe, expect, it } from "vitest";
 import { getLook, LOOKS } from "../lib/looks";
 import { pathTo } from "../lib/treeOps";
 import { buildTheme, resolveBehavior, type Config, type NodeT } from "../lib/types";
+import { bandsFor } from "./fan";
 import { describe as does } from "./items";
 import { cutBy, esc, iconShapes, near, sector, TAU, wrapBy } from "./kit";
 import css from "./looks.css?raw";
 import skins from "../settings/skins.css?raw";
+import { defaultFor, GROUPS, OPTIONS, optionsFor, resolveCustom } from "./options";
 import { colourOf, inkOn } from "./palette";
 
 const url = (id: string, u = "https://www.example.com/x"): NodeT => ({ id, action: { type: "url", url: u } });
@@ -15,14 +17,13 @@ describe("choosing a look", () => {
   it("is quiet unless the user picked another one that exists", () => {
     expect(LOOKS[0].id).toBe("quiet");
     expect(buildTheme().look).toBe("quiet");
-    expect(buildTheme({ preset: "ocean" }).look).toBe("quiet");
+    expect(buildTheme({ look: "classic" as never }).look).toBe("quiet"); // it is gone; whoever used it gets the default
     expect(getLook("nope").id).toBe("quiet");
     expect(getLook("Fan").id).toBe("fan");
   });
   it("starts in the mode that suits the look, and the user's choice wins", () => {
     expect(buildTheme({ look: "detent" }).mode).toBe("light");
     expect(buildTheme({ look: "detent", mode: "dark" }).mode).toBe("dark");
-    expect(buildTheme({ look: "quiet", preset: "light" }).mode).toBe("dark"); // the preset is classic's
   });
   it("the Settings window follows the ring unless it has a design of its own", () => {
     expect(buildTheme({ look: "fan" })).toMatchObject({ settingsLook: "fan", settingsMode: "light" });
@@ -37,7 +38,7 @@ describe("choosing a look", () => {
 });
 
 it("the colours shown in Settings are the ones the looks use", () => {
-  for (const l of LOOKS) if (l.accent && l.id !== "classic") for (const c of Object.values(l.accent)) expect(css).toContain(`var(--user-accent, ${c})`);
+  for (const l of LOOKS) if (l.accent) for (const c of Object.values(l.accent)) expect(css).toContain(`var(--user-accent, ${c})`);
 });
 
 describe("drawing tools", () => {
@@ -85,4 +86,38 @@ describe("what the ring says about an item", () => {
 
 it("no style rule combines the font shorthand with font-stretch: the build merges them into something browsers reject", () => {
   for (const sheet of [css, skins]) for (const rule of sheet.replace(/@font-face\s*{[^}]*}/g, "").match(/{[^{}]*}/g) ?? []) expect(/\bfont:/.test(rule) && /(?<!\w)font-stretch:/.test(rule) ? rule : "").toBe("");
+});
+
+it("Fan: the outer rings use the room there is, and folders always get one", () => {
+  const ends = (levels: number, room: number) => bandsFor(levels, room).map((b) => Math.round(b[1]));
+  expect(ends(1, 999)).toEqual([165]);
+  expect(ends(3, 999)).toEqual([165, 234, 299]);
+  expect(ends(3, 282)).toHaveLength(3);
+  expect(ends(3, 282)[2]).toBeLessThanOrEqual(282);
+  expect(ends(3, 240)).toEqual([165, 234]);
+  expect(ends(3, 100)).toEqual([165, 220]);
+});
+
+describe("customizations", () => {
+  it("every option belongs to a group and has a default that is allowed, on every look", () => {
+    for (const l of LOOKS) for (const o of optionsFor(l.id)) {
+      expect(GROUPS.map((g) => g.id)).toContain(o.group);
+      const d = defaultFor(o, l.id);
+      if (o.type === "range") { expect(d, o.key).toBeGreaterThanOrEqual(o.min!); expect(d, o.key).toBeLessThanOrEqual(o.max!); }
+      if (o.type === "choice") expect(Object.keys(o.choices!)).toContain(d);
+      if (o.type === "toggle") expect(typeof d).toBe("boolean");
+      if (o.type === "color") expect(d).toBeUndefined();
+    }
+    expect(new Set(OPTIONS.map((o) => o.key)).size).toBe(OPTIONS.length);
+  });
+  it("each look has its own, and what can't be is corrected", () => {
+    const theme = { custom: { quiet: { corner: 99, gap: "x", ring: "#102030", show: "nope", folderMarks: false }, fan: { corner: 3 } } };
+    expect(resolveCustom(theme as never, "quiet")).toMatchObject({ corner: 24, gap: 10, ring: "#102030", show: "item", folderMarks: false });
+    expect(resolveCustom(theme as never, "fan")).toMatchObject({ corner: 3, gap: 3, ring: undefined, folderMarks: true });
+  });
+  it("keeps the highlight colour of older configurations", () => {
+    expect(resolveCustom({ accent: "#ff0000" }, "detent").accent).toBe("#ff0000");
+    expect(resolveCustom({ accent: "#ff0000", custom: { detent: { accent: "#00ff00" } } }, "detent").accent).toBe("#00ff00");
+    expect(resolveCustom({ accent: "#ff0000" }, "fan").accent).toBeUndefined();
+  });
 });

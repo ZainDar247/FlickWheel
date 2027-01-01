@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { bridge, type OpenPayload } from "../lib/bridge";
 import { clamp } from "../lib/geometry";
 import { resolveBehavior, type Config } from "../lib/types";
-import { dress, mount, type DrawnLook, type Ring } from "../looks/LookRing";
+import type { LookId } from "../lib/looks";
+import { dress, mount, type Ring } from "../looks/LookRing";
 
 /** The full-screen window with one of the drawn looks in it. */
-export function LookOverlay({ look, cfg, cfgError }: { look: DrawnLook; cfg: Config; cfgError: string | null }) {
+export function LookOverlay({ look, cfg, cfgError }: { look: LookId; cfg: Config; cfgError: string | null }) {
   const stage = useRef<HTMLDivElement>(null), ring = useRef<Ring>(undefined), latest = useRef(cfg);
   latest.current = cfg;
   const [problem, setProblem] = useState<{ text: string; x: number; y: number; below: boolean } | null>(null);

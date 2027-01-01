@@ -47,6 +47,9 @@ public sealed class ApiController(ConfigStore store, IDesktop desktop, AppServic
     [HttpPost("overlay/ready")]
     public async Task<IActionResult> OverlayReady() { await desktop.OverlayReadyAsync(); return NoContent(); }
 
+    [HttpPost("overlay/listening")]
+    public async Task<IActionResult> OverlayListening() { await desktop.OverlayListeningAsync(); return NoContent(); }
+
     [HttpPost("cursor")]
     public async Task<IActionResult> Warp([FromBody] WarpRequest r) { await desktop.WarpCursorAsync(r.X, r.Y); return NoContent(); }
 

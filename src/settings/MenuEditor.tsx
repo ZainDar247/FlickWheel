@@ -1,12 +1,9 @@
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Copy, CornerLeftUp, CornerRightDown, FolderPlus, Plus, Trash2 } from "lucide-react";
-import { clamp, fitCount } from "../lib/geometry";
-import { buildItems } from "../lib/menuState";
 import { addNode, canMoveTo, duplicateNode, findNode, indentNode, locate, mapNode, moveNode, moveTo, outdentNode, removeNode, uniqueId, type DropPos } from "../lib/treeOps";
 import type { Config, NodeT, Theme } from "../lib/types";
 import { pathTo } from "../lib/treeOps";
 import { EditPreview } from "../looks/LookRing";
-import { Ring } from "../ui/Ring";
 import { Browser, type Dnd } from "./Browsers";
 import { defaultAction, NodeForm, okToEmpty } from "./NodeForm";
 
@@ -15,10 +12,9 @@ interface Props {
   theme: Theme;
   setMenu: (m: NodeT[]) => void;
   /** Shown below the menu by the look that has all its controls on one panel. */
-  extra?: React.ReactNode;
 }
 
-export function MenuEditor({ cfg, theme, setMenu, extra }: Props) {
+export function MenuEditor({ cfg, theme, setMenu }: Props) {
   const [sel, setSel] = useState<string | null>(cfg.menu[0]?.id ?? null);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const menu = cfg.menu;
@@ -123,20 +119,7 @@ export function MenuEditor({ cfg, theme, setMenu, extra }: Props) {
     setSel(r.newId);
   };
 
-  // preview: a folder shows its own contents, anything else shows the level it lives in
-  const preview = useMemo(() => {
-    const isFolder = node && Array.isArray(node.children);
-    let level: NodeT[] = menu;
-    if (isFolder) level = node!.children!;
-    else if (loc?.parent) level = findNode(menu, loc.parent)?.children ?? menu;
-    const inner = Math.min(theme.innerRadius, 120);
-    const outer = inner + clamp(theme.thickness, 60, 220);
-    const { items } = buildItems(level, !!isFolder || !!loc?.parent, 0, fitCount(inner, outer));
-    const hl = !isFolder && sel ? items.findIndex((i) => i.kind === "node" && i.node.id === sel) : -1;
-    return { items, inner, outer, hl: hl >= 0 ? hl : null };
-  }, [menu, node, loc?.parent, sel, theme.innerRadius, theme.thickness]);
-
-  const pad = preview.outer + 10, skin = theme.settingsLook, sideways = skin === "detent" || skin === "headline" || skin === "fan";
+  const skin = theme.settingsLook, sideways = skin === "detent" || skin === "headline" || skin === "fan";
   const tb = (title: string, onClick: () => void, icon: React.ReactNode, disabled = false) => (
     <button type="button" className="icon-btn" title={title} aria-label={title} onClick={onClick} disabled={disabled}>{icon}</button>
   );
@@ -171,19 +154,14 @@ export function MenuEditor({ cfg, theme, setMenu, extra }: Props) {
   );
   const ring = (
     <section className="pane preview">
-      {theme.look !== "classic" ? <EditPreview look={theme.look} cfg={cfg} path={sel ? pathTo(menu, sel) : []} id={sel} onPick={setSel} />
-      : <svg viewBox={`${-pad} ${-pad} ${pad * 2} ${pad * 2}`} className="preview-svg">
-          <Ring items={preview.items} highlight={preview.hl} innerR={preview.inner} outerR={preview.outer} theme={theme}
-            title={node?.label ?? ""} subtitle={undefined}
-            onPick={(i) => { const it = preview.items[i]; if (it?.kind === "node") setSel(it.node.id); }} />
-        </svg>}
+      <EditPreview look={theme.look} cfg={cfg} path={sel ? pathTo(menu, sel) : []} id={sel} onPick={setSel} />
       <p className="muted small">Click an item to edit it.</p>
     </section>
   );
 
   return (
     <div className="menu-editor" data-skin={skin}>
-      {browser}{ring}{details}{extra}
+      {browser}{ring}{details}
       {ghost && <div className="drag-ghost" style={{ left: ghost.x + 12, top: ghost.y + 8 }}>{ghost.label}</div>}
     </div>
   );

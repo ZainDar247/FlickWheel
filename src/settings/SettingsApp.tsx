@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RotateCcw, Save, Undo2, X } from "lucide-react";
+import { COMMAND } from "../lib/brand";
 import { bridge } from "../lib/bridge";
 import { parseConfig, resolveTheme, triggersOf, triggerSummary, type Config, type NodeT } from "../lib/types";
 import { duplicateTrigger, takesOverTyping, unfinished } from "../lib/checks";
@@ -8,7 +9,7 @@ import { guideById } from "../howto/guides";
 import { MenuEditor } from "./MenuEditor";
 import { UpdateBanner, useUpdate } from "./Updates";
 import { Shell, type Tab } from "./Shell";
-import { AdvancedTab, AppearanceTab, BehaviorTab, QuickPanel, TriggerTab } from "./Tabs";
+import { AdvancedTab, AppearanceTab, BehaviorTab, TriggerTab } from "./Tabs";
 
 const ser = (c: Config) => JSON.stringify(c, null, 2);
 
@@ -124,7 +125,7 @@ export function SettingsApp() {
           <button type="button" className="icon-btn" aria-label="Close" title="Close" onClick={() => setWelcome(false)}><X size={15} /></button>
         </div>
       )}
-      {outside && <div className="banner err">The configuration was changed outside this window, for example with the <code>larp</code> command. <b>Revert</b> loads that version; <b>Save</b> replaces it with yours.</div>}
+      {outside && <div className="banner err">The configuration was changed outside this window, for example with the <code>{COMMAND}</code> command. <b>Revert</b> loads that version; <b>Save</b> replaces it with yours.</div>}
       {info.loadError && cfg && <div className="banner err">Config problem: {info.loadError}</div>}
     </>
   );
@@ -133,7 +134,7 @@ export function SettingsApp() {
   return (
     <HelpContext value={setHelp}>
     <Shell skin={skin} cfg={cfg} tab={tab} setTab={setTab} dirty={dirty} status={status} actions={actions} banners={banners}>
-        {cfg && tab === "menu" && theme && <MenuEditor cfg={cfg} theme={theme} setMenu={setMenu} extra={skin === "detent" && <QuickPanel cfg={cfg} setCfg={setCfg} />} />}
+        {cfg && tab === "menu" && theme && <MenuEditor cfg={cfg} theme={theme} setMenu={setMenu} />}
         {cfg && tab === "trigger" && <TriggerTab cfg={cfg} setCfg={setCfg} />}
         {cfg && tab === "appearance" && <AppearanceTab cfg={cfg} setCfg={setCfg} />}
         {cfg && tab === "behavior" && <BehaviorTab cfg={cfg} setCfg={setCfg} update={update} />}

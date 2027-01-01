@@ -1,9 +1,9 @@
-# productivity.larp
+# FlickWheel
 
 A global **radial-menu launcher** for Windows. Press a trigger (default **Ctrl+Shift+Z**) and a ring of your own
 choices appears around the cursor. Rest the pointer on a slice and it fires — open an RDP file, start a program,
 open a URL — or descends into a sub-menu. Everything (layers, actions, icons, theme, trigger) is configurable
-from a built-in Settings window, or from the command line with `larp`.
+from a built-in Settings window, or from the command line with `flick`.
 
 - **[The complete guide](docs/GUIDE.md)**: what it does, how to set it up, every command, and
   [several RDP accounts on one computer](docs/GUIDE.md#several-accounts-on-the-same-computer)
@@ -16,7 +16,7 @@ from a built-in Settings window, or from the command line with `larp`.
   so the app underneath never receives your `Ctrl+Shift+Z` (or your middle-click).
 - **Hover = select.** A slice fires after a short, configurable dwell (default 300 ms). Clicking a slice fires it instantly.
 - **The pointer can't leave the menu:** selection depends on the *angle* from the centre, so every direction maps to a slice.
-- **Looks:** Quiet (the default), Detent, Headline, Fan, Ferro or Classic. Switch any time in Settings > Appearance.
+- **Looks:** Quiet (the default), Detent, Headline, Fan or Ferro. Switch any time in Settings > Appearance, and change the colours, sizes, text and effects of each.
 - **Layers:** a folder slice opens the next ring and re-centres the cursor. The centre (or `Backspace`) goes back.
 - **Close:** click the centre of the first ring, press `Esc`, or let an action finish — the menu closes itself.
 - **Keyboard:** `←`/`↑` `→`/`↓`/`Tab` move around the ring, `Enter` selects, `Backspace` goes back.
@@ -48,7 +48,7 @@ says *which menu item id* was chosen, and the server looks the action up in its 
 
 ## Install it
 
-**[Download the installer](https://github.com/ZainDar247/Productivity-Larp/releases/latest/download/productivity.larp-setup.exe)**, run it and follow the wizard. It installs for your Windows account only, needs no
+**[Download the installer](https://github.com/ZainDar247/Productivity-Larp/releases/latest/download/FlickWheel-setup.exe)**, run it and follow the wizard. It installs for your Windows account only, needs no
 administrator rights, and brings everything the app needs. If the PC has no WebView2 Runtime (current Windows has it),
 the app gets it from Microsoft the first time it starts. Uninstall it from Windows Settings > Apps.
 
@@ -65,29 +65,30 @@ npm install
 copy .env.example .env      # then edit it — .env is git-ignored
 npm run app                 # builds the UI, then runs the app (tray icon appears)
 npm run app:build           # publishes to ./publish
-npm run installer           # builds dist/productivity.larp-setup.exe
+npm run installer           # builds dist/FlickWheel-setup.exe
 ```
 
 `npm run installer` needs [Inno Setup](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`). The
 version comes from `package.json`: raise it for each release. Running a newer installer updates the app and keeps the menu.
 Installed copies offer the newest [release](https://github.com/ZainDar247/Productivity-Larp/releases) by themselves. To publish one, make a
-release tagged `v` plus the version (`v0.2.0`) with `productivity.larp-setup.exe` attached under exactly that name.
+release tagged `v` plus the version (`v0.3.0`) with the two installers that `npm run installer` names attached; copies from
+before 0.3.0 look for the old file name. To change the app's name, command or icon, see [brand/README.md](brand/README.md).
 For a silent install use `/VERYSILENT`, with `/DIR="folder"` and `/TASKS="desktopicon,startup"` if you want them.
 
 On first launch a starter menu is written and the Settings window opens. The app then lives in the tray.
 If the foreground window is an *elevated* (run-as-administrator) program, Windows doesn't let a normal app's hooks
-see its keys — run productivity.larp as administrator if you need the trigger to work over those.
+see its keys — run FlickWheel as administrator if you need the trigger to work over those.
 
 ### Command line
 
-`larp.exe` is built into the same folder as the app and can do everything the Settings window and tray menu can.
+`flick.exe` is built into the same folder as the app and can do everything the Settings window and tray menu can.
 The app adds that folder to your PATH the first time it runs, so open a new terminal and type:
 
 ```powershell
-larp list
-larp add item --label "Projects" --path C:\Projects --icon Folder
-larp theme detent
-larp help
+flick list
+flick add item --label "Projects" --path C:\Projects --icon Folder
+flick theme detent
+flick help
 ```
 
 It hands changes to the running app over a named pipe that only your own Windows account can open, so they are live at
@@ -120,7 +121,7 @@ A node with `children` is a sub-menu; a node with an `action` runs it. See [`con
 ## Develop & test
 
 ```bash
-npm test                         # vitest: ring geometry, menu state machine, tree editing
+npm test                         # vitest: looks and their options, tree editing, guides
 dotnet test app/Larp.sln         # config, env, actions, shortcuts, trigger machine, store + the MVC API & security, the CLI
 npm run dev                      # UI alone in a browser, mock backend: http://localhost:1420/?view=overlay
 npm run build && dotnet run --project app/Larp.DevHost   # REAL MVC backend + fake desktop, on any OS
@@ -136,15 +137,19 @@ it compiles anywhere (`EnableWindowsTargeting`).
 src/                    React UI  (overlay/ = the ring, settings/ = the editor, lib/ = pure logic)
 app/Larp.Core/          config, env expansion, actions, shortcut + trigger logic   (net10.0)
 app/Larp.Web/           ASP.NET Core MVC: controllers, Razor views, SSE, security   (net10.0)
-app/Larp.Cli/           larp.exe, the command line                                 (net10.0)
+app/Larp.Cli/           flick.exe, the command line                                 (net10.0)
 app/Larp.App/           Windows shell: hooks, overlay, settings, tray               (net10.0-windows)
 app/Larp.DevHost/       MVC backend + fake desktop for dev/tests on any OS
 app/Larp.Tests/         xUnit
 installer/              the setup wizard (Inno Setup)
-docs/                   GUIDE.md (people), AI.md (AI assistants), both built into larp.exe (`larp docs`); HOWTO.md (guides with videos)
+docs/                   GUIDE.md (people), AI.md (AI assistants), both built into flick.exe (`flick docs`); HOWTO.md (guides with videos)
 src/howto/              the how-to guides (texts, page, when each step starts); videos are in public/howto
 scripts/howto/          records those videos from the real UI: npm run howto
 src/looks/              the looks of the ring: one engine, one file per look
-assets/                 app icon, icon names for the CLI (npm run icons)
+brand/                  the name, the command and the icon: the one place to change them (npm run brand)
+docs/src/               the texts README.md and docs/ are made from
+assets/                 app icon (made from brand/icon.svg), icon names for the CLI (npm run icons)
 config.example.json  config.starter.json  .env.example
 ```
+
+<!-- Made from docs/src/README.md by `npm run brand`. Change the text there. -->

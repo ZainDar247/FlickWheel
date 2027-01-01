@@ -44,7 +44,7 @@ function Symbol({ n, size }: { n: NodeT; size: number }) {
   return Icon ? <Icon size={size} strokeWidth={1.7} /> : <span style={{ fontSize: size * 0.85, lineHeight: 1 }}>{n.icon && !/^[\w-]+$/.test(n.icon) ? n.icon : [...name(n)][0]}</span>;
 }
 
-// ---------------- Quiet, Ferro, Classic: a tree ----------------
+// ---------------- Quiet, Ferro: a tree ----------------
 function Row({ n, depth, p }: { n: NodeT; depth: number; p: BrowserProps }) {
   const folder = isFolder(n), open = !p.collapsed.has(n.id);
   return (

@@ -1,9 +1,10 @@
+using Larp.Core;
 using Microsoft.Web.WebView2.WinForms;
 
 namespace Larp.App;
 
 /// <summary>The settings window. Created on demand and disposed when closed, so it costs no memory while you're not using it.</summary>
-internal sealed class SettingsController(Func<string> pageUrl, Icon icon)
+internal sealed class SettingsController(Func<string> pageUrl, Icon icon, Action<string> say)
 {
     private Form? _form;
 
@@ -22,7 +23,7 @@ internal sealed class SettingsController(Func<string> pageUrl, Icon icon)
         var web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(15, 17, 23) };
         var form = new Form
         {
-            Text = "productivity.larp — Settings",
+            Text = Brand.Name + " — Settings",
             Icon = icon,
             ClientSize = new Size(1180, 780),
             MinimumSize = new Size(900, 600),
@@ -46,12 +47,21 @@ internal sealed class SettingsController(Func<string> pageUrl, Icon icon)
         f.Activate();
     }
 
+    /// <summary>Its page crashed: open a fresh window instead of leaving an empty one.</summary>
+    private void Lost(Form form)
+    {
+        if (form.IsDisposed) return;
+        form.Close();
+        Open();
+        say("The Settings window had to start again. Changes that were not saved yet are lost.");
+    }
+
     private async Task Init(WebView2 web, Form form)
     {
-        try { await WebHosting.InitAsync(web, pageUrl()); }
+        try { await WebHosting.InitAsync(web, pageUrl(), lost: () => form.BeginInvoke(() => Lost(form))); }
         catch (Exception e)
         {
-            MessageBox.Show(form, $"The settings window could not start.\n\n{e.Message}\n\n{WebHosting.RuntimeHelp}", "productivity.larp", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(form, $"The settings window could not start.\n\n{e.Message}\n\n{WebHosting.RuntimeHelp}", Brand.Name, MessageBoxButtons.OK, MessageBoxIcon.Error);
             form.Close();
         }
     }

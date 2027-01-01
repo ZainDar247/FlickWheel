@@ -21,6 +21,9 @@ public interface IDesktop
     /// <summary>The overlay page has drawn its first frame: reveal the window.</summary>
     Task OverlayReadyAsync();
 
+    /// <summary>The overlay page has loaded and hears the events from now on.</summary>
+    Task OverlayListeningAsync() => Task.CompletedTask;
+
     /// <summary>Move the pointer; coordinates are CSS px inside the overlay.</summary>
     Task WarpCursorAsync(double x, double y);
 

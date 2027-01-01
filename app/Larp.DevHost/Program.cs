@@ -39,7 +39,7 @@ app.MapPost("/dev/open", (EventBus bus, double x, double y, double w, double h) 
     bus.Publish("menu:open", new { x, y, w, h }));
 
 app.Start();
-Console.WriteLine($"productivity.larp dev host: http://127.0.0.1:{LarpWeb.PortOf(app)}/overlay?t={token}");
+Console.WriteLine($"{Brand.Name} dev host: http://127.0.0.1:{LarpWeb.PortOf(app)}/overlay?t={token}");
 Console.WriteLine($"                           http://127.0.0.1:{LarpWeb.PortOf(app)}/settings?t={token}");
 Console.WriteLine($"config dir: {store.Dir}");
 await app.WaitForShutdownAsync();

@@ -67,6 +67,8 @@ public static partial class ConfigLint
         void Warn(string where, string msg) => found.Add(new Issue("warning", where, msg));
         var root = (JsonObject)JsonNode.Parse(json)!;
         var env = store.EnvLookup();
+        if (root["theme"] is JsonObject theme && MenuTree.Str(theme, "look")?.ToLowerInvariant() is { } look && !Catalog.Looks.Contains(look))
+            Warn("theme", $"there is no look called `{look}`{(look == "classic" ? " any more" : "")}; the ring uses {Catalog.Looks[0]}");
 
         string? Resolve(string id, string value)
         {
@@ -118,7 +120,7 @@ public static partial class ConfigLint
 
         foreach (var g in rdpHosts.GroupBy(x => x.Host, StringComparer.OrdinalIgnoreCase).Where(g => g.Select(x => x.File).Distinct().Count() > 1))
             Warn(string.Join(", ", g.Select(x => x.Id)),
-                $"these RDP files all connect to `{g.Key}`. Windows keeps one saved password per computer name, so different accounts overwrite each other; see `larp help rdp`");
+                $"these RDP files all connect to `{g.Key}`. Windows keeps one saved password per computer name, so different accounts overwrite each other; see `{Brand.Command} help rdp`");
         return found;
     }
 

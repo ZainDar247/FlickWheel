@@ -1,12 +1,13 @@
 ; The installer: a classic setup wizard, for the current user only (no administrator rights).
-; Build it with: npm run installer   (scripts/build-installer.mjs passes AppVersion and AppDir)
+; Build it with: npm run installer   (scripts/build-installer.mjs passes AppVersion and AppDir, and
+; writes build/brand.iss from brand/brand.json: AppName, CommandExe, InstallerName, Repository and the former names)
 ; Silent use: /SILENT or /VERYSILENT, /DIR="folder", /TASKS="desktopicon,startup", /LOG="file"
 
 #ifndef AppVersion
   #error Build this with: npm run installer
 #endif
-#define AppName "productivity.larp"
-#define AppExe "productivity.larp.exe"
+#include "..\build\brand.iss"
+#define AppExe AppName + ".exe"
 
 [Setup]
 ; never change AppId: it is how a newer installer recognises an installed copy
@@ -15,7 +16,7 @@ AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
 AppPublisher={#AppName}
-AppPublisherURL=https://github.com/ZainDar247/Productivity-Larp
+AppPublisherURL=https://github.com/{#Repository}
 VersionInfoVersion={#AppVersion}
 PrivilegesRequired=lowest
 MinVersion=10.0
@@ -31,7 +32,7 @@ SetupIconFile=..\assets\icon.ico
 UninstallDisplayIcon={app}\{#AppExe}
 UninstallDisplayName={#AppName}
 OutputDir=..\dist
-OutputBaseFilename=productivity.larp-setup
+OutputBaseFilename={#InstallerName}
 Compression=lzma2/max
 SolidCompression=yes
 RestartApplications=no
@@ -44,6 +45,8 @@ Name: desktopicon; Description: "Create a desktop shortcut"
 Name: startup; Description: "Start {#AppName} when I sign in to Windows"; Flags: unchecked
 
 [InstallDelete]
+; what an older version left under a former name
+#emit FormerFiles
 Type: filesandordirs; Name: "{app}\wwwroot"
 
 [Files]
@@ -54,20 +57,23 @@ Name: "{userprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
 Name: "{userdesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\larp.exe"; Parameters: "path on"; Flags: runhidden; StatusMsg: "Setting up the larp command..."
-Filename: "{app}\larp.exe"; Parameters: "startup on"; Flags: runhidden; Tasks: startup
-Filename: "{app}\larp.exe"; Parameters: "startup off"; Flags: runhidden; Check: StartupUnticked
+Filename: "{app}\{#CommandExe}"; Parameters: "startup adopt"; Flags: runhidden
+Filename: "{app}\{#CommandExe}"; Parameters: "path on"; Flags: runhidden; StatusMsg: "Setting up the {#AppCommand} command..."
+Filename: "{app}\{#CommandExe}"; Parameters: "startup on"; Flags: runhidden; Tasks: startup
+Filename: "{app}\{#CommandExe}"; Parameters: "startup off"; Flags: runhidden; Check: StartupUnticked
 Filename: "{app}\{#AppExe}"; Description: "Start {#AppName} now"; Flags: postinstall nowait skipifsilent; BeforeInstall: QuitAnyCopy
 Filename: "{app}\{#AppExe}"; Parameters: "--background --updated"; Flags: nowait; Check: RestartAfterSilentUpdate
 
 [UninstallRun]
-Filename: "{app}\larp.exe"; Parameters: "startup off"; Flags: runhidden; RunOnceId: "startup"
-Filename: "{app}\larp.exe"; Parameters: "path off"; Flags: runhidden; RunOnceId: "path"
+Filename: "{app}\{#CommandExe}"; Parameters: "startup off"; Flags: runhidden; RunOnceId: "startup"
+Filename: "{app}\{#CommandExe}"; Parameters: "path off"; Flags: runhidden; RunOnceId: "path"
 
 [Code]
 const
+  { fixed, whatever the app is called: see app/Larp.Core/AppPaths.cs, Autostart.cs and CliOnPath.cs }
   RunKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
   AppKey = 'Software\productivity.larp';
+  StartupValue = 'productivity.larp';
   InstanceMutex = 'Local\larp.productivity.instance';
 
 var
@@ -88,17 +94,25 @@ begin
   end;
 end;
 
-{ The copy in Dir, and no other. }
+{ The copy in Dir, and no other. It may still have a former name. }
 function IsRunningFrom(Dir: String): Boolean;
 begin
-  Result := IsInUse(Dir + '\{#AppExe}');
+  Result := {#AppInUse};
+end;
+
+function CommandInUse(Dir: String): Boolean;
+begin
+  Result := {#CommandInUse};
 end;
 
 procedure Quit(Dir: String);
 var
   Code: Integer;
 begin
-  Exec(Dir + '\larp.exe', 'app quit', Dir, SW_HIDE, ewWaitUntilTerminated, Code);
+  { an older copy has its command under a former name }
+  if FileExists(Dir + '\{#CommandExe}') then
+    Exec(Dir + '\{#CommandExe}', 'app quit', Dir, SW_HIDE, ewWaitUntilTerminated, Code)
+{#QuitFormer};
 end;
 
 procedure QuitAnyCopy;
@@ -114,12 +128,12 @@ begin
   Result := '';
   WasRunning := IsRunningFrom(ExpandConstant('{app}'));
   if WasRunning then Quit(ExpandConstant('{app}'));
-  { A program that has quit can keep its file locked for a moment, and "larp update install", which started this
+  { A program that has quit can keep its file locked for a moment, and "update install" on the command line, which started this
     installer, is only just ending: give both time. }
   for I := 1 to 75 do
-    if IsInUse(ExpandConstant('{app}\{#AppExe}')) or IsInUse(ExpandConstant('{app}\larp.exe')) then Sleep(200) else Break;
+    if IsRunningFrom(ExpandConstant('{app}')) or CommandInUse(ExpandConstant('{app}')) then Sleep(200) else Break;
   if IsRunningFrom(ExpandConstant('{app}')) then
-    Result := 'productivity.larp is still running. Right-click its icon near the clock, choose Quit, then try again.';
+    Result := '{#AppName} is still running. Right-click its icon near the clock, choose Quit, then try again.';
 end;
 
 function StartupUnticked: Boolean;
@@ -143,8 +157,8 @@ begin
   WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall);
   if StartupTaskSet then Exit;
   StartupTaskSet := True;
-  if not FileExists(ExpandConstant('{app}\{#AppExe}')) then Exit;
-  if RegQueryStringValue(HKCU, RunKey, '{#AppName}', Value) and (Pos(Lowercase(ExpandConstant('{app}\{#AppExe}')), Lowercase(Value)) > 0) then
+  if not FileExists(ExpandConstant('{app}\unins000.exe')) then Exit;
+  if RegQueryStringValue(HKCU, RunKey, StartupValue, Value) and (Pos(Lowercase(ExpandConstant('{app}\')), Lowercase(Value)) > 0) then
     WizardSelectTasks('startup')
   else
     WizardSelectTasks('!startup');
@@ -159,7 +173,7 @@ begin
     if IsRunningFrom(ExpandConstant('{app}')) then Sleep(200) else Break;
   Result := not IsRunningFrom(ExpandConstant('{app}'));
   if not Result then
-    SuppressibleMsgBox('productivity.larp is still running. Right-click its icon near the clock, choose Quit, then try again.', mbError, MB_OK, IDOK);
+    SuppressibleMsgBox('{#AppName} is still running. Right-click its icon near the clock, choose Quit, then try again.', mbError, MB_OK, IDOK);
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
@@ -174,6 +188,6 @@ begin
   if CheckForMutexes(InstanceMutex) then Exit;
   DelTree(ExpandConstant('{localappdata}\larp.productivity'), True, True, True);
   if DirExists(ExpandConstant('{userappdata}\larp.productivity')) and (not UninstallSilent) then
-    if MsgBox('Do you also want to delete your menu and settings?' + #13#10#13#10 + 'Choose No to keep them in case you install productivity.larp again.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+    if MsgBox('Do you also want to delete your menu and settings?' + #13#10#13#10 + 'Choose No to keep them in case you install {#AppName} again.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
       DelTree(ExpandConstant('{userappdata}\larp.productivity'), True, True, True);
 end;

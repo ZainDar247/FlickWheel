@@ -1,3 +1,4 @@
+import { COMMAND } from "../lib/brand";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, CirclePlay, Copy, Search, X } from "lucide-react";
 import { bridge } from "../lib/bridge";
@@ -64,7 +65,7 @@ export function GuideView({ guide, goTo }: { guide: Guide; goTo: (tab: Tab) => v
         </ol>
         <button type="button" className="btn primary" onClick={() => goTo(guide.tab)}>Try it now <ArrowRight size={14} /></button>
         <details>
-          <summary>With the larp command</summary>
+          <summary>With the {COMMAND} command</summary>
           {guide.commands.map((c) => <Command key={c} text={c} />)}
         </details>
       </div>

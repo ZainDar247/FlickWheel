@@ -1,3 +1,4 @@
+using Larp.Core;
 using System.Diagnostics;
 using Microsoft.Web.WebView2.Core;
 
@@ -35,8 +36,8 @@ internal static class WebView2Runtime
         }
         if (error is null && Installed()) return true;
 
-        MessageBox.Show($"Microsoft Edge WebView2 could not be installed automatically.\n\n{error?.Message ?? "Its installer did not finish."}\n\nCheck your internet connection and start productivity.larp again, or install it yourself:\n{Download}",
-            "productivity.larp", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        MessageBox.Show($"Microsoft Edge WebView2 could not be installed automatically.\n\n{error?.Message ?? "Its installer did not finish."}\n\nCheck your internet connection and start {Brand.Name} again, or install it yourself:\n{Download}",
+            Brand.Name, MessageBoxButtons.OK, MessageBoxIcon.Error);
         return false;
     }
 
@@ -65,7 +66,7 @@ internal static class WebView2Runtime
     {
         var form = new Form
         {
-            Text = "productivity.larp", FormBorderStyle = FormBorderStyle.FixedDialog, ControlBox = false,
+            Text = Brand.Name, FormBorderStyle = FormBorderStyle.FixedDialog, ControlBox = false,
             StartPosition = FormStartPosition.CenterScreen, AutoScaleMode = AutoScaleMode.Dpi, ClientSize = new Size(380, 92),
         };
         form.Controls.Add(new Label { Text = "Getting things ready. This happens only once.", AutoSize = true, Location = new Point(18, 18) });
