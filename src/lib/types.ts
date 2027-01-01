@@ -40,7 +40,7 @@ export interface ThemeConfig {
   settingsLook: LookId;
   /** Light or dark, for the ring and the Settings window. Defaults to what suits the look. */
   mode: "dark" | "light";
-  /** The highlight colour for every look that has one; `custom` wins. Kept for configurations from before 0.3.0. */
+  /** The highlight colour for every look that has one; `custom` wins. Kept for configurations of earlier versions. */
   accent: string;
   animation: boolean;
   /** Overall size of the ring (1 = normal). */

@@ -15,5 +15,5 @@
   "behaviour": {"seconds":15.3,"at":[0,2.31,6.03,8.33,12.28]},
   "undo": {"seconds":21.4,"at":[0,4.59,13.93,16.5]},
   "command-line": {"seconds":13.9,"at":[0,2.31,7.23,9.55]},
-  "startup-updates": {"seconds":12.1,"at":[0,2.31,5.46,7.78]}
+  "startup-updates": {"seconds":12.1,"at":[0,2.31,5.46,7.76]}
 }

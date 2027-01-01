@@ -1,6 +1,7 @@
 # dependencies & build output
 node_modules/
 dist/
+old-releases/
 build/
 publish/
 bin/

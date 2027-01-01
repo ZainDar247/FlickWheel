@@ -43,7 +43,7 @@ export function resolveCustom(theme: Partial<ThemeConfig> | undefined, look: Loo
     else if (o.type === "toggle") out[o.key] = typeof v === "boolean" ? v : d;
     else out[o.key] = typeof v === "string" && v in o.choices! ? v : d;
   }
-  // versions before 0.3.0 had one highlight colour for all looks
+  // earlier versions had one highlight colour for all looks
   out.accent ??= typeof theme?.accent === "string" && ["quiet", "detent", "ferro"].includes(look) ? theme.accent : undefined;
   return out as unknown as Custom;
 }

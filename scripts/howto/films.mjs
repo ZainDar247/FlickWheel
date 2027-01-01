@@ -119,6 +119,6 @@ export const films = {
   async "startup-updates"(r) {
     const check = (t) => `js:[...document.querySelectorAll(".check")].find(c=>c.textContent.includes(${JSON.stringify(t)})).querySelector("input")`;
     await start(r); await r.step(); await tab(r, "Behaviour"); await r.step(); await r.move(check(`Start ${brand.name}`), 700); await r.zoom([215, 200, 600, 380], 1.5); await r.click(undefined, 800); await r.step(); await r.click(button("Check now"), 1200); await r.step(); await r.zoom();
-    await r.js(`__mockEmit("update:changed",{current:"0.3.0",installed:true,available:"0.4.0",installing:false,percent:0,error:null});document.querySelector(".content").scrollTo(0,0)`); await r.wait(500); r.poster(); await r.move(button("Update", ".banner"), 900); await r.wait(600);
+    await r.js(`__mockEmit("update:changed",{current:"0.1.0",installed:true,available:"0.2.0",installing:false,percent:0,error:null});document.querySelector(".content").scrollTo(0,0)`); await r.wait(500); r.poster(); await r.move(button("Update", ".banner"), 900); await r.wait(600);
   },
 };

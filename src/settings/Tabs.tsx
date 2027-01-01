@@ -134,7 +134,7 @@ export function AppearanceTab({ cfg, setCfg }: P) {
     const { [look.id]: _, ...others } = cfg.theme?.custom ?? {}, custom = own ? { ...others, [look.id]: own } : others;
     const theme = { ...cfg.theme, custom };
     if (!Object.keys(custom).length) delete (theme as Partial<ThemeConfig>).custom;
-    if (theme.accent && look.accent) delete theme.accent; // from before 0.3.0: from now on each look has its own
+    if (theme.accent && look.accent) delete theme.accent; // from earlier versions: from now on each look has its own
     setCfg({ ...cfg, theme });
   };
   const [tried, setTried] = useState<string | null>(null);

@@ -177,7 +177,7 @@ public sealed partial class CliApp
                 else Section(Section(t, "custom"), look)[key] = value;
                 if (Own(t, look) is { Count: 0 }) ((JsonObject)t["custom"]!).Remove(look);
                 if (t["custom"] is JsonObject { Count: 0 }) t.Remove("custom");
-                if (key == "accent") t.Remove("accent"); // from before 0.3.0, when all looks shared one
+                if (key == "accent") t.Remove("accent"); // from earlier versions, when all looks shared one
             }
 
             switch (sub)

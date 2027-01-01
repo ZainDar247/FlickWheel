@@ -88,7 +88,7 @@ npm run installer           # builds dist/FlickWheel-setup.exe
 `npm run installer` needs [Inno Setup](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`). The
 version comes from `package.json`: raise it for each release. Running a newer installer updates the app and keeps the menu.
 Installed copies offer the newest [release](https://github.com/ZainDar247/FlickWheel/releases) by themselves. To publish one, make a
-release tagged `v` plus the version (`v0.4.0`) with `FlickWheel-setup.exe` from `dist` attached. To change the app's name, command or icon, see [brand/README.md](brand/README.md).
+release tagged `v` plus the version (`v0.2.0`) with `FlickWheel-setup.exe` from `dist` attached. To change the app's name, command or icon, see [brand/README.md](brand/README.md).
 For a silent install use `/VERYSILENT`, with `/DIR="folder"` and `/TASKS="desktopicon,startup"` if you want them.
 
 On first launch a starter menu is written and the Settings window opens. The app then lives in the tray.
