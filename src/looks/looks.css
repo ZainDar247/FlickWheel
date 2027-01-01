@@ -1,0 +1,66 @@
+/* The looks of the ring. Every rule sits under [data-look], so several looks can be on one page (Settings shows them side by side). */
+@font-face { font-family: "Barlow Semi"; font-weight: 500; src: url("./fonts/barlow-semi-condensed-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Semi"; font-weight: 600; src: url("./fonts/barlow-semi-condensed-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Archivo"; font-weight: 100 900; font-stretch: 62% 125%; src: url("./fonts/archivo-latin-wdth-normal.woff2") format("woff2"); }
+@font-face { font-family: "Bricolage"; font-weight: 200 800; src: url("./fonts/bricolage-grotesque-latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: "Rubik"; font-weight: 300 900; src: url("./fonts/rubik-latin-wght-normal.woff2") format("woff2"); }
+
+.look { position: relative; user-select: none; -webkit-user-select: none; touch-action: none; cursor: default; outline: none; }
+.look-svg { position: absolute; inset: 0; display: block; overflow: visible; }
+.look .sym { font-family: inherit; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* What the user can change comes in as variables from LookRing.tsx: --u-* and --user-accent only when chosen, the others always. */
+.look { --bw: 1; --ts: 1; --ct: 1; --weight: 400; --shade: 1; --line: 1; --shine: 1; --cink: var(--ink); --cink2: var(--ink2); --kink: var(--ink); }
+
+/* ---------- Quiet ---------- */
+.look[data-look="quiet"] { --face: #2b2b2b; --edge: #151515; --ink: #fff; --ink2: #ffffffc9; --hi: #ffffff17; --acc: var(--user-accent, #60cdff); --inn: #232323; --er: #ff99a4; font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+.look[data-look="quiet"][data-mode="light"] { --face: #f9f9f9; --edge: #0000002e; --ink: #1a1a1a; --ink2: #5d5d5d; --hi: #0000000f; --acc: var(--user-accent, #005fb8); --inn: #fff; --er: #c42b1c; }
+[data-look="quiet"] .q-disc { filter: drop-shadow(0 8px 14px rgb(0 0 0 / calc(.28 * var(--shade)))); }
+[data-look="quiet"] .q-face { fill: var(--face); stroke: var(--u-border, var(--edge)); stroke-width: var(--bw); } [data-look="quiet"] .q-in { fill: var(--inn); stroke: var(--u-border, var(--edge)); stroke-width: var(--bw); stroke-opacity: .6; }
+[data-look="quiet"] .q-hi { fill: var(--hi); } [data-look="quiet"] .q-bar { fill: none; stroke: var(--acc); stroke-width: calc(3px * var(--line)); stroke-linecap: round; } [data-look="quiet"] .q-bar.er { stroke: var(--er) !important; }
+[data-look="quiet"] .q-it { color: var(--ink2); } [data-look="quiet"] .q-it text { font-size: calc(12px * var(--ts)); font-weight: var(--weight); fill: currentColor; } [data-look="quiet"] .q-it.on { color: var(--ink); }
+[data-look="quiet"] .q-ch { fill: currentColor; stroke: currentColor; stroke-width: 1; stroke-linejoin: round; opacity: .7; }
+[data-look="quiet"] .q-t { font-size: calc(14px * var(--ct)); font-weight: 600; fill: var(--cink); } [data-look="quiet"] .q-er { fill: var(--er); } [data-look="quiet"] .q-s { font-size: calc(11px * var(--ct)); fill: var(--cink2); } [data-look="quiet"] .q-x { color: var(--cink2); }
+
+/* ---------- Detent ---------- */
+.look[data-look="detent"] { --body: #2d2e30; --lip: #4a4c4f; --edge: #121213; --floor: #232426; --ink: #f3f1ec; --ink2: #b5b2ab; --key: #3d3f42; --skirt: #141515; --well: #191a1b; --coll: #d8d5cd; --csh: #111; --grip: #9c988e; --dface: #1f2022; --or: var(--user-accent, #ff6a26); --onor: var(--on-user-accent, #1a0d05); --led: #4b4d50; --er: #ff8a7a; font-family: "Barlow Semi", Bahnschrift, "Segoe UI", sans-serif; }
+.look[data-look="detent"][data-mode="light"] { --body: #e6e3dc; --lip: #fbfaf6; --edge: #a9a59b; --floor: #d9d5cc; --ink: #22211f; --ink2: #5c5952; --key: #f7f5f0; --skirt: #aeaaa0; --well: #c3beb3; --coll: #2b2b2a; --csh: #8b877d; --grip: #4d4c49; --dface: #f1eee7; --or: var(--user-accent, #c8440b); --onor: var(--on-user-accent, #fff); --led: #b5b0a5; --er: #b3261e; }
+[data-look="detent"] .d-plate { filter: drop-shadow(0 10px 12px rgb(0 0 0 / calc(.35 * var(--shade)))); } [data-look="detent"] .d-body { fill: var(--body); stroke: var(--u-border, var(--edge)); stroke-width: var(--bw); } [data-look="detent"] .d-lip { fill: none; stroke: var(--lip); stroke-width: 1.5; } [data-look="detent"] .d-floor { fill: var(--floor); }
+[data-look="detent"] .d-leds circle { fill: var(--led); } [data-look="detent"] .d-leds .on { fill: var(--or); } [data-look="detent"] .d-leds .er { fill: var(--er); }
+[data-look="detent"] .d-ticks line { stroke: var(--ink2); stroke-width: 1; opacity: .55; } [data-look="detent"] .d-ticks .b { stroke-width: 2; opacity: 1; }
+[data-look="detent"] .d-well { fill: var(--well); } [data-look="detent"] .d-skirt { fill: var(--skirt); } [data-look="detent"] .d-top { fill: var(--key); transition: fill 60ms; }
+[data-look="detent"] .d-key { color: var(--kink); } [data-look="detent"] .d-key.on { color: var(--onor); } [data-look="detent"] .d-key.on .d-top { fill: var(--or); } [data-look="detent"] .d-key.on .d-skirt { fill: color-mix(in srgb, var(--or) 60%, #000); } [data-look="detent"] .d-key.er .d-top { fill: var(--er); }
+[data-look="detent"] .d-fold { fill: none; stroke: currentColor; stroke-width: 1.5; opacity: .45; stroke-dasharray: 2 3; } [data-look="detent"] .d-lb { font-size: calc(13px * var(--ts)); font-weight: var(--weight); fill: var(--ink); }
+[data-look="detent"] .d-collar { fill: var(--coll); } [data-look="detent"] .d-cshadow { fill: var(--csh); } [data-look="detent"] .d-grip { stroke: var(--grip); stroke-width: 1.5; } [data-look="detent"] .d-need { fill: var(--or); } [data-look="detent"] .d-face { fill: var(--dface); }
+[data-look="detent"] .d-t { font-size: calc(19px * var(--ct)); font-weight: 600; fill: var(--cink); } [data-look="detent"] .d-t.er { fill: var(--er); font-size: calc(17px * var(--ct)); } [data-look="detent"] .d-s { font-size: calc(12.5px * var(--ct)); font-weight: 500; fill: var(--cink2); color: var(--cink2); }
+
+/* ---------- Headline ---------- */
+.look[data-look="headline"] { --pap: #141210; --ink: #fbf8f1; font-family: Archivo, "Segoe UI", sans-serif; }
+.look[data-look="headline"][data-mode="light"] { --pap: #fbf8f1; --ink: #141210; }
+[data-look="headline"] .h-disc { filter: drop-shadow(0 6px 10px rgb(0 0 0 / calc(.3 * var(--shade)))); } [data-look="headline"] .h-back { fill: var(--pap); stroke: var(--u-border, transparent); stroke-width: var(--bw); } [data-look="headline"] .h-w { font-weight: 800; } [data-look="headline"] .h-s { font-size: calc(13px * var(--ct)); font-weight: 600; }
+[data-look="headline"] .h-c { color: var(--ink); filter: drop-shadow(0 2px 3px rgb(0 0 0 / calc(.25 * var(--shade)))); } [data-look="headline"] .h-c .o { fill: none; } [data-look="headline"] .h-c .b { fill: var(--pap); stroke: var(--u-border, transparent); stroke-width: var(--bw); } [data-look="headline"] .h-c .fd { fill: none; stroke: currentColor; stroke-width: 1.5; opacity: .55; }
+[data-look="headline"] .h-c.on { color: var(--i); } [data-look="headline"] .h-c.on .b { fill: var(--c); } [data-look="headline"] .h-c.on .o { fill: var(--pap); } [data-look="headline"] .h-rim { fill: none; stroke-width: calc(8px * var(--line)); }
+
+/* ---------- Fan ---------- */
+.look[data-look="fan"] { --ink: #fbf7ef; --hub: #1c1a18; --edge: #ffffff2e; --er: #ff9d91; font-family: Bricolage, "Segoe UI", sans-serif; }
+.look[data-look="fan"][data-mode="light"] { --ink: #1d1a16; --hub: #fffdf8; --edge: #ffffffb0; --er: #a81f1f; }
+[data-look="fan"] .v-card { color: var(--ink); } [data-look="fan"] .v-card .sh { fill: #000; opacity: calc(.22 * var(--shade)); transform: translate(0, 2.5px); } [data-look="fan"] .v-card .p { stroke: var(--u-border, var(--edge)); stroke-width: var(--bw); } [data-look="fan"] .v-card.on .sh { opacity: calc(.34 * var(--shade)); transform: translate(0, 5px); }
+[data-look="fan"] .v-card .st, [data-look="fan"] .v-card .dw { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; opacity: .6; } [data-look="fan"] .v-card .dw { stroke-width: calc(4px * var(--line)); opacity: 1; } [data-look="fan"] .v-card text { font-weight: var(--weight); fill: currentColor; }
+[data-look="fan"] .v-hub circle { fill: var(--hub); stroke: var(--u-border, var(--edge)); stroke-width: var(--bw); filter: drop-shadow(0 2px 3px rgb(0 0 0 / calc(.3 * var(--shade)))); } [data-look="fan"] .v-hub .t { color: var(--cink); } [data-look="fan"] .v-hub text { font-size: calc(14px * var(--ct)); font-weight: 600; fill: var(--cink); } [data-look="fan"] .v-hub .er { fill: var(--er); }
+
+/* ---------- Ferro ---------- */
+.look[data-look="ferro"] { --liq: #0b0c0f; --eln: #ffffff22; --rim: #f4f7ff; --und: #2a2e38; --ink: #fff; --ink2: #b9bdc7; --hot: var(--user-accent, #ff5a4d); --er: #ff8a80; font-family: Rubik, "Segoe UI", sans-serif; }
+.look[data-look="ferro"][data-mode="light"] { --liq: #f2f1ee; --eln: #00000047; --rim: #fff; --und: #cfccc5; --ink: #17181b; --ink2: #565a62; --hot: var(--user-accent, #d42b1e); --er: #b3190e; }
+[data-look="ferro"] .e-body { fill: var(--liq); stroke: var(--u-border, var(--eln)); stroke-width: calc(1.2px * var(--bw)); filter: drop-shadow(0 9px 11px rgb(0 0 0 / calc(.36 * var(--shade)))); } [data-look="ferro"] .e-rim { fill: none; stroke-linecap: round; opacity: var(--shine); } [data-look="ferro"] .e-hot { fill: none; stroke: var(--hot); stroke-width: calc(4.5px * var(--line)); stroke-linecap: round; }
+[data-look="ferro"] .e-it { color: var(--ink); } [data-look="ferro"] .e-it text { font-size: calc(12.5px * var(--ts)); font-weight: var(--weight); fill: currentColor; } [data-look="ferro"] .e-it .dots { fill: currentColor; opacity: .7; } [data-look="ferro"] .some .e-it:not(.on) { color: var(--ink2); }
+[data-look="ferro"] .e-t { font-size: calc(18px * var(--ct)); font-weight: 600; fill: var(--ink); } [data-look="ferro"] .e-t.er { fill: var(--er); } [data-look="ferro"] .e-s { font-size: calc(12px * var(--ct)); fill: var(--ink2); color: var(--ink2); }
+
+/* ---------- colours of the user's own, for every look ---------- */
+.look[data-look][data-own-ring] { --face: var(--u-ring); --inn: color-mix(in srgb, var(--u-ring), #000 14%); --body: var(--u-ring); --floor: color-mix(in srgb, var(--u-ring), #000 16%); --lip: color-mix(in srgb, var(--u-ring), #fff 18%); --key: color-mix(in srgb, var(--u-ring), var(--u-text) 14%); --well: color-mix(in srgb, var(--u-ring), #000 34%); --skirt: color-mix(in srgb, var(--u-ring), #000 50%); --led: color-mix(in srgb, var(--u-ring), var(--u-text) 22%); --dface: color-mix(in srgb, var(--u-ring), #000 24%); --pap: var(--u-ring); --hub: color-mix(in srgb, var(--u-ring), #000 20%); --liq: var(--u-ring); --rim: color-mix(in srgb, var(--u-ring), #fff 82%); --und: color-mix(in srgb, var(--u-ring), #000 45%); }
+.look[data-look]:is([data-own-ring], [data-own-text]) { --ink: var(--u-text); --ink2: color-mix(in srgb, var(--u-text) 78%, transparent); --hi: color-mix(in srgb, var(--u-text) 12%, transparent); }
+.look[data-look][data-own-centre] { --inn: var(--u-centre); --dface: var(--u-centre); --hub: var(--u-centre); }
+.look[data-look]:is([data-own-ring], [data-own-centre], [data-own-text]) { --cink: var(--u-ctext); --cink2: color-mix(in srgb, var(--u-ctext) 78%, transparent); }
+.look[data-look][data-own-dial] { --coll: var(--u-dial); --grip: color-mix(in srgb, var(--u-dial), #000 35%); --csh: color-mix(in srgb, var(--u-dial), #000 65%); }
+.look[data-look][data-own-keys] { --key: var(--u-keys); --skirt: color-mix(in srgb, var(--u-keys), #000 50%); }
+.look[data-look]:is([data-own-ring], [data-own-keys], [data-own-text]) { --kink: var(--u-ktext); }

@@ -1,15 +1,8 @@
 {
   "version": 1,
   "trigger": { "type": "keyboard", "shortcut": "Ctrl+Shift+Z", "mode": "press", "holdMs": 350 },
-  "behavior": { "dwellMs": 150, "warpCursor": true },
-  "theme": {
-    "preset": "dark",
-    "innerRadius": 64,
-    "thickness": 150,
-    "gap": 6,
-    "fontSize": 13,
-    "animation": true
-  },
+  "behavior": { "dwellMs": 300, "warpCursor": true, "moveRing": false },
+  "theme": { "look": "quiet", "scale": 1, "animation": true },
   "menu": [
     {
       "id": "rdp", "label": "RDP", "icon": "Monitor", "display": "icon+text",

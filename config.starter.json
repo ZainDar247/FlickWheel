@@ -1,8 +1,8 @@
 {
   "version": 1,
   "trigger": { "type": "keyboard", "shortcut": "Ctrl+Shift+Z", "mode": "press", "holdMs": 350 },
-  "behavior": { "activation": "hover", "dwellMs": 150, "warpCursor": true },
-  "theme": { "preset": "dark" },
+  "behavior": { "activation": "hover", "dwellMs": 300, "warpCursor": true },
+  "theme": { "look": "quiet" },
   "menu": [
     {
       "id": "apps", "label": "Apps", "icon": "AppWindow", "display": "icon+text",

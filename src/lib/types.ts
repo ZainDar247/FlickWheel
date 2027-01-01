@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { getPreset, type RingStyle } from "./themePresets";
+import { getLook, type LookId } from "./looks";
+import type { Value } from "../looks/options";
 
 export type DisplayMode = "text" | "icon" | "image" | "icon+text" | "image+text";
 export const DISPLAY_MODES: DisplayMode[] = ["text", "icon", "image", "icon+text", "image+text"];
@@ -13,11 +14,11 @@ export type ActionT =
 export type ActionType = ActionT["type"];
 export type Shell = "powershell" | "pwsh" | "cmd";
 export const ACTION_TYPES: { type: ActionType; label: string; hint: string }[] = [
-  { type: "rdp", label: "Remote desktop (.rdp)", hint: "Opens an .rdp file with mstsc.exe" },
-  { type: "open", label: "Open file / folder / app", hint: "Opens with the default handler" },
-  { type: "run", label: "Run program / command", hint: "Starts a program, or runs a command in a terminal" },
-  { type: "url", label: "Open URL", hint: "Opens in the default browser" },
-  { type: "settings", label: "Open settings", hint: "Opens this settings window" },
+  { type: "open", label: "File, folder or app", hint: "Opens it the way a double-click does." },
+  { type: "url", label: "Website", hint: "Opens the page in your browser." },
+  { type: "rdp", label: "Remote desktop", hint: "Connects with an .rdp file." },
+  { type: "run", label: "Program or command", hint: "Starts a program with arguments, or runs a command in a terminal." },
+  { type: "settings", label: "These settings", hint: "Opens this window." },
 ];
 
 export interface NodeT {
@@ -31,43 +32,28 @@ export interface NodeT {
   action?: ActionT;
 }
 
-/** What may be written in config.json under "theme" (all optional). */
+/** What may be written in config.json under "theme" (all optional). Keys of the "classic" look, which is gone, are ignored. */
 export interface ThemeConfig {
-  /** One of the built-in ring themes (see themePresets.ts). */
-  preset: string;
-  /** Settings-window light/dark; defaults to whatever the preset is. */
+  /** How the ring is drawn and moves (see looks.ts). */
+  look: LookId;
+  /** The design of the Settings window; the same as the ring when left out. */
+  settingsLook: LookId;
+  /** Light or dark, for the ring and the Settings window. Defaults to what suits the look. */
   mode: "dark" | "light";
-  /** Optional overrides on top of the preset: */
+  /** The highlight colour for every look that has one; `custom` wins. Kept for configurations of earlier versions. */
   accent: string;
-  sliceColor: string;
-  textColor: string;
-  innerRadius: number;
-  thickness: number;
-  gap: number;
-  fontSize: number;
   animation: boolean;
-  /** Overall size multiplier for the whole ring (1 = normal). */
+  /** Overall size of the ring (1 = normal). */
   scale: number;
+  /** What the user changed about each look; the keys are in looks/options.json. */
+  custom: Partial<Record<LookId, Record<string, Value>>>;
 }
 
-/** The fully resolved theme the ring is drawn with. */
 export interface Theme {
-  preset: string;
+  look: LookId;
+  settingsLook: LookId;
+  settingsMode: "dark" | "light";
   mode: "dark" | "light";
-  style: RingStyle;
-  isLight: boolean;
-  accent: string;
-  accent2: string;
-  sliceColor: string;
-  sliceHover: string;
-  rim: string;
-  center: string;
-  textColor: string;
-  subText: string;
-  innerRadius: number;
-  thickness: number;
-  gap: number;
-  fontSize: number;
   animation: boolean;
   scale: number;
 }
@@ -75,8 +61,12 @@ export interface Theme {
 export interface Behavior {
   dwellMs: number;
   warpCursor: boolean;
+  /** When a folder opens, the ring moves to the pointer. Otherwise it stays, and warpCursor says whether the pointer goes back to the middle. */
+  moveRing: boolean;
   /** Look for a new version once a day (installed copies only). */
   checkForUpdates: boolean;
+  /** Close the ring's window after 10 minutes without use: less memory, but the next opening takes about half a second. */
+  saveMemory: boolean;
   /** "hover": resting on a slice fires it after dwellMs (a click fires it at once). "click": only a click / Enter fires it. */
   activation: "hover" | "click";
 }
@@ -96,34 +86,13 @@ export interface Config {
   menu: NodeT[];
 }
 
-/** Geometry defaults. */
-export const DEFAULT_LAYOUT = { innerRadius: 64, thickness: 150, gap: 6, fontSize: 13, animation: true };
-
-/** Preset first, then any explicit overrides from the config. Old configs (accent/sliceColor/textColor) keep working. */
 export function buildTheme(t: Partial<ThemeConfig> = {}): Theme {
-  const p = getPreset(t.preset);
-  const accent = t.accent ?? p.accent;
-  const sliceColor = t.sliceColor ?? p.slice;
-  const scale = Math.min(1.5, Math.max(0.4, typeof t.scale === "number" ? t.scale : 1));
+  const look = getLook(t.look), settings = t.settingsLook ? getLook(t.settingsLook) : look;
+  const modeOf = (l: typeof look) => (t.mode === "dark" || t.mode === "light" ? t.mode : l.mode);
   return {
-    preset: p.id,
-    mode: t.mode ?? (p.isLight ? "light" : "dark"),
-    style: p.style,
-    isLight: p.isLight,
-    accent,
-    accent2: t.accent ?? p.accent2,
-    sliceColor,
-    sliceHover: t.sliceColor ? `color-mix(in srgb, ${sliceColor} 78%, ${accent})` : p.sliceHover,
-    rim: p.rim,
-    center: t.sliceColor ?? p.center,
-    textColor: t.textColor ?? p.text,
-    subText: t.textColor ?? p.subText,
-    innerRadius: Math.round((t.innerRadius ?? DEFAULT_LAYOUT.innerRadius) * scale),
-    thickness: Math.round((t.thickness ?? DEFAULT_LAYOUT.thickness) * scale),
-    gap: Math.round((t.gap ?? DEFAULT_LAYOUT.gap) * scale),
-    fontSize: Math.max(8, Math.round((t.fontSize ?? DEFAULT_LAYOUT.fontSize) * scale)),
-    scale,
-    animation: t.animation ?? DEFAULT_LAYOUT.animation,
+    look: look.id, settingsLook: settings.id, mode: modeOf(look), settingsMode: modeOf(settings),
+    scale: Math.min(1.5, Math.max(0.4, typeof t.scale === "number" ? t.scale : 1)),
+    animation: t.animation ?? true,
   };
 }
 
@@ -134,8 +103,7 @@ export const packTriggers = (list: Trigger[]): Trigger | Trigger[] => (list.leng
 export const triggerSummary = (c: Pick<Config, "trigger">): string =>
   triggersOf(c).map((t) => (t.type === "keyboard" ? t.shortcut : `the ${t.button} mouse button`)).join(" or ");
 
-export const DEFAULT_THEME: Theme = buildTheme();
-export const DEFAULT_BEHAVIOR: Behavior = { dwellMs: 150, warpCursor: true, checkForUpdates: true, activation: "hover" };
+export const DEFAULT_BEHAVIOR: Behavior = { dwellMs: 300, warpCursor: true, moveRing: false, checkForUpdates: true, saveMemory: false, activation: "hover" };
 
 export const resolveTheme = (c: Config): Theme => buildTheme(c.theme);
 export const resolveBehavior = (c: Config): Behavior => ({ ...DEFAULT_BEHAVIOR, ...c.behavior });

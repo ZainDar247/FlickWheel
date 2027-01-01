@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { icons } from "lucide-react";
+import { HowTo } from "../howto/HowTo";
 import { bridge } from "../lib/bridge";
 import { iconByName, isEmoji } from "../ui/Glyph";
 import { useImage } from "../ui/useImage";
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+/** `group`: holds several buttons, so a click on the text must not press the first of them. */
+export function Field({ label, hint, children, group, help }: { label: string; hint?: string; children: ReactNode; group?: boolean; help?: string }) {
+  const Tag = group ? "div" : "label";
   return (
-    <label className="field">
-      <span className="field-label">{label}</span>
+    <Tag className="field">
+      {help ? <span className="labelled"><span className="field-label">{label}</span><HowTo id={help} /></span> : <span className="field-label">{label}</span>}
       {children}
       {hint && <span className="field-hint">{hint}</span>}
-    </label>
+    </Tag>
   );
 }
 

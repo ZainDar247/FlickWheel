@@ -1,5 +1,7 @@
 import { ACTION_TYPES, DISPLAY_MODES, type ActionT, type ActionType, type NodeT, type Shell } from "../lib/types";
+import { FolderOpen, Globe, Monitor, Settings, SquareTerminal, type LucideIcon } from "lucide-react";
 import { missing } from "../lib/checks";
+import { HowTo } from "../howto/HowTo";
 import { ColorInput, Field, IconPicker, ImageInput, PathInput } from "./widgets";
 
 const DISPLAY_LABEL: Record<string, string> = {
@@ -16,19 +18,22 @@ export function defaultAction(type: ActionType): ActionT {
   }
 }
 
+const KIND_ICON: Record<ActionType, LucideIcon> = { open: FolderOpen, url: Globe, rdp: Monitor, run: SquareTerminal, settings: Settings };
+const HELP: Record<ActionType, string | undefined> = { open: "add-app", url: "add-website", rdp: "remote-desktop", run: "run-command", settings: undefined };
+
 function ActionEditor({ action, onChange }: { action: ActionT; onChange: (a: ActionT) => void }) {
   const set = (p: Partial<ActionT>) => onChange({ ...action, ...p } as ActionT);
   const meta = ACTION_TYPES.find((a) => a.type === action.type);
   return (
     <>
-      <Field label="Action" hint={meta?.hint}>
-        <select value={action.type} onChange={(e) => onChange(defaultAction(e.target.value as ActionType))}>
-          {ACTION_TYPES.map((a) => <option key={a.type} value={a.type}>{a.label}</option>)}
-        </select>
+      <Field group label="Action" hint={meta?.hint} help={HELP[action.type]}>
+        <span className="kinds" role="radiogroup" aria-label="Action">
+          {ACTION_TYPES.map((a) => { const Icon = KIND_ICON[a.type], on = a.type === action.type; return <button type="button" key={a.type} role="radio" aria-checked={on} className={"kind" + (on ? " on" : "")} onClick={() => { if (!on) onChange(defaultAction(a.type)); }}><Icon size={18} strokeWidth={1.7} />{a.label}</button>; })}
+        </span>
       </Field>
       {action.type === "rdp" && (
         <>
-          <Field label="RDP file" hint="Use ${NAME} to insert a value from your .env, e.g. ${RDP_DIR}\admin\server1.rdp">
+          <Field label="RDP file" help="rdp-accounts" hint="Use ${NAME} to insert a value from your .env, e.g. ${RDP_DIR}\admin\server1.rdp">
             <PathInput value={action.file} onChange={(file) => set({ file })} extensions={["rdp"]} title="Choose an .rdp file" />
           </Field>
           <Field label="Extra mstsc arguments" hint="One per line, e.g. /admin or /multimon">
@@ -47,7 +52,7 @@ function ActionEditor({ action, onChange }: { action: ActionT; onChange: (a: Act
       )}
       {action.type === "run" && action.terminal && (
         <>
-          <Field label="Run as">
+          <Field group label="Run as">
             <span className="seg">
               <button type="button" className="seg-btn" onClick={() => set({ terminal: undefined, shell: undefined, keepOpen: undefined })}>Program</button>
               <button type="button" className="seg-btn on">Terminal command</button>
@@ -69,7 +74,7 @@ function ActionEditor({ action, onChange }: { action: ActionT; onChange: (a: Act
       )}
       {action.type === "run" && !action.terminal && (
         <>
-          <Field label="Run as">
+          <Field group label="Run as">
             <span className="seg">
               <button type="button" className="seg-btn on">Program</button>
               <button type="button" className="seg-btn" onClick={() => set({ terminal: true, args: undefined, hidden: undefined })}>Terminal command</button>
@@ -106,7 +111,7 @@ export function NodeForm({ node, onChange }: { node: NodeT; onChange: (n: NodeT)
       {todo && <p className="field-hint warn">Not finished yet: {todo}.</p>}
       <Field label="Label"><input value={node.label ?? ""} onChange={(e) => set({ label: e.target.value || undefined })} /></Field>
 
-      <Field label="What does this slice do?">
+      <Field group label="What does this slice do?">
         <span className="seg">
           <button type="button" className={"seg-btn" + (!isFolder ? " on" : "")}
             onClick={() => isFolder && okToEmpty(node, "Turning it into an action") && onChange({ ...node, children: undefined, action: defaultAction("open") })}>Run an action</button>
@@ -116,15 +121,15 @@ export function NodeForm({ node, onChange }: { node: NodeT; onChange: (n: NodeT)
       </Field>
 
       {!isFolder && <ActionEditor action={node.action ?? defaultAction("open")} onChange={(action) => set({ action })} />}
-      {isFolder && <p className="muted">Add items to this sub-menu with <b>+ Item</b> while it is selected. A <b>Back</b> slice is added automatically.</p>}
+      {isFolder && <p className="muted">Add items to this sub-menu with <b>+ Item</b> while it is selected. To go back, people click the centre of the ring.</p>}
 
-      <h4>Appearance</h4>
+      <div className="head"><h4>Appearance</h4><HowTo id="icons" /></div>
       <Field label="Show">
         <select value={display} onChange={(e) => set({ display: e.target.value as NodeT["display"] })}>
           {DISPLAY_MODES.map((m) => <option key={m} value={m}>{DISPLAY_LABEL[m]}</option>)}
         </select>
       </Field>
-      <Field label="Icon"><IconPicker value={node.icon} onChange={(icon) => set({ icon })} /></Field>
+      <Field group label="Icon"><IconPicker value={node.icon} onChange={(icon) => set({ icon })} /></Field>
       <Field label="Image"><ImageInput value={node.image} onChange={(image) => set({ image })} /></Field>
       <Field label="Slice colour"><ColorInput value={node.color} fallback="#1d2030" onChange={(color) => set({ color })} /></Field>
       <p className="muted small">id: <code>{node.id}</code></p>
