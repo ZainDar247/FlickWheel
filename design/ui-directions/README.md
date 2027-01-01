@@ -1,8 +1,41 @@
-# Six looks for productivity.larp
+# Looks for FlickWheel
 
-A design study for the ring and the Settings window. Nothing here changes the app.
+Design studies for the ring and the Settings window. Nothing in this folder changes the app.
 
-**To see it:** download this folder and open `index.html` in Edge or Chrome. No server or internet is needed. Every look is live there, next to today's ring. In a full-size prototype, click anywhere to open the ring at the pointer; the dark bar at the bottom switches between resting and clicking, light and dark, 2 to 20 items, three backgrounds and less motion. That bar is not part of any design.
+**To see them:** download this folder and open `index.html` in Edge or Chrome. No server or internet is needed. Every look is live there. In a full-size prototype, click anywhere to open the ring at the pointer; the dark bar at the bottom switches between resting and clicking, light and dark, 2 to 20 items, three backgrounds, less motion and, where a look has it, sound. That bar is not part of any design.
+
+## Second round: eight new looks
+
+| | Idea | Choosing | Trade-off | Effort |
+|---|---|---|---|---|
+| [**07 Pebble**](07-pebble.html) | A ring no bigger than a coin; names grow out of it | A name bubble swings around the pebble and fills up | Icons only until you point | Small |
+| [**08 Atlas**](08-atlas.html) | An island on a relief map | A mountain rises under your pointer, then a flag | The heaviest to draw | Medium |
+| [**09 Origami**](09-origami.html) | Folded paper that opens like a flower | The petal lifts, its tip folds over | Busy screens show through the gaps | Medium |
+| [**10 Rose**](10-rose.html) | A stained glass rose window | Light shines through the pane | Strong character, its own colours | Medium |
+| [**11 Departures**](11-departures.html) | A station board with clattering letters | Letters flip to the name, lamps count down | Names over 11 letters are shortened | Small to medium |
+| [**12 Quest**](12-quest.html) | The ring menu of a 16-bit game | The item hops, a hand points, a bar fills | Pure nostalgia | Small to medium |
+| [**13 Riot**](13-riot.html) | A torn, photocopied punk zine | The shard bursts out in yellow | The loudest of all | Small to medium |
+| [**14 Astrolabe**](14-astrolabe.html) | A brass instrument with a turning window | The window shows what is inside before you open it | Fine lettering | Medium |
+
+FlickWheel can switch between looks, so these don't compete: any number can be added next to the five it has.
+
+**First choices: Rose, Pebble and Astrolabe.** A rose window is already a ring of panes, so Rose looks as if it was made for this. Pebble does something none of the present looks can: it leaves almost the whole screen visible. Astrolabe is the only one that shows what is in a folder before you open it.
+
+How each one opens, reacts, chooses and closes, with timings, is in the gallery and in [`src/directions.mjs`](src/directions.mjs). Screenshots are in `shots/`: `-ring`, `-hover`, `-folder`, `-settings` and `-alt` (the other colour mode, twelve items, busy screen).
+
+### Adding one to the app
+
+The prototypes draw through the same calls as the looks in `src/looks/` (open, highlight, level, fire, close, error, frame). One new look means: its file in `src/looks/`, registering it in `src/lib/looks.ts` and `LookRing.tsx`, colours in `looks.css`, a frame and skin for Settings (`Shell.tsx`, `skins.css`), its options in `options.json`, its name in the command line help (`app/Launcher.Cli`), and the guide. Still to design for each: pictures and emoji as icons, and which of the existing customization options apply.
+
+### What was checked, and what wasn't
+
+Checked in Chromium with an automated run of every look: resting chooses, a fast pass doesn't, clicking, folders, Back, Esc, keyboard, a failing item, an empty folder, 2, 8, 12 and 20 items, a screen corner, reduced motion, and editing in Settings. No script errors and no network requests. Text contrast was measured in Settings; on the rings it was judged by eye.
+
+Not checked: WebView2 or a real Windows desktop, several monitors, display scaling, touch, and screen readers. Atlas needs about 3 ms per frame while the land moves, and up to 11 on a busy machine, so it should be tried on a slow PC before it is built in.
+
+# First round
+
+Quiet, Detent, Headline, Fan and Ferro are in the app now; Flick is still only a prototype. What follows was written before that, when the app was called productivity.larp.
 
 ## Recommendation: 02 Detent
 
@@ -77,10 +110,10 @@ Not checked: WebView2 or a real Windows desktop, several monitors, display scali
 
 ## Files
 
-`src/` holds the sources: `core.js` (shared menu, input and demo bar), one `.js` and `.css` per look, and `directions.mjs` (all texts). After a change, run `npm install` in the repository root and then:
+`src/` holds the sources: `core.js` (shared menu, input and demo bar), one `.js` and `.css` per look, `pages.js` (the Settings pages of the second round) and `directions.mjs` (all texts). After a change, run `npm install` in the repository root and then:
 
 ```bash
 node design/ui-directions/src/build.mjs && node design/ui-directions/src/gallery.mjs
 ```
 
-Icons are from Lucide (ISC). The embedded fonts, Barlow Semi Condensed, Hanken Grotesk, Archivo, Bricolage Grotesque and Rubik, are under the SIL Open Font License.
+Icons are from Lucide (ISC). The embedded fonts, Barlow Semi Condensed, Hanken Grotesk, Archivo, Bricolage Grotesque, Rubik, Alegreya Sans, Zen Maru Gothic, Grenze, Grenze Gotisch, Pixelify Sans and Marcellus, are under the SIL Open Font License.

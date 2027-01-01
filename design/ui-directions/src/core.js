@@ -321,7 +321,7 @@ const shell = {
     (async () => {
       const mode = S.mode; await wait(500);
       for (; ;) {
-        cur.style.opacity = idle() ? 1 : 0; if (!idle() || !seen || document.hidden || !E.W) { S.mode = mode; await wait(400); continue; }
+        cur.style.opacity = idle() ? 1 : 0; if (!idle() || !seen || document.hidden || E.W < 200 || E.H < 200) { S.mode = mode; await wait(400); continue; }
         S.mode = "click"; x = E.W / 2; y = E.H / 2; E.openAt(x, y); await wait(650);
         for (const i of [1, 0, 7, 6, 5]) if (idle()) { await mv(...at(i % E.items.length, pickR), 240); await wait(230); }
         if (idle()) { await mv(E.cx, E.cy, 200); await mv(...at(2, pickR), 260); await wait(380); }

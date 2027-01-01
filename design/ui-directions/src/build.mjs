@@ -22,15 +22,23 @@ const FONTS = {
   "03-flick": () => font("Hanken", "hanken-grotesk-latin-wght-normal.woff2", "100 900"),
   "04-headline": () => font("Archivo", "archivo-latin-wdth-normal.woff2", "100 900", "font-stretch:62% 125%;"),
   "05-fan": () => font("Bricolage", "bricolage-grotesque-latin-wght-normal.woff2", "200 800"),
+  "08-atlas": () => font("Alegreya S", "alegreya-sans-latin-500-normal.woff2", 500) + font("Alegreya S", "alegreya-sans-latin-700-normal.woff2", 700) + font("Alegreya S", "alegreya-sans-latin-500-italic.woff2", 500, "font-style:italic;"),
+  "09-origami": () => font("Zen Maru", "zen-maru-gothic-latin-500-normal.woff2", 500) + font("Zen Maru", "zen-maru-gothic-latin-700-normal.woff2", 700),
+  "10-rose": () => font("Grenze", "grenze-latin-500-normal.woff2", 500) + font("Gotisch", "grenze-gotisch-latin-wght-normal.woff2", "100 900"),
+  "11-departures": () => FONTS["02-detent"](),
+  "12-quest": () => font("Pixelify", "pixelify-sans-latin-wght-normal.woff2", "400 700"),
+  "13-riot": () => FONTS["04-headline"](),
+  "14-astrolabe": () => font("Marcellus", "marcellus-latin-400-normal.woff2", 400),
   "06-ferro": () => font("Rubik", "rubik-latin-wght-normal.woff2", "300 900"),
 };
 const names = readdirSync(src).filter((f) => /^\d\d-.*\.js$/.test(f)).map((f) => f.slice(0, -3)).sort();
 for (const n of names) {
-  const js = read(n + ".js"), css = read(n + ".css"), used = {};
+  const late = n > "07"; // second round: shared Settings pages
+  const js = (late ? read("pages.js") : "") + read(n + ".js"), css = (late ? read("pages.css") : "") + read(n + ".css"), used = {};
   for (const [, w] of (core + js).matchAll(/"([A-Z][A-Za-z0-9]*)"/g)) if (await iconFor(w)) used[w] = icons[w];
-  const title = /name: "([^"]+)"/.exec(js)[1];
+  const title = /no: "\d\d", name: "([^"]+)"/.exec(js)[1];
   writeFileSync(join(out, n + ".html"), `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${n.slice(0, 2)} ${title}, a look for productivity.larp</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${n.slice(0, 2)} ${title}, a look for FlickWheel</title>
 <!-- Built from src/ by src/build.mjs. Icons: Lucide (ISC). Embedded fonts: SIL Open Font License. -->
 <style>${FONTS[n]?.() ?? ""}
 ${read("shell.css")}
