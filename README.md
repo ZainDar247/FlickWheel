@@ -1,5 +1,7 @@
 # FlickWheel
 
+https://github.com/user-attachments/assets/f78c2ef8-1faa-487d-94f5-df5dbd354b10
+
 A global **radial-menu launcher** for Windows. Press a trigger (default **Ctrl+Shift+Z**) and a ring of your own
 choices appears around the cursor. Rest the pointer on a slice and it fires — open an RDP file, start a program,
 open a URL — or descends into a sub-menu. Everything (layers, actions, icons, theme, trigger) is configurable
