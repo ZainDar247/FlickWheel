@@ -15,6 +15,6 @@ it("README.md and docs are made from the brand and docs/src (npm run brand)", ()
 });
 it("splits a name for the looks that colour its last part", () => {
   expect(nameParts("TwoParts")).toEqual(["Two", "Parts"]);
-  expect(nameParts("productivity.larp")).toEqual(["productivity", ".larp"]);
+  expect(nameParts("two.parts")).toEqual(["two", ".parts"]);
   expect(nameParts("Hoop")).toEqual(["Hoop", ""]);
 });

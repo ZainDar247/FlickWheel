@@ -1,7 +1,7 @@
 {
   "name": "radial-menu",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "description": "A global radial menu launcher: hotkey -> ring of fully customisable actions.",
   "scripts": {
@@ -9,10 +9,10 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:all": "vitest run && dotnet test app/Larp.sln",
+    "test:all": "vitest run && dotnet test app/Launcher.sln",
     "icons": "node scripts/icons.mjs",
     "app": "npm run build && node scripts/launch.mjs",
-    "app:build": "npm run build && dotnet publish app/Larp.App -c Release -o publish",
+    "app:build": "npm run build && dotnet publish app/Launcher.App -c Release -o publish",
     "installer": "node scripts/build-installer.mjs",
     "howto": "node scripts/howto/record.mjs",
     "brand": "node scripts/brand.mjs"

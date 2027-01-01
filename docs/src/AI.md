@@ -8,11 +8,11 @@ This page is enough for most tasks. `{{command}} help <command>` gives exact opt
 
 ## Find the tool
 
-Try `{{command}} --version`. The app adds it to the PATH on its first run, but terminals opened before that don't see it. In versions before 0.3.0 the command is `larp` (it still works later) and the app is called productivity.larp.
+Try `{{command}} --version`. The app adds it to the PATH on its first run, but terminals opened before that don't see it.
 If it isn't found, `{{command}}.exe` sits next to `{{name}}.exe`:
 
 - `%LOCALAPPDATA%\Programs\{{name}}\` after using the installer
-- `app\Larp.App\bin\Release\net10.0-windows\` after `npm run app`
+- `app\Launcher.App\bin\Release\net10.0-windows\` after `npm run app`
 - `publish\` after `npm run app:build`
 
 In PowerShell, call a full path with `&`: `& "D:\path\{{command}}.exe" list`.

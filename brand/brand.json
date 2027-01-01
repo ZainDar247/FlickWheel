@@ -4,6 +4,9 @@
   "repository": "ZainDar247/FlickWheel",
   "former": {
     "names": ["OglaWheel", "productivity.larp"],
-    "commands": ["ogla", "larp"]
+    "commands": ["ogla", "larp"],
+    "data": ["larp.productivity"],
+    "variables": ["LARP_CONFIG_DIR"],
+    "files": ["Larp.Core.dll", "Larp.Web.dll"]
   }
 }

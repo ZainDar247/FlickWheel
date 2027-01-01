@@ -8,11 +8,11 @@ This page is enough for most tasks. `flick help <command>` gives exact options; 
 
 ## Find the tool
 
-Try `flick --version`. The app adds it to the PATH on its first run, but terminals opened before that don't see it. In versions before 0.3.0 the command is `larp` (it still works later) and the app is called productivity.larp.
+Try `flick --version`. The app adds it to the PATH on its first run, but terminals opened before that don't see it.
 If it isn't found, `flick.exe` sits next to `FlickWheel.exe`:
 
 - `%LOCALAPPDATA%\Programs\FlickWheel\` after using the installer
-- `app\Larp.App\bin\Release\net10.0-windows\` after `npm run app`
+- `app\Launcher.App\bin\Release\net10.0-windows\` after `npm run app`
 - `publish\` after `npm run app:build`
 
 In PowerShell, call a full path with `&`: `& "D:\path\flick.exe" list`.

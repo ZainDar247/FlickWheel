@@ -1,6 +1,6 @@
 // Records the how-to videos from the real user interface:  npm run howto            all of them
 //                                                          npm run howto -- looks   only these
-// Needs Microsoft Edge, and the CLI built once (dotnet build app/Larp.Cli). What happens in each video is in films.mjs;
+// Needs Microsoft Edge, and the CLI built once (dotnet build app/Launcher.Cli). What happens in each video is in films.mjs;
 // the texts are in src/howto/guides.json. Run it again after changing how Settings or the ring looks.
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -39,7 +39,7 @@ async function make(guide, edge) {
   {
     const p = await edge.page(), film = films[guide.id];
     if (!film) throw new Error(`films.mjs has no film for ${guide.id}`);
-    await p.send("Runtime.addBinding", { name: "__larpWarp" });
+    await p.send("Runtime.addBinding", { name: "__mockWarp" });
     await p.send("Page.addScriptToEvaluateOnNewDocument", { source: PROPS });
     // a few seconds after its start Edge slides in a bar that takes some of the page: let that happen first
     await p.send("Page.navigate", { url: URL_ + "/scripts/howto/stage.html" }); await wait(500); await p.fit();
@@ -49,18 +49,18 @@ async function make(guide, edge) {
     p.on["Page.screencastFrame"] = (f) => { frames.push([f.metadata.timestamp, f.data]); sizes.add(`${f.metadata.deviceWidth}x${f.metadata.deviceHeight}`); p.send("Page.screencastFrameAck", { sessionId: f.sessionId }).catch(() => {}); };
     let warped = false, x = W / 2, y = H / 2, button = "none", stepStart = 0, step = -1, began = 0, poster;
     const mouse = (type, extra = {}) => p.send("Input.dispatchMouseEvent", { type, x, y, button: type === "mouseMoved" ? button : "left", buttons: button === "left" ? 1 : 0, clickCount: type === "mouseMoved" ? 0 : 1, ...extra });
-    p.on["Runtime.bindingCalled"] = (b) => { if (b.name === "__larpWarp") { [x, y] = b.payload.split(",").map(Number); warped = true; mouse("mouseMoved"); } };
+    p.on["Runtime.bindingCalled"] = (b) => { if (b.name === "__mockWarp") { [x, y] = b.payload.split(",").map(Number); warped = true; mouse("mouseMoved"); } };
 
     const r = {
       js: p.js, wait, W, H, menu: MENU,
-      larp: (...args) => { const e = join(root, "app/Larp.Cli/bin/Debug/net10.0", brand.command + ".exe"); if (!existsSync(e)) throw new Error("build the CLI first: dotnet build app/Larp.Cli"); return spawnSync(e, [...args, "--config-dir", join(root, "build/howto-" + guide.id)], { encoding: "utf8" }).stdout.trimEnd(); },
+      cli: (...args) => { const e = join(root, "app/Launcher.Cli/bin/Debug/net10.0", brand.command + ".exe"); if (!existsSync(e)) throw new Error("build the CLI first: dotnet build app/Launcher.Cli"); return spawnSync(e, [...args, "--config-dir", join(root, "build/howto-" + guide.id)], { encoding: "utf8" }).stdout.trimEnd(); },
       /** Leaves out of the video whatever happens in here. */
       cut: async (what) => { const t = clock(); await what(); await wait(150); cuts.push([t, clock()]); },
       async open(path, config) {
         const go = async () => {
-          if (config) await p.send("Page.addScriptToEvaluateOnNewDocument", { source: `if(!sessionStorage.__set${frames.length}){sessionStorage.__set${frames.length}=1;localStorage.setItem("larp.mock.config",${JSON.stringify(JSON.stringify(config))})}` });
+          if (config) await p.send("Page.addScriptToEvaluateOnNewDocument", { source: `if(!sessionStorage.__set${frames.length}){sessionStorage.__set${frames.length}=1;localStorage.setItem("launcher.mock.config",${JSON.stringify(JSON.stringify(config))})}` });
           await p.send("Page.navigate", { url: URL_ + path });
-          const ready = path.startsWith("/?") ? `return !!document.querySelector("#root > *") && typeof __larpEmit === "function"` : "return !!window.scene";
+          const ready = path.startsWith("/?") ? `return !!document.querySelector("#root > *") && typeof __mockEmit === "function"` : "return !!window.scene";
           for (let i = 0; i < 150; i++) { await wait(100); if (await p.js(ready).catch(() => false)) break; }
           await p.js("await document.fonts.ready").catch(() => {}); await wait(700); await mouse("mouseMoved");
         };

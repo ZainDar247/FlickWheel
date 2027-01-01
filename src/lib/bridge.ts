@@ -64,14 +64,14 @@ export interface Bridge {
 }
 
 // The ASP.NET Core MVC page that hosts this bundle injects a per-launch secret.
-const token: string | undefined = (window as unknown as { __LARP_TOKEN?: string }).__LARP_TOKEN || undefined;
+const token: string | undefined = (window as unknown as { __APP_TOKEN?: string }).__APP_TOKEN || undefined;
 const isNative = token !== undefined;
 
 // ---------------- real backend: ASP.NET Core MVC over loopback HTTP ----------------
 async function api<T = void>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(path, {
     method,
-    headers: { "X-Larp-Token": token!, ...(body !== undefined ? { "Content-Type": "application/json" } : {}) },
+    headers: { "X-App-Token": token!, ...(body !== undefined ? { "Content-Type": "application/json" } : {}) },
     body: body !== undefined ? JSON.stringify(body) : undefined,
     cache: "no-store",
   });
@@ -120,20 +120,20 @@ const native: Bridge = {
 };
 
 // ---------------- browser mock: lets the UI run (and be tested) with no backend ----------------
-const KEY = "larp.mock.config";
+const KEY = "launcher.mock.config";
 const bus = new EventTarget();
 const emit = (name: string, detail?: unknown) => bus.dispatchEvent(new CustomEvent(name, { detail }));
 
 export const mockLog: string[] = [];
-(globalThis as { __larpLog?: string[] }).__larpLog = mockLog;
+(globalThis as { __mockLog?: string[] }).__mockLog = mockLog;
 // browser-mock only: lets tests push events (e.g. "config:changed") into the UI
-(globalThis as { __larpEmit?: typeof emit }).__larpEmit = emit;
+(globalThis as { __mockEmit?: typeof emit }).__mockEmit = emit;
 
 const mockUpdate: UpdateState = { current: "0.0.0", installed: true, available: null, installing: false, percent: 0, error: null };
 
 const mock: Bridge = {
   native: false,
-  canWarp: "__larpWarp" in globalThis, // the video recorder moves its own pointer
+  canWarp: "__mockWarp" in globalThis, // the video recorder moves its own pointer
   async getConfig() {
     let raw = exampleConfig;
     try { raw = localStorage.getItem(KEY) ?? exampleConfig; } catch { /* storage blocked */ }
@@ -145,7 +145,7 @@ const mock: Bridge = {
   },
   async runNode(id, linger = 0) {
     mockLog.push(`run:${id}`);
-    const fail = (globalThis as { __larpFail?: string }).__larpFail; // tests: make the next starts fail
+    const fail = (globalThis as { __mockFail?: string }).__mockFail; // tests: make the next starts fail
     if (fail) throw new Error(fail);
     await new Promise((r) => setTimeout(r, linger));
     emit("menu:close");
@@ -153,18 +153,18 @@ const mock: Bridge = {
   async closeOverlay() { mockLog.push("close"); emit("menu:close"); },
   async overlayReady() { mockLog.push("ready"); },
   async overlayListening() {},
-  async warpCursor(x, y) { mockLog.push(`warp:${Math.round(x)},${Math.round(y)}`); (globalThis as { __larpWarp?: (s: string) => void }).__larpWarp?.(`${x},${y}`); },
-  async loadImage(path) { return (globalThis as { __larpImages?: Record<string, string> }).__larpImages?.[path] ?? path; },
+  async warpCursor(x, y) { mockLog.push(`warp:${Math.round(x)},${Math.round(y)}`); (globalThis as { __mockWarp?: (s: string) => void }).__mockWarp?.(`${x},${y}`); },
+  async loadImage(path) { return (globalThis as { __mockImages?: Record<string, string> }).__mockImages?.[path] ?? path; },
   async importImage(path) { return path; },
   async openSettings() { mockLog.push("settings"); },
   async openConfigDir() { mockLog.push("open-config-dir"); },
-  async getAutostart() { try { return localStorage.getItem("larp.mock.autostart") === "1"; } catch { return false; } },
-  async setAutostart(enabled) { try { localStorage.setItem("larp.mock.autostart", enabled ? "1" : "0"); } catch { /* ignore */ } mockLog.push(`autostart:${enabled}`); return enabled; },
+  async getAutostart() { try { return localStorage.getItem("launcher.mock.autostart") === "1"; } catch { return false; } },
+  async setAutostart(enabled) { try { localStorage.setItem("launcher.mock.autostart", enabled ? "1" : "0"); } catch { /* ignore */ } mockLog.push(`autostart:${enabled}`); return enabled; },
   async takeGuide() { return new URLSearchParams(location.search).get("guide"); },
   async getUpdate() { return mockUpdate; },
   async checkUpdate() { return mockUpdate; },
   async installUpdate() { mockLog.push("update"); },
-  async pickFile() { return (globalThis as { __larpPick?: string }).__larpPick ?? null; }, // what the file window would return, for recordings
+  async pickFile() { return (globalThis as { __mockPick?: string }).__mockPick ?? null; }, // what the file window would return, for recordings
   assetUrl: (p) => p,
   async on(event, cb) {
     const h = (e: Event) => cb((e as CustomEvent).detail);

@@ -92,7 +92,7 @@ the app:
 | You ran | `flick.exe` is in |
 |---|---|
 | The installer | `%LOCALAPPDATA%\Programs\FlickWheel\`, unless you chose another folder |
-| `start.cmd` or `npm run app` | `app\Larp.App\bin\Release\net10.0-windows\` |
+| `start.cmd` or `npm run app` | `app\Launcher.App\bin\Release\net10.0-windows\` |
 | `npm run app:build` | `publish\` |
 
 The first time it runs, the app adds that folder to your PATH, so you can type just `flick` from anywhere. Open a **new**
@@ -115,10 +115,6 @@ Behaviour or `flick behavior set --check-updates false`.
 
 New versions come from the project's GitHub page, and a download is only installed if it matches the checksum published
 there. The check sends nothing about you or your menu; GitHub sees your internet address, as any website does.
-
-Versions before 0.3.0 were called productivity.larp, and the command was `larp`. Updating one changes the name and the icon
-and keeps your menu, the folder it is installed in and "Start with Windows". `larp` goes on working as well. If you had
-pinned the app to the taskbar, pin it again.
 
 If you run the source code, get the newer source code and run `start.cmd` again.
 
@@ -600,15 +596,15 @@ there; let Windows remember them, as described above.
 
 | What | Where |
 |---|---|
-| Configuration | `%APPDATA%\larp.productivity\config.json` |
+| Configuration | `%APPDATA%\FlickWheel\config.json` |
 | Variables | `.env` in the same folder |
 | Pictures you picked | `images` in the same folder |
-| Backups | `Documents\productivity.larp\config-backups` |
+| Backups | `Documents\FlickWheel\config-backups` |
 
 The newest 100 versions of `config.json` are kept. If the file disappears, the app restores the newest backup by
 itself. `.env` and pictures are not backed up.
 
-Set the environment variable `LARP_CONFIG_DIR` to use another folder. Backups then go in a `backups` folder inside it.
+Set the environment variable `FLICKWHEEL_CONFIG_DIR` to use another folder. Backups then go in a `backups` folder inside it.
 
 **Moving to another PC:** copy the config folder, then run `flick validate` there to find paths that don't exist.
 

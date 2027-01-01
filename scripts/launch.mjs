@@ -6,13 +6,13 @@ import { resolve } from "node:path";
 import { brand } from "./brand.mjs";
 
 const root = resolve(import.meta.dirname, "..");
-const out = resolve(root, "app/Larp.App/bin/Release/net10.0-windows"), exe = resolve(out, brand.name + ".exe");
+const out = resolve(root, "app/Launcher.App/bin/Release/net10.0-windows"), exe = resolve(out, brand.name + ".exe");
 
 // a running copy locks the files that are about to be replaced
 const cli = [brand.command, ...brand.former.commands].map((c) => resolve(out, c + ".exe")).find((f) => existsSync(f));
 if (cli) spawnSync(cli, ["app", "quit"], { stdio: "ignore" });
 
-const b = spawnSync("dotnet", ["build", "app/Larp.App", "-c", "Release", "-nologo", "-v", "q"], { cwd: root, stdio: "inherit", shell: true });
+const b = spawnSync("dotnet", ["build", "app/Launcher.App", "-c", "Release", "-nologo", "-v", "q"], { cwd: root, stdio: "inherit", shell: true });
 if (b.status !== 0) {
   console.error(`\nBuild failed. If ${brand.name} is already running, quit it from its tray icon first (it locks its own files), then run this again.`);
   process.exit(b.status ?? 1);

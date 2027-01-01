@@ -10,13 +10,14 @@ export const brand = JSON.parse(read("brand/brand.json"));
 /** The same rule as Brand.InstallerOf in C#. */
 export const installerOf = (name) => `${name.replaceAll(" ", "-")}-setup.exe`;
 export const fill = (text) => text.replaceAll("{{name}}", brand.name).replaceAll("{{command}}", brand.command)
-  .replaceAll("{{installer}}", installerOf(brand.name)).replaceAll("{{repository}}", brand.repository);
+  .replaceAll("{{installer}}", installerOf(brand.name)).replaceAll("{{repository}}", brand.repository).replaceAll("{{variable}}", brand.name.toUpperCase().replace(/[^A-Z0-9]/g, "_") + "_CONFIG_DIR");
 
 /** Every generated text: file name to content. */
 export function pages() {
   const made = (from) => fill(read(from)).replace(/\r/g, "").trimEnd() + `\n\n<!-- Made from ${from} by \`npm run brand\`. Change the text there. -->\n`;
   return {
     "README.md": made("docs/src/README.md"), "docs/GUIDE.md": made("docs/src/GUIDE.md"), "docs/AI.md": made("docs/src/AI.md"),
+    ".env.example": fill(read("docs/src/env.example")).replace(/\r/g, ""),
     "docs/HOWTO.md": fill(howtoPage(JSON.parse(read("src/howto/guides.json")))),
   };
 }

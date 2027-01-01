@@ -48,10 +48,10 @@ Everything can be set up in the Settings window, or from the command line with `
 | Backend | **ASP.NET Core MVC** (.NET 10, C#) — controllers = the JSON API + live event stream; Razor views host the UI |
 | Windows shell | **C# WinForms** + **WebView2** — tray icon, low-level keyboard/mouse hooks, the overlay and settings windows |
 | Frontend | **React 19 + TypeScript + Vite** — the ring is plain SVG |
-| Core logic | `Larp.Core` — config model, `${ENV}` expansion, action runner, shortcut parser, trigger state machine (no Windows APIs) |
+| Core logic | `Launcher.Core` — config model, `${ENV}` expansion, action runner, shortcut parser, trigger state machine (no Windows APIs) |
 
 ```
-React UI (WebView2) ──HTTP + SSE──▶ ASP.NET Core MVC (Kestrel, 127.0.0.1) ──▶ Larp.Core
+React UI (WebView2) ──HTTP + SSE──▶ ASP.NET Core MVC (Kestrel, 127.0.0.1) ──▶ Launcher.Core
                                               ▲
                           Windows shell (hooks, windows, tray) implements IDesktop
 ```
@@ -88,8 +88,7 @@ npm run installer           # builds dist/{{installer}}
 `npm run installer` needs [Inno Setup](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`). The
 version comes from `package.json`: raise it for each release. Running a newer installer updates the app and keeps the menu.
 Installed copies offer the newest [release](https://github.com/{{repository}}/releases) by themselves. To publish one, make a
-release tagged `v` plus the version (`v0.3.0`) with the two installers that `npm run installer` names attached; copies from
-before 0.3.0 look for the old file name. To change the app's name, command or icon, see [brand/README.md](brand/README.md).
+release tagged `v` plus the version (`v0.4.0`) with `{{installer}}` from `dist` attached. To change the app's name, command or icon, see [brand/README.md](brand/README.md).
 For a silent install use `/VERYSILENT`, with `/DIR="folder"` and `/TASKS="desktopicon,startup"` if you want them.
 
 On first launch a starter menu is written and the Settings window opens. The app then lives in the tray.
@@ -115,7 +114,7 @@ once. Without a running app it edits `config.json` directly.
 
 | What | Where |
 |---|---|
-| Config | `%APPDATA%\larp.productivity\config.json` (override the folder with `LARP_CONFIG_DIR`) |
+| Config | `%APPDATA%\{{name}}\config.json` (override the folder with `{{variable}}`) |
 | Secrets | `.env` in that folder, or `./.env` when running from the repo, or real environment variables |
 
 Use secrets in the config as `${NAME}`, e.g. `"file": "${RDP_DIR}\\admin\\server1.rdp"`. A missing variable
@@ -139,12 +138,12 @@ A node with `children` is a sub-menu; a node with an `action` runs it. See [`con
 
 ```bash
 npm test                         # vitest: looks and their options, tree editing, guides
-dotnet test app/Larp.sln         # config, env, actions, shortcuts, trigger machine, store + the MVC API & security, the CLI
+dotnet test app/Launcher.sln         # config, env, actions, shortcuts, trigger machine, store + the MVC API & security, the CLI
 npm run dev                      # UI alone in a browser, mock backend: http://localhost:1420/?view=overlay
-npm run build && dotnet run --project app/Larp.DevHost   # REAL MVC backend + fake desktop, on any OS
+npm run build && dotnet run --project app/Launcher.DevHost   # REAL MVC backend + fake desktop, on any OS
 ```
 
-`Larp.DevHost` runs the actual MVC backend with a fake desktop, so the full stack (React → HTTP/SSE → controllers →
+`Launcher.DevHost` runs the actual MVC backend with a fake desktop, so the full stack (React → HTTP/SSE → controllers →
 core) can be developed and tested on Linux/macOS. Only the Windows shell (hooks, windows, tray) needs Windows to run;
 it compiles anywhere (`EnableWindowsTargeting`).
 
@@ -152,12 +151,12 @@ it compiles anywhere (`EnableWindowsTargeting`).
 
 ```
 src/                    React UI  (overlay/ = the ring, settings/ = the editor, lib/ = pure logic)
-app/Larp.Core/          config, env expansion, actions, shortcut + trigger logic   (net10.0)
-app/Larp.Web/           ASP.NET Core MVC: controllers, Razor views, SSE, security   (net10.0)
-app/Larp.Cli/           {{command}}.exe, the command line                                 (net10.0)
-app/Larp.App/           Windows shell: hooks, overlay, settings, tray               (net10.0-windows)
-app/Larp.DevHost/       MVC backend + fake desktop for dev/tests on any OS
-app/Larp.Tests/         xUnit
+app/Launcher.Core/          config, env expansion, actions, shortcut + trigger logic   (net10.0)
+app/Launcher.Web/           ASP.NET Core MVC: controllers, Razor views, SSE, security   (net10.0)
+app/Launcher.Cli/           {{command}}.exe, the command line                                 (net10.0)
+app/Launcher.App/           Windows shell: hooks, overlay, settings, tray               (net10.0-windows)
+app/Launcher.DevHost/       MVC backend + fake desktop for dev/tests on any OS
+app/Launcher.Tests/         xUnit
 installer/              the setup wizard (Inno Setup)
 docs/                   GUIDE.md (people), AI.md (AI assistants), both built into {{command}}.exe (`{{command}} docs`); HOWTO.md (guides with videos)
 src/howto/              the how-to guides (texts, page, when each step starts); videos are in public/howto

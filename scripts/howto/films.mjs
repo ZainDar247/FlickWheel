@@ -26,10 +26,10 @@ const DESKTOP = `<svg viewBox="0 0 960 600" width="100%" height="100%" preserveA
 /** The ring on a made-up desktop. */
 const desktop = async (r, change) => {
   await r.open("/?view=overlay", settings(change));
-  await r.js(`__larpEmit("menu:close");document.body.style.background="none";document.body.insertAdjacentHTML("afterbegin",${JSON.stringify(DESKTOP)});
+  await r.js(`__mockEmit("menu:close");document.body.style.background="none";document.body.insertAdjacentHTML("afterbegin",${JSON.stringify(DESKTOP)});
     window.__win=(t)=>{document.getElementById("__w")?.remove();if(t)document.body.insertAdjacentHTML("beforeend",'<div id="__w" style="position:fixed;left:330px;top:150px;width:440px;height:290px;border-radius:9px;background:#fff;box-shadow:0 16px 44px #0006;overflow:hidden;font:14px Segoe UI;color:#222;animation:w .18s ease-out"><style>@keyframes w{from{opacity:0;transform:scale(.94)}}</style><div style="background:#eee;padding:8px 13px">'+t+'</div></div>')}`);
 };
-const ring = (r, x, y) => r.js(`__larpEmit("menu:open",{x:${x},y:${y},w:innerWidth,h:innerHeight})`);
+const ring = (r, x, y) => r.js(`__mockEmit("menu:open",{x:${x},y:${y},w:innerWidth,h:innerHeight})`);
 const around = (cx, cy, i, n, d = 112) => [cx + d * Math.sin((2 * Math.PI * i) / n), cy - d * Math.cos((2 * Math.PI * i) / n)];
 
 export const films = {
@@ -37,13 +37,13 @@ export const films = {
     const [cx, cy] = [540, 300];
     await desktop(r); await r.begin(); await r.move([cx, cy], 10); await r.wait(300);
     await r.step(); await r.wait(500); await r.keys("Ctrl+Shift+Z"); await r.wait(350); await ring(r, cx, cy); await r.wait(700); await r.zoom([cx - 210, cy - 200, 420, 400], 1.6);
-    await r.step(); r.poster(); await r.js(`const c=JSON.parse(localStorage.getItem("larp.mock.config"));c.behavior.dwellMs=5000;localStorage.setItem("larp.mock.config",JSON.stringify(c));__larpEmit("config:changed")`); for (const i of [0, 1, 5, 4]) { await r.move(around(cx, cy, i, 6), 420); await r.wait(480); } await r.move([cx, cy], 300);
-    await r.step(); await r.js(`const c=JSON.parse(localStorage.getItem("larp.mock.config"));c.behavior.dwellMs=600;localStorage.setItem("larp.mock.config",JSON.stringify(c));__larpEmit("config:changed")`); await r.move(around(cx, cy, 2, 6), 600); await r.wait(1500);
+    await r.step(); r.poster(); await r.js(`const c=JSON.parse(localStorage.getItem("launcher.mock.config"));c.behavior.dwellMs=5000;localStorage.setItem("launcher.mock.config",JSON.stringify(c));__mockEmit("config:changed")`); for (const i of [0, 1, 5, 4]) { await r.move(around(cx, cy, i, 6), 420); await r.wait(480); } await r.move([cx, cy], 300);
+    await r.step(); await r.js(`const c=JSON.parse(localStorage.getItem("launcher.mock.config"));c.behavior.dwellMs=600;localStorage.setItem("launcher.mock.config",JSON.stringify(c));__mockEmit("config:changed")`); await r.move(around(cx, cy, 2, 6), 600); await r.wait(1500);
     await r.step(); await r.move([cx, cy], 300); await r.click(undefined, 700);
     await r.step(); await r.move(around(cx, cy, 2, 6), 450); await r.wait(900); await r.move(around(cx, cy, 0, 3), 450); await r.wait(900); await r.js(`__win("Notepad")`); await r.zoom();
   },
   async "add-app"(r) {
-    await start(r); await r.step(); await r.wait(400); await r.js(`window.__larpPick="C:\\\\Users\\\\Me\\\\Documents\\\\Invoices.xlsx"`);
+    await start(r); await r.step(); await r.wait(400); await r.js(`window.__mockPick="C:\\\\Users\\\\Me\\\\Documents\\\\Invoices.xlsx"`);
     await newItem(r, "Invoices"); await r.step(); await r.move(".kind.on"); await r.wait(500); await r.click(button("Browse…", ".details"), 900); await r.step(); await save(r); r.poster(); await r.wait(600);
   },
   async "add-website"(r) {
@@ -60,7 +60,7 @@ export const films = {
   },
   async "remote-desktop"(r) {
     await r.open("/scripts/howto/stage.html"); await r.js(`scene.files([["server1.rdp","",""]])`); await r.move([300, 480], 10); await r.begin(); await r.step(); await r.wait(500); await r.js(`await scene.computer(0,"server1")`); await r.js(`const d=document.querySelectorAll(".f div")[1];d.classList.add("hot");for(const c of "Administrator"){d.append(c);await new Promise(r=>setTimeout(r,45))}d.classList.remove("hot")`);
-    await r.step(); await r.open("/?view=settings", settings()); await r.js(`window.__larpPick="C:\\\\rdp\\\\server1.rdp"`); await r.click(button("Item", ".toolbar"), 400); await r.zoom(".details", 1.6); await r.fill(field("Label"), "Server 1");
+    await r.step(); await r.open("/?view=settings", settings()); await r.js(`window.__mockPick="C:\\\\rdp\\\\server1.rdp"`); await r.click(button("Item", ".toolbar"), 400); await r.zoom(".details", 1.6); await r.fill(field("Label"), "Server 1");
     await r.step(); await r.click(button("Remote desktop", ".kinds"), 600); await r.click(button("Browse…", ".details"), 800); r.poster(); await r.step(); await save(r);
   },
   async "rdp-accounts"(r) {
@@ -68,7 +68,7 @@ export const films = {
     await r.step(); await r.js(`await scene.write("192.168.1.50  office-admin\\n192.168.1.50  office-anna")`);
     await r.step(); await r.js(`scene.files([["admin.rdp","192.168.1.50:3390","Administrator"],["anna.rdp","192.168.1.50:3390","anna"]])`); await r.wait(900); await r.js(`await scene.computer(0,"office-admin:3390")`); await r.js(`await scene.computer(1,"office-anna:3390")`);
     await r.step(); await r.open("/?view=settings", settings((c) => { c.menu = [{ id: "office", label: "Office", icon: "Building", children: [] }, ...c.menu.slice(0, 3)]; }));
-    for (const [n, f] of [["Admin", "admin"], ["Anna", "anna"]]) { await r.click(row("office"), 200); await r.js(`window.__larpPick="C:\\\\rdp\\\\${f}.rdp"`); await r.click(button("Item", ".toolbar"), 250); await r.js("document.querySelector('.details').scrollTo(0,0)"); await r.fill(field("Label"), n); await r.click(button("Remote desktop", ".kinds"), 300); await r.click(button("Browse…", ".details"), 400); }
+    for (const [n, f] of [["Admin", "admin"], ["Anna", "anna"]]) { await r.click(row("office"), 200); await r.js(`window.__mockPick="C:\\\\rdp\\\\${f}.rdp"`); await r.click(button("Item", ".toolbar"), 250); await r.js("document.querySelector('.details').scrollTo(0,0)"); await r.fill(field("Label"), n); await r.click(button("Remote desktop", ".kinds"), 300); await r.click(button("Browse…", ".details"), 400); }
     await r.click(button("Save", ".actions"), 500); await r.step(); await r.open("/scripts/howto/stage.html"); await r.js("scene.map()"); r.poster(); await r.wait(1200);
   },
   async "run-command"(r) {
@@ -77,7 +77,7 @@ export const films = {
   },
   async icons(r) {
     await start(r); await r.step(); await r.click(row("music"), 500); await r.step(); await r.zoom(".details", 1.6); await r.click(`js:document.querySelector(".icon-picker .btn")`, 400); await r.type("guitar"); await r.wait(500); r.poster(); await r.click('.icon-cell[title="Guitar"]', 700);
-    await r.step(); await r.js(`const s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#12a594"/><path d="M26 44V20l20-4v24" fill="none" stroke="#fff" stroke-width="5"/><circle cx="21" cy="44" r="6" fill="#fff"/><circle cx="41" cy="40" r="6" fill="#fff"/></svg>';window.__larpPick="images/music.png";window.__larpImages={"images/music.png":"data:image/svg+xml;base64,"+btoa(s)}`); await r.click(`js:[...document.querySelectorAll(".field")].find(f=>f.querySelector(".field-label")?.textContent==="Image").querySelector(".btn")`, 900);
+    await r.step(); await r.js(`const s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#12a594"/><path d="M26 44V20l20-4v24" fill="none" stroke="#fff" stroke-width="5"/><circle cx="21" cy="44" r="6" fill="#fff"/><circle cx="41" cy="40" r="6" fill="#fff"/></svg>';window.__mockPick="images/music.png";window.__mockImages={"images/music.png":"data:image/svg+xml;base64,"+btoa(s)}`); await r.click(`js:[...document.querySelectorAll(".field")].find(f=>f.querySelector(".field-label")?.textContent==="Image").querySelector(".btn")`, 900);
     await r.step(); await r.move(field("Slice colour")); await r.fill(field("Slice colour"), "#12a594"); await r.step(); await save(r);
   },
   async shortcut(r) {
@@ -106,19 +106,19 @@ export const films = {
   },
   async undo(r) {
     await start(r); await r.step(); await r.click(row("music"), 250); await r.click('[aria-label="Delete"]', 700); await r.click(button("Undo", ".actions"), 800); await r.step(); await r.click(row("mail"), 250); await r.click('[aria-label="Delete"]', 400); await r.click(row("calendar"), 200); await r.click('[aria-label="Delete"]', 500); await r.click(button("Revert", ".actions"), 800);
-    for (const a of [["config", "reset", "--force"], ["theme", "detent"], ["add", "item", "News", "--url", "https://news.example.com"], ["remove", "web"]]) r.larp(...a);
-    await r.step(); await r.open("/scripts/howto/stage.html"); await r.js("scene.terminal()"); await r.js(`await scene.run("${brand.command} undo",${JSON.stringify(r.larp("undo"))})`); await r.wait(900); r.poster();
-    await r.step(); await r.js(`await scene.run("${brand.command} backup list",${JSON.stringify(r.larp("backup", "list").split("\n").slice(0, 5).join("\n"))})`); await r.wait(900); await r.js(`await scene.run("${brand.command} backup restore 3",${JSON.stringify(r.larp("backup", "restore", "3"))})`);
+    for (const a of [["config", "reset", "--force"], ["theme", "detent"], ["add", "item", "News", "--url", "https://news.example.com"], ["remove", "web"]]) r.cli(...a);
+    await r.step(); await r.open("/scripts/howto/stage.html"); await r.js("scene.terminal()"); await r.js(`await scene.run("${brand.command} undo",${JSON.stringify(r.cli("undo"))})`); await r.wait(900); r.poster();
+    await r.step(); await r.js(`await scene.run("${brand.command} backup list",${JSON.stringify(r.cli("backup", "list").split("\n").slice(0, 5).join("\n"))})`); await r.wait(900); await r.js(`await scene.run("${brand.command} backup restore 3",${JSON.stringify(r.cli("backup", "restore", "3"))})`);
   },
   async "command-line"(r) {
-    const say = async (c, ...a) => r.js(`await scene.run(${JSON.stringify(c)},${JSON.stringify(r.larp(...a))})`);
-    r.larp("config", "reset", "--force");
+    const say = async (c, ...a) => r.js(`await scene.run(${JSON.stringify(c)},${JSON.stringify(r.cli(...a))})`);
+    r.cli("config", "reset", "--force");
     await r.open("/scripts/howto/stage.html"); await r.js("scene.terminal()"); await r.move([850, 560], 10); await r.begin(); await r.step(); await r.wait(300); await say(`${brand.command} list`, "list"); await r.step(); await say(`${brand.command} add item --label "Notes" --command notepad.exe`, "add", "item", "--label", "Notes", "--command", "notepad.exe"); await r.wait(500); await say(`${brand.command} list`, "list"); r.poster();
-    await r.step(); await r.js("scene.clear()"); await r.js(`await scene.run("${brand.command} help add",${JSON.stringify(r.larp("help", "add").split("\n").slice(0, 11).join("\n"))})`); await r.step(); await r.js("scene.terminal('AI assistant')"); await r.js(`const p=document.querySelector(".term pre");const say=async(who,t,c)=>{const d=document.createElement("div");d.innerHTML="<"+c+">"+who+"</"+c+"> <span></span>";d.style.marginBottom="12px";p.append(d);for(const w of t.split(" ")){d.lastChild.append(w+" ");await new Promise(r=>setTimeout(r,70))}await new Promise(r=>setTimeout(r,350))};await say("You","Run ${brand.command} docs ai. Then add a folder Clients with these three RDP files in it.","b");await say("Assistant","Done: a folder Clients with Acme, Birch and Cedar is in your ring.","i")`);
+    await r.step(); await r.js("scene.clear()"); await r.js(`await scene.run("${brand.command} help add",${JSON.stringify(r.cli("help", "add").split("\n").slice(0, 11).join("\n"))})`); await r.step(); await r.js("scene.terminal('AI assistant')"); await r.js(`const p=document.querySelector(".term pre");const say=async(who,t,c)=>{const d=document.createElement("div");d.innerHTML="<"+c+">"+who+"</"+c+"> <span></span>";d.style.marginBottom="12px";p.append(d);for(const w of t.split(" ")){d.lastChild.append(w+" ");await new Promise(r=>setTimeout(r,70))}await new Promise(r=>setTimeout(r,350))};await say("You","Run ${brand.command} docs ai. Then add a folder Clients with these three RDP files in it.","b");await say("Assistant","Done: a folder Clients with Acme, Birch and Cedar is in your ring.","i")`);
   },
   async "startup-updates"(r) {
     const check = (t) => `js:[...document.querySelectorAll(".check")].find(c=>c.textContent.includes(${JSON.stringify(t)})).querySelector("input")`;
     await start(r); await r.step(); await tab(r, "Behaviour"); await r.step(); await r.move(check(`Start ${brand.name}`), 700); await r.zoom([215, 200, 600, 380], 1.5); await r.click(undefined, 800); await r.step(); await r.click(button("Check now"), 1200); await r.step(); await r.zoom();
-    await r.js(`__larpEmit("update:changed",{current:"0.3.0",installed:true,available:"0.4.0",installing:false,percent:0,error:null});document.querySelector(".content").scrollTo(0,0)`); await r.wait(500); r.poster(); await r.move(button("Update", ".banner"), 900); await r.wait(600);
+    await r.js(`__mockEmit("update:changed",{current:"0.3.0",installed:true,available:"0.4.0",installing:false,percent:0,error:null});document.querySelector(".content").scrollTo(0,0)`); await r.wait(500); r.poster(); await r.move(button("Update", ".banner"), 900); await r.wait(600);
   },
 };

@@ -10,7 +10,7 @@ export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export async function launch(width = 960, height = 600, scale = 1) {
   const exe = [process.env.EDGE, "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Microsoft/Edge/Application/msedge.exe"].find((p) => p && existsSync(p));
   if (!exe) throw new Error("Microsoft Edge was not found; set EDGE to msedge.exe");
-  const dir = mkdtempSync(join(tmpdir(), "larp-howto-"));
+  const dir = mkdtempSync(join(tmpdir(), "launcher-howto-"));
   const proc = spawn(exe, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${dir}`, "--no-first-run", "--test-type", "--disable-infobars", "--disable-extensions", "--hide-scrollbars", `--force-device-scale-factor=${scale}`, `--window-size=${width + 200},${height + 300}`, "--force-color-profile=srgb",
     "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "about:blank"], { stdio: "ignore" });
   let port;
