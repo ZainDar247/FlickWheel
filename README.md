@@ -2,15 +2,30 @@
 
 https://github.com/user-attachments/assets/f78c2ef8-1faa-487d-94f5-df5dbd354b10
 
-A global **radial-menu launcher** for Windows. Press a trigger (default **Ctrl+Shift+Z**) and a ring of your own
-choices appears around the cursor. Rest the pointer on a slice and it fires — open an RDP file, start a program,
-open a URL — or descends into a sub-menu. Everything (layers, actions, icons, theme, trigger) is configurable
-from a built-in Settings window, or from the command line with `flick`.
+[<img src="docs/download.svg" alt="Download for Windows" width="330">](https://github.com/ZainDar247/FlickWheel/releases/latest/download/FlickWheel-setup.exe)
 
-- **[The complete guide](docs/GUIDE.md)**: what it does, how to set it up, every command, and
-  [several RDP accounts on one computer](docs/GUIDE.md#several-accounts-on-the-same-computer)
-- **[How-to guides with videos](docs/HOWTO.md)**: the most common tasks, also behind the **?** in Settings
+Free, for Windows 10 and 11. No account and no administrator rights needed.
+<sub>The installer isn't signed yet, so Windows may say "Windows protected your PC": choose **More info**, then **Run anyway**.</sub>
+
+**Press a shortcut, and everything you use appears in a ring around your pointer.** Point at what you want, and it opens.
+No digging through the Start menu, the desktop or folders in folders.
+
+- **Everything in one place:** apps, files, folders, websites, remote desktops and commands
+- **Folders inside the ring,** as many and as deep as you like
+- **Five looks,** each with its own colours, sizes, text and effects to change
+- **Your menu stays on your PC.** It is an ordinary file, and the last 100 versions you saved can be brought back
+
+**New here?** Install it, press **Ctrl+Shift+Z**, and point. The [short guides with videos](docs/HOWTO.md) show the rest; they are also
+behind every **?** in Settings.
+
+## Guides
+
+- **[How-to guides with videos](docs/HOWTO.md)**: the most common tasks, step by step
+- **[The complete guide](docs/GUIDE.md)**: everything it does and every command, including
+  [several remote desktop accounts on one computer](docs/GUIDE.md#several-accounts-on-the-same-computer)
 - **[Guide for AI assistants](docs/AI.md)**: hand this to your AI and let it build your menu
+
+Everything can be set up in the Settings window, or from the command line with `flick`.
 
 ## How it behaves
 
