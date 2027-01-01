@@ -26,15 +26,16 @@ const FONTS = {
   "09-origami": () => font("Zen Maru", "zen-maru-gothic-latin-500-normal.woff2", 500) + font("Zen Maru", "zen-maru-gothic-latin-700-normal.woff2", 700),
   "10-rose": () => font("Grenze", "grenze-latin-500-normal.woff2", 500) + font("Gotisch", "grenze-gotisch-latin-wght-normal.woff2", "100 900"),
   "11-departures": () => FONTS["02-detent"](),
-  "12-quest": () => font("Pixelify", "pixelify-sans-latin-wght-normal.woff2", "400 700"),
+  "12-quest": () => font("Jersey", "jersey-15-latin-400-normal.woff2", "400 700"),
   "13-riot": () => FONTS["04-headline"](),
   "14-astrolabe": () => font("Marcellus", "marcellus-latin-400-normal.woff2", 400),
   "06-ferro": () => font("Rubik", "rubik-latin-wght-normal.woff2", "300 900"),
 };
-const names = readdirSync(src).filter((f) => /^\d\d-.*\.js$/.test(f)).map((f) => f.slice(0, -3)).sort();
+const names = readdirSync(src).filter((f) => /^\d\d-[a-z]+\.js$/.test(f)).map((f) => f.slice(0, -3)).sort();
 for (const n of names) {
   const late = n > "07"; // second round: shared Settings pages
-  const js = (late ? read("pages.js") : "") + read(n + ".js"), css = (late ? read("pages.css") : "") + read(n + ".css"), used = {};
+  const own = existsSync(join(src, n + ".room.js"));
+  const js = (late ? read("pages.js") : "") + read(n + ".js") + (own ? read("studio.js") + read(n + ".room.js") : ""), css = (late ? read("pages.css") : "") + read(n + ".css") + (own ? read("studio.css") + read(n + ".room.css") : ""), used = {};
   for (const [, w] of (core + js).matchAll(/"([A-Z][A-Za-z0-9]*)"/g)) if (await iconFor(w)) used[w] = icons[w];
   const title = /no: "\d\d", name: "([^"]+)"/.exec(js)[1];
   writeFileSync(join(out, n + ".html"), `<!DOCTYPE html>

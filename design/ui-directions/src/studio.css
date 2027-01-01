@@ -1,0 +1,5 @@
+
+#settings.room{inset:0 0 44px;overflow:hidden;background:none}.room button{cursor:pointer;color:inherit;border:0;background:none;padding:0}.room button:disabled{cursor:default}.room h1,.room h2,.room p{margin:0}.room [data-drag]{touch-action:none}.room{user-select:none;-webkit-user-select:none}.room input{user-select:text;-webkit-user-select:text;min-width:0}
+.ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;display:flex;gap:8px;align-items:center;white-space:nowrap}body.dragging *{cursor:grabbing!important}.more{position:absolute;z-index:30;width:300px}
+[data-dial]{touch-action:none;cursor:grab}
+.embed #settings.room{inset:0}

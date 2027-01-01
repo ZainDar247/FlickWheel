@@ -23,6 +23,23 @@ FlickWheel can switch between looks, so these don't compete: any number can be a
 
 How each one opens, reacts, chooses and closes, with timings, is in the gallery and in [`src/directions.mjs`](src/directions.mjs). Screenshots are in `shots/`: `-ring`, `-hover`, `-folder`, `-settings` and `-alt` (the other colour mode, twelve items, busy screen).
 
+### Their Settings windows
+
+Pebble, Rose, Departures, Quest, Riot and Astrolabe have been chosen for the app. Each has a Settings window with its own way of working, not one layout in six colours. All six can be used on one page: [`settings.html`](settings.html). Pictures: `shots/overview-settings.png`, and `-settings` and `-settings-2` per look.
+
+| | Idea | The menu | The options |
+|---|---|---|---|
+| **Pebble** | A conversation | A big pebble; the chosen item grows out of it | One paragraph whose words you change |
+| **Rose** | A building | The ring is the rose window, every folder a window below it | A bell, a candle, the sky and small candles |
+| **Departures** | A timetable | A departures board; choosing a row prints its ticket | The station clock, signals and a train on a platform |
+| **Quest** | A role-playing game | An inventory with chests | A battle config, and save slots for earlier versions |
+| **Riot** | A punk zine | A gig poster, first on the ring at the top of the bill | Rules with the unwanted options scratched out |
+| **Astrolabe** | A star map | Every folder is a constellation, all on one screen | Brass dials below the map |
+
+Working in all six: choosing, renaming, type and target, icons, adding, folders, copying, deleting, dragging to reorder and into folders, the shortcut, mouse button, press or hold, resting or clicking, rest time, size, light and dark, the on/off options, Undo, Revert and Save. Checked with an automated run, and looked at from 1180 × 736 down to 900 × 600.
+
+Not in the samples, and still to be given a place in each design: picking a look and its many customization options, pictures and emoji, arguments and terminal options of a command, several shortcuts at once, updates, help, and the settings file. The idea is that each window gets its own frame for these, while the rarely used ones keep one shared form.
+
 ### Adding one to the app
 
 The prototypes draw through the same calls as the looks in `src/looks/` (open, highlight, level, fire, close, error, frame). One new look means: its file in `src/looks/`, registering it in `src/lib/looks.ts` and `LookRing.tsx`, colours in `looks.css`, a frame and skin for Settings (`Shell.tsx`, `skins.css`), its options in `options.json`, its name in the command line help (`app/Launcher.Cli`), and the guide. Still to design for each: pictures and emoji as icons, and which of the existing customization options apply.
@@ -110,10 +127,10 @@ Not checked: WebView2 or a real Windows desktop, several monitors, display scali
 
 ## Files
 
-`src/` holds the sources: `core.js` (shared menu, input and demo bar), one `.js` and `.css` per look, `pages.js` (the Settings pages of the second round) and `directions.mjs` (all texts). After a change, run `npm install` in the repository root and then:
+`src/` holds the sources: `core.js` (shared menu, input and demo bar), one `.js` and `.css` per look, `pages.js` (the plain Settings pages of Atlas and Origami), `studio.js` and `*.room.*` (the Settings windows of the six chosen looks) and `directions.mjs` (all texts). After a change, run `npm install` in the repository root and then:
 
 ```bash
-node design/ui-directions/src/build.mjs && node design/ui-directions/src/gallery.mjs
+node design/ui-directions/src/build.mjs && node design/ui-directions/src/gallery.mjs && node design/ui-directions/src/settings-page.mjs
 ```
 
-Icons are from Lucide (ISC). The embedded fonts, Barlow Semi Condensed, Hanken Grotesk, Archivo, Bricolage Grotesque, Rubik, Alegreya Sans, Zen Maru Gothic, Grenze, Grenze Gotisch, Pixelify Sans and Marcellus, are under the SIL Open Font License.
+Icons are from Lucide (ISC). The embedded fonts, Barlow Semi Condensed, Hanken Grotesk, Archivo, Bricolage Grotesque, Rubik, Alegreya Sans, Zen Maru Gothic, Grenze, Grenze Gotisch, Jersey 15 and Marcellus, are under the SIL Open Font License.

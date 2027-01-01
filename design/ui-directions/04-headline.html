@@ -341,6 +341,7 @@ const FIELD = {
 };
 let setEngine;
 function renderSettings() {
+  if (DESIGN.room) return studio.render();
   const host = document.getElementById("settings"); const sel = find(S.sel) || nodes()[2] || nodes()[0]; S.sel = sel ? sel.n.id : null; S.cur = sel;
   const sc = [...host.querySelectorAll("[data-scroll]")].map((x) => [x.scrollTop, x.scrollLeft]);
   host.innerHTML = DESIGN.settings(S, FIELD);
@@ -355,6 +356,7 @@ function renderSettings() {
   if (DESIGN.afterSettings) DESIGN.afterSettings(host);
 }
 function bindSettings() {
+  if (DESIGN.room) return studio.bind();
   const host = document.getElementById("settings");
   host.addEventListener("click", (e) => {
     const t = e.target.closest("[data-pick],[data-nav],[data-val],[data-tog],[data-act]"); if (!t || t.closest("[data-preview]")) return;
