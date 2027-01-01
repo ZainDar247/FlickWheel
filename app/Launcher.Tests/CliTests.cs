@@ -351,11 +351,14 @@ public class CliSettingsTests : IDisposable
         Assert.Equal("light", (string)_c.Ok("theme", "show")["theme"]!["mode"]!);
         _c.Ok("theme", "set", "--look", "ferro", "--mode", "light"); Assert.Equal("ferro", Look());
         _c.Ok("theme", "ocean"); Assert.Equal("ferro", Look()); // a set of colours, for the look in use
+        _c.Ok("theme", "rose"); Assert.Equal("rose", Look()); // the look, not the set of colours of the same name
+        _c.Ok("theme", "ferro");
         _c.Fails(2, "theme", "set", "--look", "nope");
 
         string Window() => (string)_c.Ok("theme", "show")["theme"]!["settingsLook"]!;
         Assert.Equal("same", Window());
         _c.Ok("theme", "set", "--settings-look", "fan"); Assert.Equal("fan", Window()); Assert.Equal("ferro", Look());
+        _c.Ok("theme", "set", "--settings-look", "astrolabe"); Assert.Equal("astrolabe", Window());
         _c.Ok("theme", "set", "--settings-look", "same"); Assert.Equal("same", Window());
 
         Assert.False((bool)_c.Ok("behavior", "show")["behavior"]!["saveMemory"]!);

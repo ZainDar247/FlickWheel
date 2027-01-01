@@ -73,7 +73,7 @@ export function Shell(p: ShellProps) {
     }
     case "headline":
       return <Bands {...p} />;
-    case "fan":
+    default: // Fan, and a room whose configuration can't be read
       return (
         <div className="settings">
           <header className="top"><Brand /><Tabs tab={p.tab} setTab={p.setTab} /><span className="spacer" /><Status status={p.status} /><Dot dirty={p.dirty} />{p.actions}</header>

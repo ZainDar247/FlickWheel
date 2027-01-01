@@ -34,3 +34,15 @@ export function inkOn(css: string): string {
   const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.19 ? "#141210" : "#fff";
 }
+
+// ---------------- Rose, Quest: other colours for the same places ----------------
+/** Stained glass, as [hue, chroma]. */
+export const GLASS: [hue: number, chroma: number][] = [[25, 0.17], [255, 0.16], [150, 0.13], [75, 0.15], [310, 0.16], [205, 0.12], [45, 0.16], [280, 0.17], [125, 0.13], [5, 0.17], [225, 0.14], [95, 0.14]];
+const place = (menu: NodeT[], id: string, perLevel: number) => { const p = placeOf(menu, id); return p ? p[0] + p[1] * perLevel : 9; };
+/** The glass for an item, or number `n` of the glasses. */
+export function glassOf(menu: NodeT[], id: string | undefined, n = id ? place(menu, id, 3) : 9): string {
+  const [h, c] = GLASS[n % GLASS.length];
+  return `oklch(0.75 ${c} ${h})`;
+}
+const PIXELS = ["#e0503c", "#3d7be0", "#3aa655", "#d99a1c", "#9a5bd0", "#1f9fa8", "#d85f95", "#8a6a48", "#5b6cf0", "#6f9a1f", "#c8642a", "#4c8a8a"];
+export const pixelColour = (menu: NodeT[], id: string) => PIXELS[place(menu, id, 4) % PIXELS.length];

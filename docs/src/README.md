@@ -12,7 +12,7 @@ No digging through the Start menu, the desktop or folders in folders.
 
 - **Everything in one place:** apps, files, folders, websites, remote desktops and commands
 - **Folders inside the ring,** as many and as deep as you like
-- **Five looks,** each with its own colours, sizes, text and effects to change
+- **Eleven looks,** each with its own colours, sizes, text and effects to change
 - **Your menu stays on your PC.** It is an ordinary file, and the last 100 versions you saved can be brought back
 
 **New here?** Install it, press **Ctrl+Shift+Z**, and point. The [short guides with videos](docs/HOWTO.md) show the rest; they are also
@@ -33,7 +33,7 @@ Everything can be set up in the Settings window, or from the command line with `
   so the app underneath never receives your `Ctrl+Shift+Z` (or your middle-click).
 - **Hover = select.** A slice fires after a short, configurable dwell (default 300 ms). Clicking a slice fires it instantly.
 - **The pointer can't leave the menu:** selection depends on the *angle* from the centre, so every direction maps to a slice.
-- **Looks:** Quiet (the default), Detent, Headline, Fan or Ferro. Switch any time in Settings > Appearance, and change the colours, sizes, text and effects of each.
+- **Looks:** Quiet (the default), Detent, Headline, Fan, Ferro, Pebble, Rose, Departures, Quest, Riot or Astrolabe. Switch any time in Settings > Appearance, and change the colours, sizes, text and effects of each.
 - **Layers:** a folder slice opens the next ring and re-centres the cursor. The centre (or `Backspace`) goes back.
 - **Close:** click the centre of the first ring, press `Esc`, or let an action finish — the menu closes itself.
 - **Keyboard:** `←`/`↑` `→`/`↓`/`Tab` move around the ring, `Enter` selects, `Backspace` goes back.

@@ -16,7 +16,7 @@ import starterConfig from "../../config.starter.json?raw";
 type P = { cfg: Config; setCfg: (c: Config) => void };
 
 // ---------------- Trigger ----------------
-function keyName(e: KeyboardEvent): string | null {
+export function keyName(e: KeyboardEvent): string | null {
   if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return null;
   if (/^Key[A-Z]$/.test(e.code)) return e.code.slice(3);
   if (/^Digit\d$/.test(e.code)) return e.code.slice(5);

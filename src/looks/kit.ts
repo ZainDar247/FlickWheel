@@ -120,3 +120,7 @@ export function iconShapes(name: string): string | null {
 /** An icon centred on 0,0. */
 export const iconG = (name: string, size: number, sw = 1.75) =>
   `<g transform="scale(${f1(size / 24)}) translate(-12 -12)" fill="none" stroke="currentColor" stroke-width="${f1((sw * 24) / size)}" stroke-linecap="round" stroke-linejoin="round">${iconShapes(name) ?? iconShapes("Circle")}</g>`;
+/** Repeatable "random" numbers from 0 to 1, for things that should look irregular but always the same. */
+export const rnd = (i: number) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+/** Points as an SVG path. */
+export const poly = (pts: [number, number][]) => `M${pts.map((p) => p.map(f1).join(" ")).join("L")}Z`;

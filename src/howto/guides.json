@@ -61,8 +61,8 @@
     "commands": ["{{command}} trigger set 1 --key \"Ctrl+Alt+Space\"", "{{command}} trigger add --mouse middle"]
   },
   {
-    "id": "looks", "title": "Change how the ring looks", "tab": "appearance", "words": "theme quiet detent headline fan ferro design size dark light color",
-    "summary": "Five looks, light or dark, in the size you like.",
+    "id": "looks", "title": "Change how the ring looks", "tab": "appearance", "words": "theme quiet detent headline fan ferro pebble rose departures quest riot astrolabe design size dark light color",
+    "summary": "Eleven looks, light or dark, in the size you like.",
     "steps": ["Go to Appearance. The looks are on the left.", "Click one and try it in the preview.", "Choose light or dark.", "Drag Overall size until it suits you.", "Press Save."],
     "commands": ["{{command}} theme looks", "{{command}} theme detent", "{{command}} theme set --mode dark --scale 90"]
   },

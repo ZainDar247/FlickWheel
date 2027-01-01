@@ -28,6 +28,9 @@ export interface UpdateState {
 
 export type BridgeEvent = "menu:open" | "menu:close" | "config:changed" | "update:changed" | "guide:open";
 
+/** An earlier saved version of the configuration. */
+export interface SavedVersion { name: string; saved: string; raw: string }
+
 export interface Bridge {
   /** false when running in a plain browser (npm run dev) with a mock backend. */
   native: boolean;
@@ -35,6 +38,8 @@ export interface Bridge {
   canWarp: boolean;
   getConfig(): Promise<ConfigPayload>;
   saveConfig(json: string): Promise<void>;
+  /** The newest saved versions, newest first; the first one is usually what is saved now. */
+  history(take: number): Promise<SavedVersion[]>;
   /** `linger`: how long the window stays after a start that worked, to confirm the choice (ms). */
   runNode(id: string, linger?: number): Promise<void>;
   closeOverlay(): Promise<void>;
@@ -90,6 +95,7 @@ const native: Bridge = {
   canWarp: true,
   getConfig: () => api("GET", "/api/config"),
   saveConfig: (json) => api("PUT", "/api/config", { json }),
+  history: (take) => api("GET", `/api/config/history?take=${take}`),
   runNode: (id, linger = 0) => api("POST", `/api/run/${encodeURIComponent(id)}?linger=${Math.round(linger)}`),
   closeOverlay: () => api("POST", "/api/overlay/close"),
   overlayReady: () => api("POST", "/api/overlay/ready"),
@@ -129,6 +135,7 @@ export const mockLog: string[] = [];
 // browser-mock only: lets tests push events (e.g. "config:changed") into the UI
 (globalThis as { __mockEmit?: typeof emit }).__mockEmit = emit;
 
+const mockSaves: SavedVersion[] = [];
 const mockUpdate: UpdateState = { current: "0.0.0", installed: true, available: null, installing: false, percent: 0, error: null };
 
 const mock: Bridge = {
@@ -139,7 +146,9 @@ const mock: Bridge = {
     try { raw = localStorage.getItem(KEY) ?? exampleConfig; } catch { /* storage blocked */ }
     return { raw, error: null, configDir: "(browser mock)", firstRun: false };
   },
+  async history(take) { const now = (await mock.getConfig()).raw; return [...mockSaves, { name: "start", saved: new Date(Date.now() - 2 * 864e5).toISOString(), raw: mockSaves.length ? mockSaves[0].raw : now }].slice(0, take); },
   async saveConfig(json) {
+    mockSaves.unshift({ name: `save-${mockSaves.length + 1}`, saved: new Date().toISOString(), raw: json });
     try { localStorage.setItem(KEY, json); } catch { /* ignore */ }
     emit("config:changed");
   },

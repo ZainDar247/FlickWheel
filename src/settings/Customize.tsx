@@ -7,9 +7,10 @@ import { plain } from "../looks/palette";
 
 /** Which of a look's own colours (the variables in looks.css) an option replaces; "" where every item brings its own. */
 const SOURCE: Record<string, Partial<Record<LookId, string>>> = {
-  ring: { quiet: "--face", detent: "--body", headline: "--pap", fan: "", ferro: "--liq" }, centre: { quiet: "--inn", detent: "--dface", headline: "--pap", fan: "--hub" },
-  accent: { quiet: "--acc", detent: "--or", headline: "", fan: "", ferro: "--hot" }, border: { quiet: "--edge", detent: "--edge", headline: "", fan: "--edge", ferro: "--eln" },
-  text: { quiet: "--ink", detent: "--ink", headline: "--ink", fan: "--ink", ferro: "--ink" }, dial: { detent: "--coll" }, keys: { detent: "--key" },
+  ring: { quiet: "--face", detent: "--body", headline: "--pap", fan: "", ferro: "--liq", pebble: "--peb", rose: "--stone", departures: "--gate", quest: "--win", riot: "--shard", astrolabe: "--enamel" },
+  centre: { quiet: "--inn", detent: "--dface", headline: "--pap", fan: "--hub", rose: "--chub", departures: "--board", riot: "--sun", astrolabe: "--chub" },
+  accent: { quiet: "--acc", detent: "--or", headline: "", fan: "", ferro: "--hot", pebble: "--hl", rose: "", departures: "--yel", quest: "--gold", riot: "--yel", astrolabe: "--hl" }, border: { quiet: "--edge", detent: "--edge", headline: "", fan: "--edge", ferro: "--eln", pebble: "", rose: "--lead", departures: "--gedge", quest: "--wline", riot: "--rline", astrolabe: "" },
+  text: { quiet: "--ink", detent: "--ink", headline: "--ink", fan: "--ink", ferro: "--ink", pebble: "--ink", rose: "--ink", departures: "--ink", quest: "--ink", riot: "--ink", astrolabe: "--ink" }, dial: { detent: "--coll" }, keys: { detent: "--key" },
 };
 const seen = new Map<string, string>();
 /** The colour it has when the user doesn't choose one, as #rrggbb; undefined if there is no single one. */

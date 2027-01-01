@@ -268,6 +268,20 @@ public class WebApiTests : IClassFixture<WebFixture>
         Assert.Equal(HttpStatusCode.BadRequest, bad); // a config/secret file is not an image
     }
 
+    [Fact] public async Task Saved_versions_can_be_read_newest_first()
+    {
+        f.Reset();
+        var one = Example.Json.Replace("\"version\": 1", "\"version\":  1");
+        f.Store.Save(one);
+        var (ok, list) = await Do(HttpMethod.Get, "/api/config/history?take=2");
+        Assert.Equal(HttpStatusCode.OK, ok);
+        Assert.InRange(list.GetArrayLength(), 1, 2);
+        Assert.Equal(File.ReadAllText(f.Store.Backups()[0]), list[0].GetProperty("raw").GetString());
+        Assert.True(list[0].GetProperty("saved").GetDateTime() > DateTime.Now.AddMinutes(-5));
+        Assert.Single((await Do(HttpMethod.Get, "/api/config/history?take=-3")).Item2.EnumerateArray()); // never nothing, never everything
+        Assert.NotEqual(HttpStatusCode.OK, (await f.Http.SendAsync(f.Req(HttpMethod.Get, "/api/config/history", auth: false))).StatusCode);
+    }
+
     [Fact] public async Task Startup_setting_round_trips_through_the_desktop()
     {
         f.Reset();

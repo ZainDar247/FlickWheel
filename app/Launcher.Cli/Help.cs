@@ -102,7 +102,8 @@ public static class Help
             """,
         ["theme"] = """
             {{command}} theme show
-            {{command}} theme looks                      quiet (the default), detent, headline, fan, ferro
+            {{command}} theme looks                      quiet (the default), detent, headline, fan, ferro,
+                                                         pebble, rose, departures, quest, riot, astrolabe
             {{command}} theme <look>                     how the ring looks and moves; switch whenever you like
             {{command}} theme set [--look <name>] [--mode dark|light] [--scale 40-150] [--animation true|false] [--accent <colour>]
                            [--settings-look same|<look>]   the design of the Settings window, if not the ring's
@@ -111,6 +112,7 @@ public static class Help
             {{command}} theme options [look]             what can be changed, and what it is now
             {{command}} theme customize <option> <value> [<option> <value> ...]   "default" as a value undoes it
             {{command}} theme colours <set>              midnight, ocean, forest, sunset, neon, contrast, paper, rose
+                                                         ("theme ocean" is short for it; "theme rose" is the look)
             {{command}} theme reset                      the ring as it came
 
             These change the ring in use; add --look <name> for another one.

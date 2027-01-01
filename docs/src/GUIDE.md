@@ -187,7 +187,7 @@ changes it tells you instead: **Revert** loads the outside version, **Save** rep
 | Edit the JSON, reset | `{{command}} config apply`, `{{command}} config reset --force` |
 | Open config folder | `{{command}} config open-folder` |
 | Undo | `{{command}} undo`, `{{command}} redo` |
-| Go back to an older save | `{{command}} backup` (the window has no equivalent) |
+| Go back to an older save | `{{command}} backup` (in the window: **Save** in the Quest design) |
 | Tray: Settings, Hard refresh, Quit | `{{command}} app settings`, `{{command}} app restart`, `{{command}} app quit` |
 | Trigger the ring | `{{command}} app menu` |
 | The **?** guides | `{{command}} howto`, `{{command}} howto website`; add `--open` to watch the video in the window |
@@ -326,8 +326,29 @@ The **look** is how the ring is drawn and how it moves. Change it whenever you l
 | `headline` | One big word in the middle, in the item's colour. The items themselves are icons only |
 | `fan` | Cards. A folder opens around the ring, so you keep seeing where you are; move inwards to go back |
 | `ferro` | A liquid that bulges towards the pointer |
+| `pebble` | No bigger than a coin. The name and what it does grow out of it in a bubble |
+| `rose` | A rose window: every item is a pane of stained glass that lights up |
+| `departures` | A station: every item is a gate, and the board in the middle clatters to its name |
+| `quest` | The menu of a 16-bit game, with a pointing hand and a message window |
+| `riot` | A torn punk magazine: cut-out letters and shards that jump |
+| `astrolabe` | A brass instrument. A pointer turns with you, and a window in the middle shows what is in a folder |
 
-The Settings window takes on the same look, each with its own layout. To give it another one, choose it under **Settings
+The Settings window takes on the same look, each with its own layout. The last six go further and have a way of working of
+their own:
+
+| Look | Its Settings window |
+|---|---|
+| `pebble` | The menu hangs on a big pebble. How it works is one text, and the underlined words can be changed |
+| `rose` | The ring is a rose window, and every folder is a tall window below it. The shortcut is a bell, the time to rest a candle |
+| `departures` | A departures board; choosing a row prints its ticket. The time to rest is the hand of the station clock |
+| `quest` | An inventory with chests for folders. The arrow keys work, and **Save** lists earlier versions you can load |
+| `riot` | A poster with the top of the bill first on the ring, and rules where the wrong answers are crossed out |
+| `astrolabe` | Everything on one screen: the whole menu as a star map, and the options as dials below it |
+
+In all of them you drag items to sort them or to put them in a folder, **All options** shows everything about an item, and
+the looks and `config.json` have a place of their own. Every other option is behind **Show every option** (or a link like it).
+
+To give it another one, choose it under **Settings
 window** in the Appearance tab, or use `--settings-look`.
 
 **Back** is the centre of the ring: click it, or rest on it. Backspace and the right mouse
@@ -336,7 +357,7 @@ has more than 12 items.
 
 | Option | Values | Default |
 |---|---|---|
-| `--look` | quiet, detent, headline, fan, ferro | quiet |
+| `--look` | quiet, detent, headline, fan, ferro, pebble, rose, departures, quest, riot, astrolabe | quiet |
 | `--settings-look` | `same` (as the ring) or any look: the design of the Settings window | same |
 | `--mode` | dark, light: the ring and the Settings window | what suits the look |
 | `--scale` | 40 to 150 percent | 100 |
@@ -361,41 +382,41 @@ option undoes it.
 ```
 
 These change the ring in use; `--look fan` changes another one. The sets of colours are midnight, ocean, forest, sunset,
-neon, contrast, paper and rose. If you choose a ring colour but no text colour, the text turns black or white by itself.
+neon, contrast, paper and rose (`theme rose` is the look, `theme colours rose` the colours). If you choose a ring colour but no text colour, the text turns black or white by itself.
 
 | Option | What it is | Values | Default | Looks |
 |---|---|---|---|---|
 | `ring` | Ring | a colour | from the look | all |
-| `centre` | Centre | a colour | from the look | quiet, detent, headline, fan |
+| `centre` | Centre | a colour | from the look | all except ferro, pebble, quest |
 | `text` | Icons and text | a colour | from the look | all |
 | `accent` | Highlight | a colour | from the look | all |
 | `border` | Outline | a colour | from the look | all |
 | `dial` | Dial | a colour | from the look | detent |
 | `keys` | Buttons | a colour | from the look | detent |
-| `vivid` | Colour strength | 0 to 200 percent | 100 | fan |
+| `vivid` | Colour strength | 0 to 200 percent | 100 | fan, rose |
 | `centreSize` | Centre size | 60 to 160 percent | 100 | all |
 | `ringWidth` | Ring width | 70 to 160 percent | 100 | all |
 | `gap` | Space between items | 0 to 24 px | 10 (fan 3) | quiet, fan |
 | `corner` | Roundness | 0 to 24 px | 7 | quiet, fan |
 | `borderWidth` | Outline thickness | 0 to 6 px | 1 | all |
 | `rotation` | Turn the ring | -180 to 180 degrees | 0 | all |
-| `show` | Show | item, both, icons, names | item | quiet, detent, fan, ferro |
+| `show` | Show | item, both, icons, names | item | all except headline, pebble |
 | `iconSize` | Icon size | 60 to 180 percent | 100 | all |
 | `iconStroke` | Icon line thickness | 50 to 200 percent | 100 | all |
 | `folderMarks` | Mark folders | true, false | true | all |
-| `font` | Typeface | look, segoe, barlow, archivo, bricolage, rubik, georgia, consolas | look | all |
-| `textSize` | Names | 70 to 180 percent | 100 | quiet, detent, fan, ferro |
+| `font` | Typeface | look, segoe, barlow, archivo, bricolage, rubik, georgia, consolas, grenze, jersey, marcellus | look | all |
+| `textSize` | Names | 70 to 180 percent | 100 | all except headline, pebble |
 | `centreText` | Text in the centre | 60 to 160 percent | 100 | all |
-| `weight` | Boldness of names | 300 to 800 | 400 (detent 500, fan 600, ferro 500) | quiet, detent, fan, ferro |
+| `weight` | Boldness of names | 300 to 800 | 400 (detent 500, fan 600, ferro 500, rose 500, departures 600, riot 800) | all except headline, pebble |
 | `capitals` | Names in capitals | true, false | false | all |
-| `details` | Say what an item does | true, false | true | quiet, detent, headline, ferro |
-| `idle` | Centre at rest | time, date, nothing | time | headline |
+| `details` | Say what an item does | true, false | true | all except fan |
+| `idle` | Centre at rest | time, date, nothing | time | headline, departures |
 | `opacity` | Solidity | 30 to 100 percent | 100 | all |
 | `shadow` | Shadow | 0 to 250 percent | 100 | all |
 | `speed` | Animation speed | 40 to 250 percent | 100 | all |
-| `line` | Highlight line | 0 to 300 percent | 100 | quiet, headline, fan, ferro |
-| `lamps` | Lamps around the edge | true, false | true | detent |
-| `ticks` | Marks on the dial | true, false | true | detent |
+| `line` | Highlight line | 0 to 300 percent | 100 | quiet, headline, fan, ferro, rose, riot |
+| `lamps` | Lamps around the edge | true, false | true | detent, departures |
+| `ticks` | Marks on the dial | true, false | true | detent, astrolabe |
 | `pull` | Pull towards the pointer | 0 to 180 percent | 100 | ferro |
 | `shine` | Shine | 0 to 100 percent | 100 | ferro |
 

@@ -1,5 +1,5 @@
 /** The looks of the ring. How each one is drawn is in src/looks/, what can be changed about it in src/looks/options.json. */
-export type LookId = "quiet" | "detent" | "headline" | "fan" | "ferro";
+export type LookId = "quiet" | "detent" | "headline" | "fan" | "ferro" | "pebble" | "rose" | "departures" | "quest" | "riot" | "astrolabe";
 
 export interface LookInfo {
   id: LookId;
@@ -17,6 +17,12 @@ export const LOOKS: LookInfo[] = [
   { id: "headline", label: "Headline", hint: "One big word in the middle", mode: "dark", accent: null },
   { id: "fan", label: "Fan", hint: "Cards; folders open around the ring", mode: "light", accent: null },
   { id: "ferro", label: "Ferro", hint: "A liquid that follows the pointer", mode: "dark", accent: { dark: "#ff5a4d", light: "#d42b1e" } },
+  { id: "pebble", label: "Pebble", hint: "No bigger than a coin; names grow out of it", mode: "dark", accent: { dark: "#ffd057", light: "#ffc93d" } },
+  { id: "rose", label: "Rose", hint: "Stained glass that lights up", mode: "dark", accent: null },
+  { id: "departures", label: "Departures", hint: "A station board with clattering letters", mode: "dark", accent: { dark: "#ffcc1a", light: "#ffcc1a" } },
+  { id: "quest", label: "Quest", hint: "The menu of a 16-bit game", mode: "dark", accent: { dark: "#ffd94a", light: "#ffd94a" } },
+  { id: "riot", label: "Riot", hint: "A torn punk magazine", mode: "dark", accent: { dark: "#ffe500", light: "#ffe500" } },
+  { id: "astrolabe", label: "Astrolabe", hint: "A brass instrument that looks into folders", mode: "dark", accent: { dark: "#ffdf8a", light: "#1b4fb8" } },
 ];
 
 export const getLook = (id: unknown): LookInfo => LOOKS.find((l) => l.id === (typeof id === "string" ? id.toLowerCase() : "")) ?? LOOKS[0];

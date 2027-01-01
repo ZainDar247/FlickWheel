@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RotateCcw, Save, Undo2, X } from "lucide-react";
-import { COMMAND } from "../lib/brand";
+import { COMMAND, NAME } from "../lib/brand";
 import { bridge } from "../lib/bridge";
 import { parseConfig, resolveTheme, triggersOf, triggerSummary, type Config, type NodeT } from "../lib/types";
 import { duplicateTrigger, takesOverTyping, unfinished } from "../lib/checks";
@@ -8,6 +8,7 @@ import { HelpContext, HelpDialog, HowTo, PageHelp, type Help } from "../howto/Ho
 import { guideById } from "../howto/guides";
 import { MenuEditor } from "./MenuEditor";
 import { UpdateBanner, useUpdate } from "./Updates";
+import { ROOMS } from "./rooms";
 import { Shell, type Tab } from "./Shell";
 import { AdvancedTab, AppearanceTab, BehaviorTab, TriggerTab } from "./Tabs";
 
@@ -130,22 +131,32 @@ export function SettingsApp() {
     </>
   );
   const skin = theme?.settingsLook ?? "quiet";
-  if (!cfg && !info.loadError) return null; // not read yet: don't flash another look's window
-  return (
-    <HelpContext value={setHelp}>
-    <Shell skin={skin} cfg={cfg} tab={tab} setTab={setTab} dirty={dirty} status={status} actions={actions} banners={banners}>
-        {cfg && tab === "menu" && theme && <MenuEditor cfg={cfg} theme={theme} setMenu={setMenu} />}
-        {cfg && tab === "trigger" && <TriggerTab cfg={cfg} setCfg={setCfg} />}
-        {cfg && tab === "appearance" && <AppearanceTab cfg={cfg} setCfg={setCfg} />}
-        {cfg && tab === "behavior" && <BehaviorTab cfg={cfg} setCfg={setCfg} update={update} />}
-        {tab === "advanced" && (cfg
+  const page = (tab: Tab) => (
+    <>
+      {cfg && tab === "menu" && theme && <MenuEditor cfg={cfg} theme={theme} setMenu={setMenu} />}
+      {cfg && tab === "trigger" && <TriggerTab cfg={cfg} setCfg={setCfg} />}
+      {cfg && tab === "appearance" && <AppearanceTab cfg={cfg} setCfg={setCfg} />}
+      {cfg && tab === "behavior" && <BehaviorTab cfg={cfg} setCfg={setCfg} update={update} />}
+      {tab === "advanced" && (cfg
           ? <AdvancedTab cfg={cfg} setCfg={setCfg} configDir={info.configDir} loadError={info.loadError} rawText={info.rawText} />
           : <div className="advanced">
               <div className="banner err">Your config could not be loaded: {info.loadError}</div>
               <p className="muted">The app is running on the built-in defaults. Fix the JSON below and apply it.</p>
               <BrokenEditor raw={info.rawText} onFixed={(c) => { setCfg(c); setTab("menu"); }} />
             </div>)}
-    </Shell>
+    </>
+  );
+  const Room = ROOMS[skin];
+  if (!cfg && !info.loadError) return null; // not read yet: don't flash another look's window
+  return (
+    <HelpContext value={setHelp}>
+      {Room && cfg ? (
+        <div className="settings room" data-room={skin}>
+          {banners}
+          <Room name={NAME} cfg={cfg} setCfg={setCfg} tab={tab} setTab={setTab} dirty={dirty} canUndo={past.length > 0} undo={undo} revert={load} save={save} help={<PageHelp tab={tab} />} update={update} page={page} />
+          {status && <span className={"room-status status " + status.kind} role="status">{status.msg}</span>}
+        </div>
+      ) : <Shell skin={skin} cfg={cfg} tab={tab} setTab={setTab} dirty={dirty} status={status} actions={actions} banners={banners}>{page(tab)}</Shell>}
       <HelpDialog help={help} setHelp={setHelp} tab={tab} goTo={setTab} />
     </HelpContext>
   );

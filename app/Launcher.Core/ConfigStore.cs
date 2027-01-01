@@ -16,6 +16,9 @@ public static class DefaultConfig
     }
 }
 
+/// <summary>An earlier saved version of config.json.</summary>
+public sealed record SavedVersion(string Name, DateTime Saved, string Raw);
+
 /// <summary>
 /// Owns config.json and .env in the config directory. A broken file is never overwritten:
 /// the app falls back to the defaults in memory and reports <see cref="LoadError"/> instead.
@@ -80,6 +83,24 @@ public sealed class ConfigStore
 
     /// <summary>Full paths of the kept copies of config.json, newest first.</summary>
     public IReadOnlyList<string> Backups() => BackupsIn(BackupDir);
+
+    /// <summary>The newest saved versions with their content, newest first. What can't be read is left out.</summary>
+    public IReadOnlyList<SavedVersion> History(int take)
+    {
+        var list = new List<SavedVersion>();
+        foreach (var file in Backups())
+        {
+            if (list.Count >= take) break;
+            try { list.Add(new SavedVersion(Path.GetFileName(file), SavedAt(file), File.ReadAllText(file))); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* skip it */ }
+        }
+        return list;
+    }
+
+    /// <summary>When a backup was made: its name says so, and copying the folder elsewhere doesn't change that.</summary>
+    private static DateTime SavedAt(string file) =>
+        DateTime.TryParseExact(Path.GetFileNameWithoutExtension(file), "'config-'yyyyMMdd-HHmmss-fff", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var at)
+            ? at : File.GetLastWriteTime(file);
 
     /// <summary>Keep a timestamped copy of a valid config (skipped if identical to the newest copy). Never throws.</summary>
     private static void Backup(string backupDir, string json)

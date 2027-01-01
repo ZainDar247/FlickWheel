@@ -38,7 +38,7 @@ function handle(p: BrowserProps, n: NodeT, axis: "x" | "y", cls: string) {
 }
 const Todo = ({ n }: { n: NodeT }) => { const m = missing(n); return m ? <span className="todo" title={`Not finished yet: ${m}`}>!</span> : null; };
 
-function Symbol({ n, size }: { n: NodeT; size: number }) {
+export function Symbol({ n, size }: { n: NodeT; size: number }) {
   const url = useImage(n.display?.startsWith("icon") || n.display === "text" ? undefined : n.image), Icon = iconByName(n.icon) ?? (isFolder(n) ? Folder : undefined);
   if (url) return <img src={url} alt="" width={size} height={size} style={{ objectFit: "contain" }} draggable={false} />;
   return Icon ? <Icon size={size} strokeWidth={1.7} /> : <span style={{ fontSize: size * 0.85, lineHeight: 1 }}>{n.icon && !/^[\w-]+$/.test(n.icon) ? n.icon : [...name(n)][0]}</span>;

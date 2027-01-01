@@ -17,6 +17,10 @@ public sealed class ApiController(ConfigStore store, IDesktop desktop, AppServic
     [HttpGet("config")]
     public ConfigPayload GetConfig() => new(store.RawText(), store.LoadError, store.Dir, store.FirstRun);
 
+    /// <summary>The newest saved versions, newest first, so Settings can bring one back. Nothing changes until it is saved.</summary>
+    [HttpGet("config/history")]
+    public IReadOnlyList<SavedVersion> History([FromQuery] int take = 8) => store.History(Math.Clamp(take, 1, 100));
+
     /// <summary>Validate, register the new trigger, then persist. If the trigger can't be registered the old one stays and nothing is saved.</summary>
     [HttpPut("config")]
     public async Task<IActionResult> SaveConfig([FromBody] SaveRequest req)
