@@ -70,6 +70,9 @@ public sealed class ApiController(ConfigStore store, IDesktop desktop, AppServic
         }
     }
 
+    [HttpPost("guide/take")]
+    public object TakeGuide() => new { id = app.TakeGuide() };
+
     [HttpGet("update")]
     public UpdateState GetUpdate() => updates.State;
 

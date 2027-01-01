@@ -44,6 +44,19 @@ public sealed class AppService(ConfigStore store, IDesktop desktop, EventBus bus
         await CloseOverlayAsync();
     }
 
+    private string? _guide;
+
+    /// <summary>Open Settings with a how-to guide on top. The page may still be loading, so it picks the guide up itself.</summary>
+    public async Task OpenGuideAsync(string id)
+    {
+        Interlocked.Exchange(ref _guide, id);
+        await desktop.OpenSettingsAsync();
+        bus.Publish("guide:open");
+    }
+
+    /// <summary>The guide that was asked for, once.</summary>
+    public string? TakeGuide() => Interlocked.Exchange(ref _guide, null);
+
     /// <summary>Hide the window (desktop) and tell the page to reset (event).</summary>
     public async Task CloseOverlayAsync()
     {

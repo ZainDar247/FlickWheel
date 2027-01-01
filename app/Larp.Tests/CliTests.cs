@@ -394,6 +394,34 @@ public class CliSettingsTests : IDisposable
         Assert.Equal("one, two", (string)issue!["where"]!);
     }
 
+    [Fact] public void Howto_finds_guides_by_name_and_by_words()
+    {
+        Assert.Equal(Catalog.Guides.Count, _c.Ok("howto")["guides"]!.AsArray().Count);
+        Assert.Equal("add-website", (string)_c.Ok("howto", "add-website")["guide"]!["id"]!);
+        Assert.Equal("add-website", (string)_c.Ok("how", "do", "I", "add", "a", "website?")["guide"]!["id"]!);
+        Assert.Equal("rdp-accounts", (string)_c.Ok("howto", "same", "password")["guide"]!["id"]!);
+        Assert.True(_c.Ok("howto", "menu")["guides"]!.AsArray().Count > 1);
+        Assert.Contains("larp howto", _c.Fails(1, "howto", "zebra"));
+        Assert.Contains("1. ", _c.Raw(null, "howto", "arrange").Out);
+    }
+
+    [Fact] public void The_commands_in_the_guides_are_correct()
+    {
+        foreach (var guide in Catalog.Guides)
+        {
+            _c.Ok("config", "reset", "--force"); // every guide stands on its own
+            _c.Ok("add", "item", "GitHub", "--url", "https://github.com", "--id", "github");
+            foreach (var command in guide.Commands)
+            {
+                var words = Regex.Matches(command, "\"([^\"]*)\"|\\S+").Select(m => m.Groups[1].Success ? m.Groups[1].Value : m.Value).ToList();
+                Assert.Equal("larp", words[0]);
+                if (words[1] is "app" or "startup" or "update") continue; // these would act on this PC
+                var r = _c.Raw(null, [.. words.Skip(1)]);
+                Assert.True(r.Code == 0, $"{command}: {r.Out}{r.Err}");
+            }
+        }
+    }
+
     [Fact] public void Every_command_has_help_and_the_docs_are_built_in()
     {
         foreach (var t in Help.Names) Assert.Equal(0, _c.Raw(null, "help", t).Code);
@@ -411,6 +439,16 @@ public class CliLiveTests(WebFixture f) : IClassFixture<WebFixture>
         var o = new StringWriter();
         var code = new CliApp(o, TextWriter.Null, TextReader.Null, 3000).Run([.. args, "--json", "--config-dir", f.Store.Dir]);
         return (code, JsonNode.Parse(o.ToString())!);
+    }
+
+    [Fact] public async Task Howto_open_shows_the_guide_in_settings_once()
+    {
+        f.Reset();
+        Assert.Equal(0, Cli("howto", "website", "--open").Code);
+        Assert.Contains("settings", f.Desktop.Log);
+        async Task<string> Take() => await (await f.Http.SendAsync(f.Req(HttpMethod.Post, "/api/guide/take"))).Content.ReadAsStringAsync();
+        Assert.Contains("add-website", await Take());
+        Assert.DoesNotContain("add-website", await Take());
     }
 
     [Fact] public void A_change_goes_through_the_running_app_and_is_live()

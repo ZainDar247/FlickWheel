@@ -1,0 +1,18 @@
+{
+  "first-steps": {"seconds":15.4,"at":[0,2.65,6.72,9.02,11.32]},
+  "add-app": {"seconds":13.8,"at":[0,2.3,5.4,10.27]},
+  "add-website": {"seconds":12.9,"at":[0,4.2,6.5,9.93]},
+  "make-folder": {"seconds":23.8,"at":[0,3.44,10.86,20.82]},
+  "arrange": {"seconds":18.8,"at":[0,3.65,8.38,10.68,15.81]},
+  "remote-desktop": {"seconds":17.2,"at":[0,5.68,10.26,13.17]},
+  "rdp-accounts": {"seconds":29.8,"at":[0,3.24,6.94,11.14,26.79]},
+  "run-command": {"seconds":15.5,"at":[0,4.73,7.46,9.76,12.5]},
+  "icons": {"seconds":15,"at":[0,2.3,7.22,9.7,12]},
+  "shortcut": {"seconds":12.4,"at":[0,2.32,5.97,9.35]},
+  "looks": {"seconds":15.4,"at":[0,2.58,7.26,9.57,12.36]},
+  "settings-look": {"seconds":17.5,"at":[0,2.8,10.27,14.48]},
+  "behaviour": {"seconds":15.3,"at":[0,2.31,6.02,8.33,12.29]},
+  "undo": {"seconds":22.3,"at":[0,4.63,15.03,17.46]},
+  "command-line": {"seconds":13.8,"at":[0,2.31,7.12,9.42]},
+  "startup-updates": {"seconds":12.3,"at":[0,2.31,5.77,8.07]}
+}

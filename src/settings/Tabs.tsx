@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { HowTo } from "../howto/HowTo";
 import { UpdateSettings } from "./Updates";
 import type { UpdateState } from "../lib/bridge";
 import { bridge } from "../lib/bridge";
@@ -82,7 +83,7 @@ export function TriggerTab({ cfg, setCfg }: P) {
   const hasMouse = list.some((t) => t.type === "mouse");
   return (
     <div className="form wide">
-      <p className="muted">Any of these opens the menu — keep a keyboard shortcut and a mouse button active at the same time.</p>
+      <p className="muted head">Any of these opens the ring. A keyboard shortcut and a mouse button can work side by side. <HowTo id="shortcut" /></p>
       {list.map((t, i) => (
         <TriggerCard key={i} t={t} canRemove={list.length > 1}
           onChange={(nt) => save(list.map((x, j) => (j === i ? nt : x)))}
@@ -164,9 +165,9 @@ export function AppearanceTab({ cfg, setCfg }: P) {
   return (
     <div className="appearance">
       <aside>
-        <h4>Ring</h4>
+        <div className="head"><h4>Ring</h4><HowTo id="looks" /></div>
         <LookPicker cfg={cfg} set={(id) => set({ look: id })} />
-        <h4>Settings window</h4>
+        <div className="head"><h4>Settings window</h4><HowTo id="settings-look" /></div>
         <SettingsPicker cfg={cfg} set={(id) => set({ settingsLook: id })} />
       </aside>
       <div className="form">
@@ -252,7 +253,7 @@ export function BehaviorTab({ cfg, setCfg, update }: P & { update: UpdateState |
   const set = (p: Partial<typeof b>) => setCfg({ ...cfg, behavior: { ...cfg.behavior, ...p } });
   return (
     <div className="form wide">
-      <Field group label="A slice is activated by" hint={b.activation === "click" ? "Hovering only highlights a slice; nothing happens until you click it (or press Enter)." : "Resting the pointer on a slice fires it after the hover time below. Clicking fires it immediately."}>
+      <Field group help="behaviour" label="A slice is activated by" hint={b.activation === "click" ? "Hovering only highlights a slice; nothing happens until you click it (or press Enter)." : "Resting the pointer on a slice fires it after the hover time below. Clicking fires it immediately."}>
         <span className="seg">
           <button type="button" className={"seg-btn" + (b.activation === "hover" ? " on" : "")} onClick={() => set({ activation: "hover" })}>Mouse hover</button>
           <button type="button" className={"seg-btn" + (b.activation === "click" ? " on" : "")} onClick={() => set({ activation: "click" })}>Mouse click</button>
@@ -275,10 +276,10 @@ export function BehaviorTab({ cfg, setCfg, update }: P & { update: UpdateState |
         <p className="muted small">{b.moveRing ? "The ring follows your cursor, so the cursor stays where it is." : "Off: the ring stays where it opened."}</p>
       </>}
       <p className="muted small">Defaults: {DEFAULT_BEHAVIOR.dwellMs} ms, cursor back to the centre, ring stays in place.</p>
-      <h4>Background</h4>
+      <div className="head"><h4>Background</h4><HowTo id="startup-updates" /></div>
       <StartupToggle />
       <UpdateSettings state={update} on={b.checkForUpdates} setOn={(checkForUpdates) => set({ checkForUpdates })} />
-      <h4>Keyboard (in the open menu)</h4>
+      <div className="head"><h4>Keyboard (in the open menu)</h4><HowTo id="first-steps" /></div>
       <ul className="muted">
         <li><kbd>←</kbd> <kbd>↑</kbd> / <kbd>→</kbd> <kbd>↓</kbd> or <kbd>Tab</kbd> — move around the ring</li>
         <li><kbd>Enter</kbd> / <kbd>Space</kbd> — select · <kbd>Backspace</kbd> — back · <kbd>Esc</kbd> — close</li>

@@ -20,6 +20,8 @@
     <!-- printed by `larp docs`, so the exe alone is enough to learn the tool -->
     <EmbeddedResource Include="..\..\docs\GUIDE.md" LogicalName="GUIDE.md" />
     <EmbeddedResource Include="..\..\docs\AI.md" LogicalName="AI.md" />
+    <!-- the same guides as behind the ? buttons in Settings -->
+    <EmbeddedResource Include="..\..\src\howto\guides.json" LogicalName="guides.json" />
   </ItemGroup>
 
 </Project>

@@ -14,11 +14,11 @@ export type ActionT =
 export type ActionType = ActionT["type"];
 export type Shell = "powershell" | "pwsh" | "cmd";
 export const ACTION_TYPES: { type: ActionType; label: string; hint: string }[] = [
-  { type: "rdp", label: "Remote desktop (.rdp)", hint: "Opens an .rdp file with mstsc.exe" },
-  { type: "open", label: "Open file / folder / app", hint: "Opens with the default handler" },
-  { type: "run", label: "Run program / command", hint: "Starts a program, or runs a command in a terminal" },
-  { type: "url", label: "Open URL", hint: "Opens in the default browser" },
-  { type: "settings", label: "Open settings", hint: "Opens this settings window" },
+  { type: "open", label: "File, folder or app", hint: "Opens it the way a double-click does." },
+  { type: "url", label: "Website", hint: "Opens the page in your browser." },
+  { type: "rdp", label: "Remote desktop", hint: "Connects with an .rdp file." },
+  { type: "run", label: "Program or command", hint: "Starts a program with arguments, or runs a command in a terminal." },
+  { type: "settings", label: "These settings", hint: "Opens this window." },
 ];
 
 export interface NodeT {

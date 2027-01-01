@@ -35,6 +35,7 @@ public static class Help
         The app
           app                    status, start, restart, quit, settings, menu
           update                 look for a newer version, and install it
+          howto [words]          step-by-step guides; --open plays the video in Settings
           docs [ai]              print the full guide, or the short guide for AI assistants
           help <topic>           details on a command, or: help rdp, help quoting
 
@@ -141,6 +142,7 @@ public static class Help
         ["validate"] = "larp validate [file | -]\n\nErrors stop a config from loading (exit code 1). Warnings point at missing files and variables, unknown icons,\nand RDP files that would share one saved password.",
         ["app"] = "larp app status|start|restart|quit|settings|menu\n\nsettings opens the Settings window; menu opens the ring at the cursor.",
         ["docs"] = "larp docs        the full guide\nlarp docs ai     the short guide for AI assistants",
+        ["howto"] = "larp howto                 all how-to guides\nlarp howto <name or words>  the steps, in the Settings window and with this command\nlarp howto <name> --open    watch the video in the Settings window\n\nExamples: larp howto website, larp howto rdp-accounts --open\nThe same guides are behind the ? buttons in Settings.",
         ["quoting"] = """
             PowerShell   use single quotes around ${NAME}, or PowerShell replaces it: '${RDP_DIR}\a.rdp'
                          also quote lists: --clear "icon,color"
@@ -179,7 +181,7 @@ public static class Help
     {
         ["ls"] = ["list"], ["rm"] = ["remove"], ["delete"] = ["remove"], ["del"] = ["remove"], ["edit"] = ["set"], ["change"] = ["set"],
         ["mv"] = ["move"], ["cp"] = ["duplicate"], ["copy"] = ["duplicate"], ["icon"] = ["icons"], ["triggers"] = ["trigger"],
-        ["themes"] = ["theme"], ["behaviour"] = ["behavior"], ["check"] = ["validate"], ["backups"] = ["backup"], ["get"] = ["show"],
+        ["themes"] = ["theme"], ["behaviour"] = ["behavior"], ["check"] = ["validate"], ["backups"] = ["backup"], ["get"] = ["show"], ["how"] = ["howto"], ["how-to"] = ["howto"], ["guide"] = ["howto"], ["guides"] = ["howto"],
         ["enable"] = ["on"], ["disable"] = ["off"], ["stop"] = ["quit"], ["exit"] = ["quit"], ["folder"] = ["add"], ["item"] = ["add"],
     };
 

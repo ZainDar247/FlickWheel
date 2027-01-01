@@ -19,7 +19,7 @@ export interface ShellProps {
   setTab: (t: Tab) => void;
   dirty: boolean;
   status: { kind: "ok" | "warn" | "err"; msg: string } | null;
-  /** Undo, Revert and Save. */
+  /** Help, Undo, Revert and Save. */
   actions: ReactNode;
   banners: ReactNode;
   children: ReactNode;

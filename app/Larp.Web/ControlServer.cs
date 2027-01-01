@@ -82,6 +82,7 @@ public sealed class ControlServer(AppService app, ConfigStore store, IDesktop de
             case "save": await app.SaveAsync(r.Json ?? throw new LarpException("nothing to save")); return null;
             case "run": await app.RunAsync(r.Id ?? throw new LarpException("no menu item given")); return null;
             case "settings": await desktop.OpenSettingsAsync(); return null;
+            case "guide": await app.OpenGuideAsync(r.Id ?? throw new LarpException("no guide given")); return null;
             case "menu": await desktop.OpenMenuAsync(); return null;
             case "restart": return desktop.RestartAsync;
             case "quit": return desktop.QuitAsync;

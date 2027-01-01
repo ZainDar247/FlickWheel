@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Scenes for the how-to videos</title>
+<style>
+  body { margin: 0; height: 100vh; overflow: hidden; display: grid; place-items: center; background: linear-gradient(170deg, #8fb3c4, #e9d9bf 62%, #74897c); font: 15px/1.5 "Segoe UI", sans-serif; }
+  .w { width: 780px; border-radius: 9px; overflow: hidden; box-shadow: 0 18px 50px #0006; background: #fff; color: #1a1a1a; } .w > header { padding: 9px 14px; font-size: 13px; background: #e9e9e9; color: #333; }
+  .term { background: #15171c; color: #e6e6e6; } .term > header { background: #2a2d34; color: #cfcfcf; } .term pre { margin: 0; padding: 16px 18px; height: 400px; overflow: hidden; font: 16px/1.5 Consolas, monospace; white-space: pre-wrap; display: flex; flex-direction: column; justify-content: flex-start; } .term b { font-weight: 400; color: #ffd479; } .term i { font-style: normal; color: #7fb58f; } .term s { text-decoration: none; color: #9aa4b2; }
+  .pad pre { margin: 0; padding: 18px 20px; min-height: 250px; font: 18px/1.6 Consolas, monospace; white-space: pre-wrap; } .pad mark { background: #cfe8ff; }
+  .caret::after { content: ""; display: inline-block; width: 9px; height: 1.1em; margin-left: 1px; vertical-align: -3px; background: currentColor; opacity: .75; }
+  .two { display: flex; gap: 22px; } .two .w { width: 400px; } .f { padding: 18px 22px 22px; } .f label { display: block; margin: 8px 0 12px; color: #555; } .f div { margin-top: 4px; padding: 7px 10px; min-height: 26px; border: 1px solid #aaa; border-radius: 4px; color: #111; font-size: 17px; } .f div.hot { border-color: #005fb8; box-shadow: 0 0 0 1px #005fb8; }
+  .map { display: grid; grid-template-columns: 210px 60px 210px 60px 200px; align-items: center; row-gap: 26px; } .map span { padding: 13px 16px; border-radius: 9px; background: #fff; box-shadow: 0 3px 10px #0003; text-align: center; font-weight: 600; } .map small { display: block; font-weight: 400; color: #555; } .map em { font-style: normal; font-size: 30px; text-align: center; color: #234; } .map .pc { grid-column: 5; grid-row: 1 / 3; background: #1d2a33; color: #fff; padding: 40px 16px; } .map .pc small { color: #bcd; }
+</style></head>
+<body><script>
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms)), esc = (s) => s.replace(/[&<]/g, (c) => ({ "&": "&amp;", "<": "&lt;" })[c]);
+  const type = async (el, text, ms = 38) => { el.classList.add("caret"); for (const c of text) { el.append(c); await wait(c === " " ? ms * 1.6 : ms); } el.classList.remove("caret"); };
+  window.scene = {
+    terminal(title = "Terminal") { document.body.innerHTML = `<div class="w term"><header>${title}</header><pre></pre></div>`; },
+    async run(command, output) { const pre = document.querySelector(".term pre"); const line = document.createElement("div"); line.innerHTML = "<s>PS C:\\> </s><b></b>"; pre.append(line); await type(line.lastChild, command); await wait(350); const o = document.createElement("div"); o.innerHTML = output.split("\n").map((l) => `<div>${esc(l) || "&nbsp;"}</div>`).join(""); pre.append(o); while (pre.scrollHeight > pre.clientHeight) pre.firstChild.remove(); },
+    clear() { document.querySelector(".term pre").innerHTML = ""; },
+    notepad(title, text) { document.body.innerHTML = `<div class="w pad"><header>${title}</header><pre>${esc(text)}<span></span></pre></div>`; },
+    async write(text) { const s = document.querySelector(".pad span"); s.innerHTML = ""; const m = document.createElement("mark"); s.append(m); await type(m, text, 42); },
+    files(list) { document.body.innerHTML = `<div class="two">${list.map(([f, c, u]) => `<div class="w"><header>Edit: ${f}</header><div class="f"><label>Computer<div>${c}</div></label><label>User name<div>${u}</div></label></div></div>`).join("")}</div>`; },
+    async computer(i, text) { const d = document.querySelectorAll(".f")[i].querySelector("div"); d.classList.add("hot"); d.textContent = ""; await type(d, text, 50); d.classList.remove("hot"); },
+    map() { document.body.innerHTML = `<div class="map"><span>admin.rdp<small>its own password</small></span><em>→</em><span>office-admin</span><em>→</em><span class="pc">192.168.1.50<small>one computer</small></span><span>anna.rdp<small>its own password</small></span><em>→</em><span>office-anna</span><em>→</em></div>`; },
+  };
+  // ---- the encoder: turns screenshots into VP9, with a camera that can move in on a part of the picture ----
+  window.encode = {
+    async start(w, h) { this.out = []; this.c = Object.assign(new OffscreenCanvas(w, h)); this.x = this.c.getContext("2d", { alpha: false }); this.x.imageSmoothingQuality = "high"; this.e = new VideoEncoder({ output: (k) => { const b = new Uint8Array(k.byteLength); k.copyTo(b); this.out.push([k.timestamp, k.type === "key", b]); }, error: (e) => { this.err = String(e); } }); this.e.configure({ codec: "vp09.00.40.08", width: w, height: h, bitrate: 420_000, bitrateMode: "variable", framerate: 30, latencyMode: "quality" }); this.lastKey = -1e9; },
+    async image(b64) { this.img?.close(); this.img = await createImageBitmap(await (await fetch("data:image/jpeg;base64," + b64)).blob()); },
+    // view: part of the picture, 0..1
+    draw([l, t, s]) { const { width: w, height: h } = this.img; this.x.drawImage(this.img, l * w, t * h, s * w, s * h, 0, 0, this.c.width, this.c.height); },
+    async frame(ms, view) { this.draw(view); const f = new VideoFrame(this.c, { timestamp: Math.round(ms * 1000) }), key = ms - this.lastKey >= 3000; if (key) this.lastKey = ms; this.e.encode(f, { keyFrame: key }); f.close(); while (this.e.encodeQueueSize > 4) await wait(2); },
+    async poster(w, h) { const p = new OffscreenCanvas(w, h), x = p.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(this.c, 0, 0, w, h); return this.b64(new Uint8Array(await (await p.convertToBlob({ type: "image/jpeg", quality: .82 })).arrayBuffer())); },
+    b64(u) { let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); },
+    async finish() { await this.e.flush(); if (this.err) throw new Error(this.err); return this.out.map(([t, k, b]) => [t, k, this.b64(b)]); },
+  };
+</script></body></html>

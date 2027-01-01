@@ -3,6 +3,8 @@ import { RotateCcw, Save, Undo2, X } from "lucide-react";
 import { bridge } from "../lib/bridge";
 import { parseConfig, resolveTheme, triggersOf, triggerSummary, type Config, type NodeT } from "../lib/types";
 import { duplicateTrigger, takesOverTyping, unfinished } from "../lib/checks";
+import { HelpContext, HelpDialog, HowTo, PageHelp, type Help } from "../howto/HowTo";
+import { guideById } from "../howto/guides";
 import { MenuEditor } from "./MenuEditor";
 import { UpdateBanner, useUpdate } from "./Updates";
 import { Shell, type Tab } from "./Shell";
@@ -34,6 +36,13 @@ export function SettingsApp() {
   const [outside, setOutside] = useState(false);
   const [welcome, setWelcome] = useState(true);
   const update = useUpdate();
+  const [help, setHelp] = useState<Help | null>(null);
+  useEffect(() => {
+    const take = () => bridge.takeGuide().then((id) => { if (!id) return; const g = guideById(id); if (g) setTab(g.tab); setHelp(g ? { guide: g.id, from: g.tab } : { list: "all" }); }).catch(() => {});
+    take();
+    const off = bridge.on("guide:open", take);
+    return () => { off.then((f) => f()); };
+  }, []);
   const [status, setStatus] = useState<{ kind: "ok" | "warn" | "err"; msg: string } | null>(null);
 
   const load = useCallback(async () => {
@@ -100,6 +109,7 @@ export function SettingsApp() {
 
   const actions = (
     <span className="actions">
+      <PageHelp tab={tab} />
       <button type="button" className="btn" disabled={past.length === 0} title="Undo the last change (Ctrl+Z)" onClick={undo}><Undo2 size={14} /> Undo</button>
       <button type="button" className="btn" disabled={!dirty} title="Drop all unsaved changes" onClick={load}><RotateCcw size={14} /> Revert</button>
       <button type="button" className="btn primary" disabled={!dirty || !cfg} onClick={save}><Save size={14} /> Save</button>
@@ -110,7 +120,7 @@ export function SettingsApp() {
       <UpdateBanner state={update} dirty={dirty} />
       {info.firstRun && welcome && cfg && (
         <div className="banner info row between">
-          <span>Welcome! Try it now: use <b>{triggerSummary(cfg)}</b> anywhere, then rest the pointer on a slice. Make the menu your own below and press <b>Save</b>.</span>
+          <span>Welcome! Try it now: use <b>{triggerSummary(cfg)}</b> anywhere, then rest the pointer on a slice. Make the menu your own below and press <b>Save</b>. <HowTo id="first-steps" label="Watch how it works" /></span>
           <button type="button" className="icon-btn" aria-label="Close" title="Close" onClick={() => setWelcome(false)}><X size={15} /></button>
         </div>
       )}
@@ -121,6 +131,7 @@ export function SettingsApp() {
   const skin = theme?.settingsLook ?? "quiet";
   if (!cfg && !info.loadError) return null; // not read yet: don't flash another look's window
   return (
+    <HelpContext value={setHelp}>
     <Shell skin={skin} cfg={cfg} tab={tab} setTab={setTab} dirty={dirty} status={status} actions={actions} banners={banners}>
         {cfg && tab === "menu" && theme && <MenuEditor cfg={cfg} theme={theme} setMenu={setMenu} extra={skin === "detent" && <QuickPanel cfg={cfg} setCfg={setCfg} />} />}
         {cfg && tab === "trigger" && <TriggerTab cfg={cfg} setCfg={setCfg} />}
@@ -134,6 +145,8 @@ export function SettingsApp() {
               <BrokenEditor raw={info.rawText} onFixed={(c) => { setCfg(c); setTab("menu"); }} />
             </div>)}
     </Shell>
+      <HelpDialog help={help} setHelp={setHelp} tab={tab} goTo={setTab} />
+    </HelpContext>
   );
 }
 

@@ -23,6 +23,20 @@ public static partial class Catalog
         return r.ReadToEnd();
     }
 
+    /// <summary>A how-to guide: the steps in Settings, and the same with this command.</summary>
+    public sealed record Guide(string Id, string Title, string Summary, string Tab, string Words, string[] Steps, string[] Commands);
+    private static readonly Lazy<Guide[]> Howto = new(() => System.Text.Json.JsonSerializer.Deserialize<Guide[]>(Text("guides.json"), new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!);
+    public static IReadOnlyList<Guide> Guides => Howto.Value;
+
+    /// <summary>Guides in which every word occurs; those with the words in their title come first.</summary>
+    public static IEnumerable<Guide> SearchGuides(string query)
+    {
+        string[] filler = ["how", "to", "do", "i", "can", "a", "an", "the", "my", "in"]; // "how do I add a website"
+        var words = query.ToLowerInvariant().Split([' ', '?'], StringSplitOptions.RemoveEmptyEntries).Except(filler).ToArray();
+        int Score(Guide g) => words.Sum(w => g.Id.Contains(w) || g.Title.Contains(w, StringComparison.OrdinalIgnoreCase) ? 3 : g.Words.Contains(w) ? 2 : g.Summary.Contains(w, StringComparison.OrdinalIgnoreCase) || g.Steps.Any(s => s.Contains(w, StringComparison.OrdinalIgnoreCase)) ? 1 : -1000);
+        return Guides.Select(g => (g, Score: Score(g))).Where(x => x.Score > 0).OrderByDescending(x => x.Score).Select(x => x.g);
+    }
+
     private static string Fold(string s) => s.Replace("-", "").Replace("_", "").Replace(" ", "").ToLowerInvariant();
 
     public static IEnumerable<string> SearchIcons(string q) => IconNames.Where(n => Fold(n).Contains(Fold(q)));

@@ -55,7 +55,7 @@ public sealed partial class CliApp(TextWriter stdout, TextWriter stderr, TextRea
         var rest = argv.Take(skip).Concat(argv.Skip(skip + 1)).ToList();
 
         if (cmd is "--version" or "version") { stdout.WriteLine($"larp {typeof(CliApp).Assembly.GetName().Version!.ToString(3)}"); return; }
-        if (cmd is "--help" or "-h" or "help") { stdout.WriteLine(Help.For(rest.FirstOrDefault(r => !r.StartsWith('-')) ?? "")); return; }
+        if (cmd is "--help" or "-h" or "help") { stdout.WriteLine(Help.For(rest.Where((r, i) => !r.StartsWith('-') && (i == 0 || rest[i - 1] != "--config-dir")).FirstOrDefault() ?? "")); return; }
         if (rest.TakeWhile(r => r != "--").Any(r => r is "--help" or "-h")) { stdout.WriteLine(Help.For(cmd)); return; }
 
         switch (cmd)
@@ -83,6 +83,7 @@ public sealed partial class CliApp(TextWriter stdout, TextWriter stderr, TextRea
             case "validate": Validate(rest); break;
             case "app": App(rest); break;
             case "docs": Docs(rest); break;
+            case "howto": Howto(rest); break;
             default: throw new UsageException($"unknown command `{cmd}`; `larp help` lists them all");
         }
     }

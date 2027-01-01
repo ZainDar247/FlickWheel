@@ -117,6 +117,9 @@ public sealed class Args
         return [.. _positional];
     }
 
+    /// <summary>All the bare words, for commands that take a phrase.</summary>
+    public IReadOnlyList<string> Words => _positional;
+
     public string? TakeOptional()
     {
         if (_positional.Count > 1) throw new UsageException($"unexpected `{_positional[1]}` (options start with --, and a value with spaces needs quotes)");

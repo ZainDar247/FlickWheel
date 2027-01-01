@@ -5,6 +5,7 @@ import { SettingsApp } from "./settings/SettingsApp";
 import { bridge } from "./lib/bridge";
 import "./styles.css";
 import "./settings/skins.css";
+import "./howto/howto.css";
 
 // the MVC page sets data-view; ?view= is for the plain-browser dev mode
 const view = document.documentElement.dataset.view || new URLSearchParams(location.search).get("view") || "settings";

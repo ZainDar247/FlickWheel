@@ -15,7 +15,7 @@ export function LookOverlay({ look, cfg, cfgError }: { look: DrawnLook; cfg: Con
     const root = stage.current!;
     const r = mount(root, look, {
       warp: (x, y) => {
-        if (!bridge.native || !resolveBehavior(latest.current).warpCursor) return false;
+        if (!bridge.canWarp || !resolveBehavior(latest.current).warpCursor) return false;
         bridge.warpCursor(x, y).catch(() => {});
         return true;
       },

@@ -97,6 +97,7 @@ trying things out. Parallel commands are safe; they wait for each other.
 | Problems | `larp validate` |
 | The app | `larp app status`, `start`, `restart`, `quit`, `settings`, `menu` |
 | File locations | `larp config path` |
+| Explain it to the person | `larp howto <words>` gives the steps in the Settings window; `larp howto <name> --open` plays the video there |
 
 ## Add several items at once
 

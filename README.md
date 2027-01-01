@@ -7,6 +7,7 @@ from a built-in Settings window, or from the command line with `larp`.
 
 - **[The complete guide](docs/GUIDE.md)**: what it does, how to set it up, every command, and
   [several RDP accounts on one computer](docs/GUIDE.md#several-accounts-on-the-same-computer)
+- **[How-to guides with videos](docs/HOWTO.md)**: the most common tasks, also behind the **?** in Settings
 - **[Guide for AI assistants](docs/AI.md)**: hand this to your AI and let it build your menu
 
 ## How it behaves
@@ -21,8 +22,7 @@ from a built-in Settings window, or from the command line with `larp`.
 - **Keyboard:** `←`/`↑` `→`/`↓`/`Tab` move around the ring, `Enter` selects, `Backspace` goes back.
 - **No limits:** unlimited items and depth. A crowded ring paginates itself with a "More" slice.
 - **Per-slice look:** icon, emoji, image, text, or icon/image + text; optional colour per slice.
-- **Backdrop:** the menu freezes a screenshot of your screen and draws the ring over it, so it looks transparent on
-  every Windows version and clicks can't leak through to other apps.
+- **See-through:** the ring floats over your live desktop, and clicks can't leak through to the apps underneath.
 
 ## Stack
 
@@ -141,7 +141,9 @@ app/Larp.App/           Windows shell: hooks, overlay, settings, tray           
 app/Larp.DevHost/       MVC backend + fake desktop for dev/tests on any OS
 app/Larp.Tests/         xUnit
 installer/              the setup wizard (Inno Setup)
-docs/                   GUIDE.md (people), AI.md (AI assistants); both are built into larp.exe (`larp docs`)
+docs/                   GUIDE.md (people), AI.md (AI assistants), both built into larp.exe (`larp docs`); HOWTO.md (guides with videos)
+src/howto/              the how-to guides (texts, page, when each step starts); videos are in public/howto
+scripts/howto/          records those videos from the real UI: npm run howto
 src/looks/              the looks of the ring: one engine, one file per look
 assets/                 app icon, icon names for the CLI (npm run icons)
 config.example.json  config.starter.json  .env.example

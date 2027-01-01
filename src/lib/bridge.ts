@@ -26,11 +26,13 @@ export interface UpdateState {
   error: string | null;
 }
 
-export type BridgeEvent = "menu:open" | "menu:close" | "config:changed" | "update:changed";
+export type BridgeEvent = "menu:open" | "menu:close" | "config:changed" | "update:changed" | "guide:open";
 
 export interface Bridge {
   /** false when running in a plain browser (npm run dev) with a mock backend. */
   native: boolean;
+  /** Can it move the real pointer? */
+  canWarp: boolean;
   getConfig(): Promise<ConfigPayload>;
   saveConfig(json: string): Promise<void>;
   /** `linger`: how long the window stays after a start that worked, to confirm the choice (ms). */
@@ -47,6 +49,8 @@ export interface Bridge {
   /** Is the app registered to start when the user signs in to Windows? */
   getAutostart(): Promise<boolean>;
   setAutostart(enabled: boolean): Promise<boolean>;
+  /** A guide that `larp howto --open` asked for, once. */
+  takeGuide(): Promise<string | null>;
   getUpdate(): Promise<UpdateState>;
   checkUpdate(): Promise<UpdateState>;
   /** Install the version found by the last check; the app then restarts by itself. */
@@ -81,6 +85,7 @@ const events = () => (source ??= new EventSource(`/events?t=${encodeURIComponent
 
 const native: Bridge = {
   native: true,
+  canWarp: true,
   getConfig: () => api("GET", "/api/config"),
   saveConfig: (json) => api("PUT", "/api/config", { json }),
   runNode: (id, linger = 0) => api("POST", `/api/run/${encodeURIComponent(id)}?linger=${Math.round(linger)}`),
@@ -93,6 +98,7 @@ const native: Bridge = {
   openConfigDir: () => api("POST", "/api/config-dir/open"),
   getAutostart: async () => (await api<{ enabled: boolean }>("GET", "/api/startup")).enabled,
   setAutostart: async (enabled) => (await api<{ enabled: boolean }>("PUT", "/api/startup", { enabled })).enabled,
+  takeGuide: async () => (await api<{ id: string | null }>("POST", "/api/guide/take")).id,
   getUpdate: () => api("GET", "/api/update"),
   checkUpdate: () => api("POST", "/api/update/check"),
   installUpdate: () => api("POST", "/api/update/install"),
@@ -120,6 +126,7 @@ const mockUpdate: UpdateState = { current: "0.0.0", installed: true, available: 
 
 const mock: Bridge = {
   native: false,
+  canWarp: "__larpWarp" in globalThis, // the video recorder moves its own pointer
   async getConfig() {
     let raw = exampleConfig;
     try { raw = localStorage.getItem(KEY) ?? exampleConfig; } catch { /* storage blocked */ }
@@ -138,17 +145,18 @@ const mock: Bridge = {
   },
   async closeOverlay() { mockLog.push("close"); emit("menu:close"); },
   async overlayReady() { mockLog.push("ready"); },
-  async warpCursor(x, y) { mockLog.push(`warp:${Math.round(x)},${Math.round(y)}`); },
-  async loadImage(path) { return path; },
+  async warpCursor(x, y) { mockLog.push(`warp:${Math.round(x)},${Math.round(y)}`); (globalThis as { __larpWarp?: (s: string) => void }).__larpWarp?.(`${x},${y}`); },
+  async loadImage(path) { return (globalThis as { __larpImages?: Record<string, string> }).__larpImages?.[path] ?? path; },
   async importImage(path) { return path; },
   async openSettings() { mockLog.push("settings"); },
   async openConfigDir() { mockLog.push("open-config-dir"); },
   async getAutostart() { try { return localStorage.getItem("larp.mock.autostart") === "1"; } catch { return false; } },
   async setAutostart(enabled) { try { localStorage.setItem("larp.mock.autostart", enabled ? "1" : "0"); } catch { /* ignore */ } mockLog.push(`autostart:${enabled}`); return enabled; },
+  async takeGuide() { return new URLSearchParams(location.search).get("guide"); },
   async getUpdate() { return mockUpdate; },
   async checkUpdate() { return mockUpdate; },
   async installUpdate() { mockLog.push("update"); },
-  async pickFile() { return null; },
+  async pickFile() { return (globalThis as { __larpPick?: string }).__larpPick ?? null; }, // what the file window would return, for recordings
   assetUrl: (p) => p,
   async on(event, cb) {
     const h = (e: Event) => cb((e as CustomEvent).detail);

@@ -8,6 +8,9 @@ You can set it up in two ways, and mix them freely:
 - **The Settings window**, with your mouse.
 - **The `larp` command**, from a terminal or a script, or by an AI assistant working for you.
 
+Prefer to watch? The [how-to guides](HOWTO.md) show the most common tasks as short videos. They are also behind the **?**
+of every page in the Settings window.
+
 Setting it up with an AI assistant? Give it [AI.md](AI.md), or tell it to run `larp docs ai`.
 
 **Contents**
@@ -142,12 +145,16 @@ larp add item --parent work --label "Issues" --url https://github.com/issues --i
 Double-click the tray icon to open it. Nothing is stored until you press **Save** (Ctrl+S), except "Start
 productivity.larp when I sign in to Windows", which applies immediately.
 
+**Need help with something?** Press the **?** next to Undo. It shows the how-to guides for the page you are on, each with a
+short video and its steps; click a step to jump to it. **All guides** lists every guide and has a search box, and
+**Try it now** takes you to the right page. A small **?** next to a setting opens the guide about it.
+
 | Tab | What you do there |
 |---|---|
-| **Menu** | Add items and folders, drag to rearrange, choose what each one does and how it looks |
+| **Menu** | Add items and folders, drag to rearrange, pick what each one opens (file, website, remote desktop, program) and how it looks |
 | **Trigger** | Set the keyboard shortcuts and mouse buttons that open the ring |
 | **Appearance** | Pick a look for the ring (left), and for this window; light or dark, size and colours, with a live preview |
-| **Behaviour** | Hover or click, hover time, start with Windows, updates |
+| **Behaviour** | Hover or click, hover time, whether the ring follows the pointer into folders, start with Windows, updates |
 | **Advanced** | Edit the raw configuration, open its folder, reset to the starter menu |
 
 Right-click the tray icon for Settings, the config folder, start with Windows, updates, Hard refresh (restart) and Quit.
@@ -183,6 +190,7 @@ changes it tells you instead: **Revert** loads the outside version, **Save** rep
 | Go back to an older save | `larp backup` (the window has no equivalent) |
 | Tray: Settings, Hard refresh, Quit | `larp app settings`, `larp app restart`, `larp app quit` |
 | Trigger the ring | `larp app menu` |
+| The **?** guides | `larp howto`, `larp howto website`; add `--open` to watch the video in the window |
 
 The live preview is the one thing that only exists in the window, because it is a picture.
 
@@ -192,6 +200,7 @@ The live preview is the one thing that only exists in the window, because it is 
 - **Changes are live at once** when the app is running. There is no separate save step.
 - **A command that fails changes nothing.**
 - **Familiar words work too:** `ls`, `rm`, `delete`, `edit`, `mv` and `copy`.
+- **Not sure how?** `larp howto` followed by what you want to do, as in `larp howto add a website`, shows the steps.
 - `--dry-run` checks a change and reports what would happen, without doing it.
 - `--json` prints a machine-readable result.
 - `--config-dir <folder>` works on a different configuration, handy for experiments.

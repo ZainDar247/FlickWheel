@@ -570,6 +570,43 @@ public sealed partial class CliApp
         return null;
     }
 
+    /// <summary>The guides behind the ? buttons in Settings, as text; --open shows one there, with its video.</summary>
+    private void Howto(List<string> rest)
+    {
+        var a = Parse(rest, flags: ["open"]);
+        var query = string.Join(' ', a.Words);
+        static JsonObject Brief(Catalog.Guide g) => new() { ["id"] = g.Id, ["title"] = g.Title, ["summary"] = g.Summary };
+        static string Line(Catalog.Guide g) => $"  {g.Id,-17} {g.Title}";
+
+        if (query == "")
+        {
+            if (a.Flag("open")) { OpenGuide("list"); Emit(a, [], "the guides are open in the Settings window"); return; }
+            Emit(a, new JsonObject { ["guides"] = new JsonArray([.. Catalog.Guides.Select(g => (JsonNode)Brief(g))]) },
+                string.Join("\n", Catalog.Guides.Select(Line)) + "\n\n`larp howto <name or words>` shows the steps; add --open to watch the video in Settings.");
+            return;
+        }
+        var found = Catalog.Guides.FirstOrDefault(g => g.Id.Equals(query, StringComparison.OrdinalIgnoreCase)) is { } exact ? [exact] : Catalog.SearchGuides(query).ToList();
+        if (found.Count == 0) throw new LarpException($"no guide about `{query}`; `larp howto` lists them all");
+        if (found.Count > 1 && !a.Flag("open"))
+        {
+            Emit(a, new JsonObject { ["guides"] = new JsonArray([.. found.Select(g => (JsonNode)Brief(g))]) }, $"{found.Count} guides:\n" + string.Join("\n", found.Select(Line)));
+            return;
+        }
+        var guide = found[0];
+        if (a.Flag("open")) { OpenGuide(guide.Id); Emit(a, new JsonObject { ["id"] = guide.Id }, $"\"{guide.Title}\" is open in the Settings window"); return; }
+        var data = Brief(guide);
+        data["steps"] = new JsonArray([.. guide.Steps.Select(s => (JsonNode)s)]);
+        data["commands"] = new JsonArray([.. guide.Commands.Select(s => (JsonNode)s)]);
+        Emit(a, new JsonObject { ["guide"] = data }, $"{guide.Title}\n{guide.Summary}\n\nIn the Settings window\n" + string.Join("\n", guide.Steps.Select((s, i) => $"  {i + 1}. {s}"))
+            + "\n\nWith this command\n" + string.Join("\n", guide.Commands.Select(c => "  " + c)) + $"\n\nWatch it: larp howto {guide.Id} --open");
+    }
+
+    private void OpenGuide(string id)
+    {
+        if (Ask("ping") is null) Start(background: false);
+        if (Ask("guide", id) is null) throw NotRunning();
+    }
+
     private void Docs(List<string> rest)
     {
         var a = Parse(rest);
