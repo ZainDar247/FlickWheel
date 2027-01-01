@@ -1,0 +1,31 @@
+/* 17 Pond. Lily pads on still water. A koi swims to what you point at, and the lotus under it opens while you wait. */
+const DESIGN = {
+  meta: { no: "17", name: "Pond", theme: "light", autoR: 132 },
+  make(E) {
+    const RS = 198, RP = 134, id = "po" + uid++; let sc, rip, pads, flower, hub, t0 = 0, lt = -1e9, closing = 0, fireAt = 0, fi = 0, errAt = -1e9, pr = 42, rs = [], last = [0, 0], koi, dark, dir = 1, bloom = new Spring(0, 260, 22), on = null;
+    const drop = (x, y, s = 1, now = performance.now()) => { rs.push([x, y, s, now]); if (rs.length > 9) rs.shift(); };
+    const build = () => { const n = E.items.length, nm = n < 10; pr = Math.min(43, RP * Math.sin(Math.PI / Math.max(4, n)) * .88); pads.innerHTML = E.items.map((it, i) => { const a = rnd(i * 5 + E.path.length) * TAU; return `<g class="pa"><path class="ps" d="${padPath(pr, a)}" transform="translate(3 6)"/><path class="pf" d="${padPath(pr, a)}"/><path class="pv" d="${veins(pr, a)}"/>${it.folder ? [0, 1, 2].map((j) => `<path class="bd" d="${petal(15, 4.5)}" transform="translate(${f1(pr * .68)} ${f1(-pr * .62)}) rotate(${(j - 1) * 30}) translate(0 5)"/>`).join("") : ""}<g transform="translate(0 ${nm ? -8 : 0})">${iconG(it.icon, 22, 1.8)}</g>${nm ? `<text text-anchor="middle" y="17">${esc(cut(it.label, pr * 2 - 12, "700 12.5px Kaisei"))}</text>` : ""}</g>`; }).join(""); mark(); say(); };
+    const mark = () => [...pads.children].forEach((g, i) => g.classList.toggle("on", i === E.hl));
+    const say = () => { hub.querySelector(".t").innerHTML = words(E, 78, "Kaisei", 15, 11.5, { err: "It sank" }); };
+    return {
+      inner: 50, extent: 202, capacity: 12, closeMs: 140, fireMs: 380,
+      init() {
+        sc = el("g", {}, E.g); sc.innerHTML = `<defs><radialGradient id="${id}" cx=".4" cy=".34"><stop offset="0" class="w0"/><stop offset="1" class="w1"/></radialGradient><clipPath id="${id}c"><circle r="${RS}"/></clipPath></defs><circle r="${RS + 2}" class="bk"/><g clip-path="url(#${id}c)"><circle r="${RS}" fill="url(#${id})"/><g class="cau">${Array.from({ length: 9 }, (_, i) => `<path d="M${f1(-190 + rnd(i) * 300)} ${f1(-170 + i * 42)}q20 -9 42 0t46 2"/>`).join("")}</g><g class="k k3"></g><g class="k"></g><g class="rp">${Array.from({ length: 9 }, () => "<circle/>").join("")}</g></g><g class="fw">${Array.from({ length: 17 }, (_, i) => `<path class="${i < 9 ? "q0" : "q1"}"/>`).join("")}</g><g class="pds"></g><g class="hu"><path class="hs" d="M-47 8C-50 -24 -24 -48 6 -48S52 -22 50 8S22 49 -6 48S-45 34 -47 8Z" transform="translate(2 6)"/><path class="hf" d="M-47 8C-50 -24 -24 -48 6 -48S52 -22 50 8S22 49 -6 48S-45 34 -47 8Z"/><g class="t"></g></g>`;
+        rip = [...sc.querySelectorAll(".rp circle")]; pads = sc.querySelector(".pds"); flower = sc.querySelector(".fw"); hub = sc.querySelector(".hu"); const k = sc.querySelectorAll(".k"); dark = new Koi(-80, 40, 44, []).mount(k[0]); koi = new Koi(60, 80, 64).mount(k[1]);
+      },
+      open(t) { t0 = t; lt = -1e9; closing = fireAt = 0; rs = []; drop(0, 0, 2, t); build(); },
+      highlight(i) { mark(); say(); if (i !== null) { on = i; drop(...pol(RP, E.ang(i)), 1); beep(E, 620, 70, "sine", .05, 880); } }, fire(i, t) { fireAt = t; fi = i; const p = pol(RP, E.ang(i)); [0, 70, 150].forEach((d) => drop(...p, 2.2, t + d)); beep(E, 880, 260, "sine", .06, 440); }, close(t) { closing = t; }, error() { errAt = performance.now(); say(); },
+      level(d, a, o, t) { lt = t; dir = d === "out" ? -1 : 1; on = null; bloom.snap(0); drop(...pol(d === "out" ? 0 : RP, a), 2.4, t); build(); },
+      frame(now, dt) {
+        const k = E.hl === null ? 0 : fireAt ? 1 : E.dwell, out = closing ? ease.io(prog(now, closing, 130)) : fireAt ? ease.io(prog(now, fireAt, 120, 255)) : 0, p = ease.out5(prog(now, t0, 190)), still = RM ? 0 : 1, A = E.source === "pointer" && E.dx !== undefined ? [E.dx, E.dy] : null;
+        sc.setAttribute("opacity", f1(lerp(.3, 1, p) * (1 - out))); sc.setAttribute("transform", `scale(${f1(lerp(.92, 1, p) * (1 - .03 * out))})`);
+        if (A && !RM && Math.hypot(A[0] - last[0], A[1] - last[1]) > 38 && Math.hypot(...A) < RS) { last = A; drop(A[0], A[1], .55); }
+        rip.forEach((c, i) => { const r = rs[i], q = r ? (now - r[3]) / (620 + r[2] * 260) : 1; if (!r || q >= 1 || q < 0 || RM) { c.style.opacity = 0; return; } set(c, { cx: f1(r[0]), cy: f1(r[1]), r: f1(8 + ease.out(q) * 74 * r[2]) }); c.style.opacity = f1((1 - q) * .75); });
+        const s = now / 1000, goal = E.hl !== null ? (() => { const a = E.ang(E.hl), b = pol(RP, a), o = pol(pr * .95, s * 2.4); return [b[0] + o[0], b[1] + o[1]]; })() : pol(88, s * .55), f = RM ? 0 : dt; if (f) { koi.step(dt, ...goal); dark.step(dt, ...pol(108, -s * .4 + 2)); } koi.draw(); dark.draw();
+        const g = ease.out(prog(now, Math.max(lt, t0), 240)), e = now - errAt; [...pads.children].forEach((c, i) => { const a = E.ang(i), r = lerp(lt > 0 && dir < 0 ? RP * 1.3 : RP * .7, RP, g), b = pol(r, a + (1 - g) * .35), hot = i === E.hl; let x = b[0], y = b[1]; if (still) { x += Math.sin(s * .9 + i * 2.1) * 1.6; y += Math.cos(s * .8 + i * 1.3) * 1.6; for (const q of rs) { const d = Math.hypot(b[0] - q[0], b[1] - q[1]), w = (now - q[3]) / 1000 * 190, z = Math.exp(-(((d - w) / 26) ** 2)) * q[2] * 2.2; if (now >= q[3] && d > 4) { x += (b[0] - q[0]) / d * z; y += (b[1] - q[1]) / d * z; } } } const sink = hot && e < 600 && !RM ? Math.sin(Math.min(1, e / 600) * Math.PI) * .14 : 0; c.setAttribute("transform", `translate(${f1(x)} ${f1(y)}) scale(${f1((hot ? 1.05 : 1) * (1 - sink))}) rotate(${f1(still * Math.sin(s * .6 + i) * 2)})`); c.style.opacity = f1(g); if (i === on) flower.setAttribute("transform", `translate(${f1(x)} ${f1(y)}) rotate(${f1(s * 4 % 360)})`); });
+        bloom.to(E.hl === null ? 0 : .08 + .92 * k); bloom.step(dt); const q = Math.max(0, bloom.x), gone = fireAt ? ease.out(prog(now, fireAt, 330)) : 0; [...flower.children].forEach((c, i) => { const inner = i >= 9, n = inner ? 8 : 9, j = inner ? i - 9 : i; c.setAttribute("d", petal(pr * (inner ? 1.36 : 1.66) * (.5 + .5 * q) + .1, pr * .5 * (.35 + .65 * q))); c.setAttribute("transform", `rotate(${f1((j + (inner ? .5 : 0)) * 360 / n + gone * 40)}) translate(0 ${f1(-gone * (30 + 24 * rnd(i)))})`); c.style.opacity = f1((1 - gone) * Math.min(1, q * 9)); });
+      },
+    };
+  },
+  settings: (S, F) => pagesOf(S, F),
+};

@@ -4,7 +4,28 @@ Design studies for the ring and the Settings window. Nothing in this folder chan
 
 **To see them:** download this folder and open `index.html` in Edge or Chrome. No server or internet is needed. Every look is live there. In a full-size prototype, click anywhere to open the ring at the pointer; the dark bar at the bottom switches between resting and clicking, light and dark, 2 to 20 items, three backgrounds, less motion and, where a look has it, sound. That bar is not part of any design.
 
+## Third round: six new looks, each with its own Settings window
+
+All six run live on one page: [`index.html`](index.html). None of them is in the app yet.
+
+| | Idea | Choosing | Its Settings window | Trade-off | Effort |
+|---|---|---|---|---|---|
+| [**15 Umbra**](15-umbra.html) | Your pointer is the light; shadows turn away from it | The item fills with light | A plaster model: what stands up is on, a shadow's length is the rest time | Long shadows add movement on a busy screen | Small |
+| [**16 Patch**](16-patch.html) | A synthesizer panel | A springy cable plugs in, current runs through it | A rack; cables show which item leads to which folder | Long names are shortened | Medium |
+| [**17 Pond**](17-pond.html) | Lily pads on still water | A koi swims there, a lotus opens | A pond per folder; a bamboo spout tips at the rest time | Never quite still, unless animations are off | Medium |
+| [**18 Draft**](18-draft.html) | A blueprint that measures your pointer | Hatching fills the sector, a stamp confirms | Drawings, a parts list, dimensions you pull, revisions | Thin lines, less suited to small sizes | Small to medium |
+| [**19 Mobile**](19-mobile.html) | A hanging sculpture that tips towards you | A weight slides along the wire, the shape drops | The whole menu hangs and balances | Very large menus scroll sideways | Small to medium |
+| [**20 Stitch**](20-stitch.html) | Felt patches on linen | A needle sews around the item | A quilt, a zip, a tape measure, buttons | Cheerful, not for every office | Small to medium |
+
+**First choices: Umbra, Patch and Pond.**
+
+Checked in Chromium with an automated run of every look: resting chooses, a fast pass doesn't, folders, Back, Esc, keyboard, a failing item, an empty folder, 2, 8, 12 and 20 items, a screen corner, reduced motion; and in Settings renaming, type, icon, copying, deleting, adding, Undo, Save, dragging to reorder and into a folder, and every option. No script errors and no network requests. Drawing one frame takes well under 1 ms of script, in Pond now and then 3 to 4. Looked at in light and dark, at 1180 × 736 and 900 × 600. Not checked: WebView2 or a real Windows desktop, several monitors, display scaling, touch and screen readers.
+
+Not in the samples, as in the second round: picking a look and its customization options, pictures and emoji, extra command options, several shortcuts, updates, help and the settings file. The app already has shared forms for these (`src/settings/rooms/kit.tsx`).
+
 ## Second round: eight new looks
+
+Pebble, Rose, Departures, Quest, Riot and Astrolabe are in the app now. The live gallery of this round is [`round-2.html`](round-2.html).
 
 | | Idea | Choosing | Trade-off | Effort |
 |---|---|---|---|---|

@@ -235,7 +235,7 @@ const TAU = Math.PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp 
 const pol = (r, a) => [r * Math.sin(a), -r * Math.cos(a)];               // angle in radians, clockwise from 12
 const angOf = (x, y) => (Math.atan2(x, -y) + TAU) % TAU;
 const near = (a, to) => { let d = (a - to) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return to + d; }; // same angle, closest turn to `to`
-const Q = new URLSearchParams(location.search);
+const Q = new URLSearchParams(location.search || (/=/.test(window.name) ? window.name : "")); // a page that shows a prototype in a frame can also pass its options as the name of the frame
 const f1 = (v) => v.toFixed(2);
 const NS = "http://www.w3.org/2000/svg";
 const el = (tag, at = {}, parent) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); if (parent) parent.appendChild(n); return n; };
@@ -538,7 +538,7 @@ const shell = {
     addEventListener("keydown", (e) => { if (shell.view === "overlay" && !e.defaultPrevented) E.key(e); });
     addEventListener("resize", () => { if (E.isOpen) E.place(E.mx, E.my, true); });
     RM0.addEventListener("change", () => { RM = RM0.matches; shell.sync(); });
-    if (Q.has("auto")) shell.auto(E);
+    if (Q.has("auto")) { const fit = () => (E.fixedScale = Math.min(1, Math.min(innerWidth, innerHeight) / 2 / (E.D.extent + 12))); fit(); addEventListener("resize", fit); shell.auto(E); }
     addEventListener("message", (e) => { if (e.data && e.data.theme) shell.theme(e.data.theme); });
   },
   /** self-running demo for the gallery; stops as soon as a person moves the pointer over it */
@@ -548,12 +548,12 @@ const shell = {
     let seen = true; new IntersectionObserver((e) => (seen = e[e.length - 1].isIntersecting)).observe(E.root);
     const idle = () => !E.user || performance.now() - E.user > 5000;
     const mv = async (tx, ty, ms) => { const x0 = x, y0 = y, t0 = performance.now(); for (; ;) { const t = clamp((performance.now() - t0) / ms, 0, 1), k = ease.io(t); x = lerp(x0, tx, k); y = lerp(y0, ty, k); cur.style.transform = `translate(${x - 4}px,${y - 2}px)`; if (!idle()) return; E.move(x, y); if (t >= 1) return; await wait(16); } };
-    const at = (i, r) => { const a = E.ang(i), p = pol(r, a); return [E.cx + E.ox + p[0], E.cy + E.oy + p[1]]; };
+    const at = (i, r) => { const a = E.ang(i), p = pol(r * (E.fixedScale || 1), a); return [E.cx + E.ox + p[0], E.cy + E.oy + p[1]]; };
     const pickR = DESIGN.meta.autoR || E.D.inner + 40;
     (async () => {
       const mode = S.mode; await wait(500);
       for (; ;) {
-        cur.style.opacity = idle() ? 1 : 0; if (!idle() || !seen || document.hidden || E.W < 200 || E.H < 200) { S.mode = mode; await wait(400); continue; }
+        cur.style.opacity = idle() ? 1 : 0; if (!idle() || !seen || document.hidden || E.W < 120 || E.H < 120) { S.mode = mode; await wait(400); continue; }
         S.mode = "click"; x = E.W / 2; y = E.H / 2; E.openAt(x, y); await wait(650);
         for (const i of [1, 0, 7, 6, 5]) if (idle()) { await mv(...at(i % E.items.length, pickR), 240); await wait(230); }
         if (idle()) { await mv(E.cx, E.cy, 200); await mv(...at(2, pickR), 260); await wait(380); }

@@ -1,4 +1,4 @@
-// node design/ui-directions/src/gallery.mjs  -> writes index.html
+// node design/ui-directions/src/gallery.mjs  -> writes round-2.html, the gallery of the second round
 import { writeFileSync } from "node:fs";
 import { DIRS, ROUND1 } from "./directions.mjs";
 const row = (d) => `<section id="${d.id}"><div class="live"><iframe src="${d.id}.html?embed=1&auto=1" title="${d.name}, live" loading="lazy"></iframe></div>
@@ -6,7 +6,7 @@ const row = (d) => `<section id="${d.id}"><div class="live"><iframe src="${d.id}
 <dl>${d.feel.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}<dt>Settings</dt><dd>${d.settings}</dd><dt>Trade-off</dt><dd>${d.trade}</dd><dt>Effort</dt><dd><b>${d.effort}.</b> ${d.files}</dd></dl>
 <p class="go"><a class="main" href="${d.id}.html">Try the ring</a><a href="${d.id}.html?view=settings">Try its Settings</a></p></div>
 <div class="shots">${["folder", "settings", "alt"].map((k) => `<a href="shots/${d.id}-${k}.png"><img loading="lazy" src="shots/${d.id}-${k}.png" alt="${d.name}: ${{ folder: "open folder", settings: "Settings", alt: "twelve items on a busy screen" }[k]}"><span>${{ folder: "A folder open", settings: "Settings", alt: `Twelve items, ${d.alt}, on a busy screen` }[k]}</span></a>`).join("")}</div></section>`;
-writeFileSync(new URL("../index.html", import.meta.url), `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Eight new looks for FlickWheel</title><style>
+writeFileSync(new URL("../round-2.html", import.meta.url), `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Second round: eight looks for FlickWheel</title><style>
 :root{--bg:#f4f4f2;--fg:#1a1b1d;--mu:#5b5e64;--ln:#d9d9d5;--ac:#1a1b1d;--on:#fff}@media(prefers-color-scheme:dark){:root{--bg:#141517;--fg:#f0f0ee;--mu:#a5a8ae;--ln:#2e3034;--ac:#f0f0ee;--on:#141517}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 "Segoe UI Variable Text","Segoe UI",Inter,system-ui,sans-serif}main{max-width:1240px;margin:0 auto;padding:44px 28px 80px}a{color:inherit}h1{font-size:40px;line-height:1.1;margin:0 0 12px;letter-spacing:-.02em}.lead{max-width:66ch;margin:0 0 10px;color:var(--mu)}.lead b{color:var(--fg)}
 table{border-collapse:collapse;width:100%;font-size:14.5px}th{text-align:left;font-weight:600;color:var(--mu)}td,th{padding:9px 14px 9px 0;border-bottom:1px solid var(--ln);vertical-align:top}.tb{overflow-x:auto;margin:28px 0 10px}
@@ -15,8 +15,8 @@ h2{font-size:28px;margin:0 0 6px;line-height:1.2;display:flex;gap:12px;align-ite
 dl{display:grid;grid-template-columns:92px 1fr;gap:7px 14px;margin:0;font-size:14.5px;line-height:1.45}dt{color:var(--mu)}dd{margin:0}.go{display:flex;gap:10px;margin:18px 0 0}.go a{border:1px solid var(--ac);border-radius:5px;padding:8px 16px;text-decoration:none;font-weight:600}.go .main{background:var(--ac);color:var(--on)}
 .first h2,.first p{grid-column:1/-1}.shots{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.shots a{text-decoration:none;font-size:13.5px;color:var(--mu)}.shots img{width:100%;display:block;border-radius:6px;margin-bottom:6px;aspect-ratio:1200/736;object-fit:cover}
 @media(max-width:1080px){section{grid-template-columns:1fr}.shots{grid-template-columns:1fr}}
-</style></head><body><main><h1>Eight new looks for FlickWheel</h1>
-<p class="lead">Every ring below is live and plays by itself. Move your pointer over one to take over, or press <b>Try the ring</b> for the full-size version, where a click anywhere opens it at the pointer. All eight work with resting or clicking, with the keyboard, light and dark, and from 2 to 12 items with more pages after that.</p>
+</style></head><body><main><h1>Second round: eight looks for FlickWheel</h1>
+<p class="lead"><a href="index.html">To the newest round</a>. Six of these are in the app now.</p><p class="lead">Every ring below is live and plays by itself. Move your pointer over one to take over, or press <b>Try the ring</b> for the full-size version, where a click anywhere opens it at the pointer. All eight work with resting or clicking, with the keyboard, light and dark, and from 2 to 12 items with more pages after that.</p>
 <p class="lead">You don't have to pick just one. FlickWheel can switch between looks, so any number of these can be added next to the five it has. <b>Chosen: Pebble, Rose, Departures, Quest, Riot and Astrolabe.</b> Their new Settings windows are on <a href="settings.html">a page of their own</a>.</p>
 <div class="tb"><table><tr><th>Look</th><th>In one line</th><th>What is new when choosing</th><th>Folders</th><th>Effort</th></tr>${DIRS.map((d) => `<tr><td><a href="#${d.id}"><b>${d.no} ${d.name}</b></a></td><td>${d.line}</td><td>${d.sel}</td><td>${d.fold}</td><td>${d.effort}</td></tr>`).join("")}</table></div>
 ${DIRS.map(row).join("\n")}
