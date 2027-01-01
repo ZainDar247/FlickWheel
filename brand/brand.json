@@ -1,7 +1,7 @@
 {
   "name": "FlickWheel",
   "command": "flick",
-  "repository": "ZainDar247/Productivity-Larp",
+  "repository": "ZainDar247/FlickWheel",
   "former": {
     "names": ["OglaWheel", "productivity.larp"],
     "commands": ["ogla", "larp"]

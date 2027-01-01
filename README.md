@@ -48,7 +48,7 @@ says *which menu item id* was chosen, and the server looks the action up in its 
 
 ## Install it
 
-**[Download the installer](https://github.com/ZainDar247/Productivity-Larp/releases/latest/download/FlickWheel-setup.exe)**, run it and follow the wizard. It installs for your Windows account only, needs no
+**[Download the installer](https://github.com/ZainDar247/FlickWheel/releases/latest/download/FlickWheel-setup.exe)**, run it and follow the wizard. It installs for your Windows account only, needs no
 administrator rights, and brings everything the app needs. If the PC has no WebView2 Runtime (current Windows has it),
 the app gets it from Microsoft the first time it starts. Uninstall it from Windows Settings > Apps.
 
@@ -70,7 +70,7 @@ npm run installer           # builds dist/FlickWheel-setup.exe
 
 `npm run installer` needs [Inno Setup](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`). The
 version comes from `package.json`: raise it for each release. Running a newer installer updates the app and keeps the menu.
-Installed copies offer the newest [release](https://github.com/ZainDar247/Productivity-Larp/releases) by themselves. To publish one, make a
+Installed copies offer the newest [release](https://github.com/ZainDar247/FlickWheel/releases) by themselves. To publish one, make a
 release tagged `v` plus the version (`v0.3.0`) with the two installers that `npm run installer` names attached; copies from
 before 0.3.0 look for the old file name. To change the app's name, command or icon, see [brand/README.md](brand/README.md).
 For a silent install use `/VERYSILENT`, with `/DIR="folder"` and `/TASKS="desktopicon,startup"` if you want them.

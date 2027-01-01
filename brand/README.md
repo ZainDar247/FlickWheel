@@ -20,8 +20,9 @@ Attach both installers that it names to the GitHub release: copies older than 0.
 
 `former` keeps the old commands working and carries over "Start with Windows" and the shortcuts.
 
-`repository` is the address on GitHub. Copies older than 0.3.0 refuse an update from any other address, so renaming
-the repository cuts them off. Newer copies accept any repository of the same owner.
+`repository` is the address on GitHub. Copies from 0.3.0 on accept any repository of the same owner. The project was called
+`Productivity-Larp` until 0.3.0 was out; GitHub forwards that address, which 0.3.0 still asks for updates. So never
+create another repository with the old name: that ends the forwarding.
 
 Texts elsewhere use `{{name}}`, `{{command}}`, `{{installer}}` and `{{repository}}`. README.md and docs/*.md are made
 from `docs/src` and `src/howto/guides.json`: change them there.
