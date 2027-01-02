@@ -124,3 +124,25 @@ export const iconG = (name: string, size: number, sw = 1.75) =>
 export const rnd = (i: number) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 /** Points as an SVG path. */
 export const poly = (pts: [number, number][]) => `M${pts.map((p) => p.map(f1).join(" ")).join("L")}Z`;
+/** The outline around two circles: a shadow, a wall. */
+export function hull(x0: number, y0: number, r0: number, x1: number, y1: number, r1: number): string {
+  const d = Math.hypot(x1 - x0, y1 - y0);
+  if (d <= Math.abs(r1 - r0) + 0.01) { const [x, y, r] = r1 > r0 ? [x1, y1, r1] : [x0, y0, r0]; return `M${f1(x - r)} ${f1(y)}A${f1(r)} ${f1(r)} 0 1 0 ${f1(x + r)} ${f1(y)}A${f1(r)} ${f1(r)} 0 1 0 ${f1(x - r)} ${f1(y)}Z`; }
+  const a = Math.atan2(y1 - y0, x1 - x0), b = Math.acos((r0 - r1) / d), P = (x: number, y: number, r: number, q: number) => `${f1(x + r * Math.cos(q))} ${f1(y + r * Math.sin(q))}`;
+  return `M${P(x0, y0, r0, a + b)}L${P(x1, y1, r1, a + b)}A${f1(r1)} ${f1(r1)} 0 ${b > Math.PI / 2 ? 1 : 0} 0 ${P(x1, y1, r1, a - b)}L${P(x0, y0, r0, a - b)}A${f1(r0)} ${f1(r0)} 0 ${b < Math.PI / 2 ? 1 : 0} 0 ${P(x0, y0, r0, a + b)}Z`;
+}
+/** The outline around a handful of points. */
+export function wrapPoints(p: [number, number][]): string {
+  const s = p.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), turn = (o: number[], a: number[], b: number[]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = (q: [number, number][]) => { const h: [number, number][] = []; for (const x of q) { while (h.length > 1 && turn(h[h.length - 2], h[h.length - 1], x) <= 0) h.pop(); h.push(x); } h.pop(); return h; };
+  return poly([...half(s), ...half(s.reverse())]);
+}
+/** A smooth line through points. `k`: 1 is round, more swings out further. */
+export function thru(p: [number, number][], k = 1): string {
+  let d = `M${f1(p[0][0])} ${f1(p[0][1])}`;
+  for (let i = 0; i < p.length - 1; i++) {
+    const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], e = p[Math.min(p.length - 1, i + 2)];
+    d += `C${f1(b[0] + ((c[0] - a[0]) * k) / 6)} ${f1(b[1] + ((c[1] - a[1]) * k) / 6)} ${f1(c[0] - ((e[0] - b[0]) * k) / 6)} ${f1(c[1] - ((e[1] - b[1]) * k) / 6)} ${f1(c[0])} ${f1(c[1])}`;
+  }
+  return d;
+}

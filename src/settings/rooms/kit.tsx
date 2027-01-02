@@ -2,12 +2,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
-import { bridge, type UpdateState } from "../../lib/bridge";
+import { bridge, type SavedVersion, type UpdateState } from "../../lib/bridge";
 import { missing } from "../../lib/checks";
 import { addNode, canMoveTo, duplicateNode, findNode, locate, mapNode, moveNode, moveTo, outdentNode, pathTo, removeNode, uniqueId, type DropPos } from "../../lib/treeOps";
-import { packTriggers, resolveBehavior, resolveTheme, triggersOf, type ActionT, type ActionType, type Behavior, type Config, type MouseButton, type NodeT, type ThemeConfig, type Trigger } from "../../lib/types";
+import { packTriggers, parseConfig, resolveBehavior, resolveTheme, triggersOf, type ActionT, type ActionType, type Behavior, type Config, type MouseButton, type NodeT, type ThemeConfig, type Trigger } from "../../lib/types";
 import { isFolder } from "../../lib/menuState";
 import { symbol, toItem } from "../../looks/items";
+import { motion } from "../../looks/kit";
 import { iconByName } from "../../ui/Glyph";
 import { useImage } from "../../ui/useImage";
 import { defaultAction, NodeForm, okToEmpty } from "../NodeForm";
@@ -339,3 +340,63 @@ export function Plain({ r, place }: { r: RoomProps; place: Place }) {
 }
 /** `n` from 0 to 1 of a range. */
 export const part = (v: number, min: number, max: number) => (v - min) / (max - min);
+
+// ---------------- earlier versions ----------------
+/** How many items a menu has, folders included. */
+export const count = (ns: NodeT[]): number => ns.reduce((s, n) => s + 1 + count(n.children ?? []), 0);
+export function when(iso: string): string {
+  const d = new Date(iso), min = (Date.now() - d.getTime()) / 60000;
+  if (min < 1) return "Just now";
+  if (min < 60) return `${plural(Math.floor(min), "minute")} ago`;
+  const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), days = Math.round((day(new Date()) - day(d)) / 864e5), time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return days === 0 ? `Today, ${time}` : days === 1 ? `Yesterday, ${time}` : `${d.toLocaleDateString([], { day: "numeric", month: "long" })}, ${time}`;
+}
+/** The newest versions that were saved, with what was in them. Loading one is an ordinary change, until it is saved. */
+export function useSaves(r: RoomProps, take = 12) {
+  const [list, setList] = useState<(SavedVersion & { cfg: Config })[] | null>(null), [problem, setProblem] = useState("");
+  useEffect(() => { bridge.history(take).then((l) => setList(l.flatMap((v) => { const p = parseConfig(v.raw); return p.ok ? [{ ...v, cfg: p.config }] : []; }))).catch((e) => { setList([]); setProblem(e instanceof Error ? e.message : String(e)); }); }, [r.dirty, take]);
+  return { list, problem };
+}
+
+// ---------------- for the rooms that move ----------------
+export interface Group { n: NodeT | null; list: NodeT[]; depth: number; parent: NodeT | null }
+/** Every folder with what is in it; the ring comes first. */
+export function groups(menu: NodeT[]): Group[] {
+  const go = (l: NodeT[], depth: number, parent: NodeT | null): Group[] => l.flatMap((n) => (n.children ? [{ n, list: n.children, depth, parent }, ...go(n.children, depth + 1, n)] : []));
+  return [{ n: null, list: menu, depth: 0, parent: null }, ...go(menu, 1, null)];
+}
+/** Styles with variables of their own. */
+export const vars = (v: Record<string, string | number>) => v as React.CSSProperties;
+/** Where the pointer was last seen in the window. */
+export const pointer = { x: 300, y: 60 };
+addEventListener("pointermove", (e) => { pointer.x = e.clientX; pointer.y = e.clientY; }, { passive: true });
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+/** Draws something for as long as it is on the screen. With animations off, springs jump and `still` is true. */
+export function useFrame(animation: boolean, draw: (now: number, dt: number, still: boolean) => void) {
+  const latest = useRef(draw);
+  latest.current = draw;
+  useEffect(() => {
+    let id = 0, last = performance.now();
+    const loop = (now: number) => { id = requestAnimationFrame(loop); motion.still = !animation || calm.matches; latest.current(now, Math.min(0.034, Math.max(0, now - last) / 1000), motion.still); last = now; };
+    id = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(id);
+  }, [animation]);
+}
+/** The buttons of a question with a few answers. */
+export function Choice<T extends string | boolean>({ value, options, set, name, attrs }: { value: T; options: readonly (readonly [T, string])[]; set: (v: T) => void; name: string; attrs?: (on: boolean, v: T) => object }) {
+  return <span className="ch" role="radiogroup" aria-label={name}>{options.map(([v, l]) => <button type="button" key={String(v)} role="radio" aria-checked={v === value} onClick={() => v !== value && set(v)} {...attrs?.(v === value, v)}>{l}</button>)}</span>;
+}
+export const HOLD: [boolean, string][] = [[false, "One press"], [true, "Press and hold"]];
+export const REST: [boolean, string][] = [[true, "Resting"], [false, "Clicking"]];
+export const KEYS: [MouseButton | "", string][] = [["", "Keys only"], ...MICE.slice(1)];
+/** What can be done with the selected item. */
+export function Acts({ m, earlier = "Earlier", later = "Later", copy = "Copy", remove = "Delete" }: { m: Menu; earlier?: string; later?: string; copy?: string; remove?: string }) {
+  return (
+    <>
+      <button type="button" onClick={() => m.setMore(true)}>All options</button><button type="button" onClick={() => m.move(-1)}>{earlier}</button><button type="button" onClick={() => m.move(1)}>{later}</button>
+      <button type="button" onClick={m.copy}>{copy}</button>{m.parent && <button type="button" onClick={m.out}>Move out</button>}<button type="button" onClick={m.remove}>{remove}</button>
+    </>
+  );
+}
+/** A way to the complete list, and how much of it the room doesn't show. */
+export const Every = ({ o, go, children = "Show every option" }: { o: Options; go: (p: Place) => void; children?: string }) => <p className="every">{o.problem ? `${o.problem} ` : ""}{o.others > 0 ? `${plural(o.others, "more trigger")} set. ` : ""}<button type="button" onClick={() => go("full")}>{children}</button></p>;

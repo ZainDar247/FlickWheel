@@ -7,8 +7,9 @@ namespace Launcher.Cli;
 /// <summary>Fixed choices the Settings window offers. Tests keep these in step with the TypeScript originals.</summary>
 public static partial class Catalog
 {
-    public static readonly string[] Looks = ["quiet", "detent", "headline", "fan", "ferro", "pebble", "rose", "departures", "quest", "riot", "astrolabe"];
-    public static readonly string[] LightLooks = ["detent", "fan"];
+    public static readonly string[] Looks = ["quiet", "detent", "headline", "fan", "ferro", "pebble", "rose", "departures", "quest", "riot", "astrolabe",
+        "umbra", "patch", "pond", "draft", "mobile", "stitch"];
+    public static readonly string[] LightLooks = ["detent", "fan", "umbra", "pond", "mobile", "stitch"];
     public static readonly string[] Displays = ["text", "icon", "image", "icon+text", "image+text"];
     public static readonly string[] ActionTypes = ["rdp", "open", "run", "url", "settings"];
     public static readonly string[] Shells = ["powershell", "pwsh", "cmd"];

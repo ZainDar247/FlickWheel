@@ -9,7 +9,8 @@ import { cutBy, esc, iconShapes, near, sector, TAU, wrapBy } from "./kit";
 import css from "./looks.css?raw";
 import skins from "../settings/skins.css?raw";
 import { defaultFor, GROUPS, OPTIONS, optionsFor, resolveCustom } from "./options";
-import { colourOf, inkOn } from "./palette";
+import { colourOf, feltOf, inkOn, paintOf } from "./palette";
+import { hull, thru, wrapPoints } from "./kit";
 
 const url = (id: string, u = "https://www.example.com/x"): NodeT => ({ id, action: { type: "url", url: u } });
 
@@ -119,5 +120,18 @@ describe("customizations", () => {
     expect(resolveCustom({ accent: "#ff0000" }, "detent").accent).toBe("#ff0000");
     expect(resolveCustom({ accent: "#ff0000", custom: { detent: { accent: "#00ff00" } } }, "detent").accent).toBe("#00ff00");
     expect(resolveCustom({ accent: "#ff0000" }, "fan").accent).toBeUndefined();
+  });
+});
+
+describe("shapes of the newer looks", () => {
+  it("a shadow goes around both ends, and is one circle when one end covers the other", () => {
+    expect(hull(0, 0, 10, 50, 0, 12)).not.toContain("NaN");
+    expect(hull(0, 0, 10, 1, 0, 30).match(/A/g)).toHaveLength(2);
+    expect(wrapPoints([[0, 0], [10, 0], [10, 10], [0, 10], [5, 5]]).match(/[ML]/g)).toHaveLength(4); // what is inside doesn't count
+    expect(thru([[0, 0], [10, 5], [20, 0]])).toMatch(/20\.00 0\.00$/);
+  });
+  it("neighbours in a level never have the same paint or felt", () => {
+    const menu = Array.from({ length: 12 }, (_, i) => url("n" + i));
+    for (let i = 1; i < 12; i++) { expect(paintOf(menu, "n" + i)).not.toBe(paintOf(menu, "n" + (i - 1))); expect(feltOf(menu, "n" + i)).not.toBe(feltOf(menu, "n" + (i - 1))); }
   });
 });

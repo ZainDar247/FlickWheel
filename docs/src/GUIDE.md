@@ -187,7 +187,7 @@ changes it tells you instead: **Revert** loads the outside version, **Save** rep
 | Edit the JSON, reset | `{{command}} config apply`, `{{command}} config reset --force` |
 | Open config folder | `{{command}} config open-folder` |
 | Undo | `{{command}} undo`, `{{command}} redo` |
-| Go back to an older save | `{{command}} backup` (in the window: **Save** in the Quest design) |
+| Go back to an older save | `{{command}} backup` (in the window: **Save** in the Quest design, **Revisions** in Draft) |
 | Tray: Settings, Hard refresh, Quit | `{{command}} app settings`, `{{command}} app restart`, `{{command}} app quit` |
 | Trigger the ring | `{{command}} app menu` |
 | The **?** guides | `{{command}} howto`, `{{command}} howto website`; add `--open` to watch the video in the window |
@@ -332,8 +332,14 @@ The **look** is how the ring is drawn and how it moves. Change it whenever you l
 | `quest` | The menu of a 16-bit game, with a pointing hand and a message window |
 | `riot` | A torn punk magazine: cut-out letters and shards that jump |
 | `astrolabe` | A brass instrument. A pointer turns with you, and a window in the middle shows what is in a folder |
+| `umbra` | A plaster slab. Your pointer is the light, and every shadow turns away from it |
+| `patch` | A synthesizer panel: a springy cable plugs into what you point at |
+| `pond` | Lily pads on still water. A koi swims to your choice and a lotus opens under it |
+| `draft` | A blueprint that draws itself and measures the angle of your pointer |
+| `mobile` | A hanging sculpture that tips towards you; the shape you choose drops off |
+| `stitch` | Felt patches on linen. A needle sews around the item while you rest on it |
 
-The Settings window takes on the same look, each with its own layout. The last six go further and have a way of working of
+The Settings window takes on the same look, each with its own layout. All looks from `pebble` on go further and have a way of working of
 their own:
 
 | Look | Its Settings window |
@@ -344,6 +350,12 @@ their own:
 | `quest` | An inventory with chests for folders. The arrow keys work, and **Save** lists earlier versions you can load |
 | `riot` | A poster with the menu as a numbered bill, and rules where the wrong answers are crossed out |
 | `astrolabe` | Everything on one screen: the menu as a star map that unfolds the folder you choose, and the options as dials below it |
+| `umbra` | A plaster model with a courtyard for every folder. What stands up is on, and the length of a shadow is the time to rest |
+| `patch` | A rack on one screen: every folder is a module, and cables show which item leads to which |
+| `pond` | A pond for every folder, joined by streams. A bamboo spout tips over at the time you rest |
+| `draft` | Drawings and a parts list. You pull the dimensions, and **Revisions** brings back earlier versions |
+| `mobile` | The whole menu hangs from the ceiling and keeps its balance |
+| `stitch` | A quilt with a block for every folder, and a zip, a tape measure and buttons for the options |
 
 In all of them you drag items to sort them or to put them in a folder, **All options** shows everything about an item, and
 the looks and `config.json` have a place of their own. Every other option is behind **Show every option** (or a link like it).
@@ -357,7 +369,7 @@ has more than 12 items.
 
 | Option | Values | Default |
 |---|---|---|
-| `--look` | quiet, detent, headline, fan, ferro, pebble, rose, departures, quest, riot, astrolabe | quiet |
+| `--look` | quiet, detent, headline, fan, ferro, pebble, rose, departures, quest, riot, astrolabe, umbra, patch, pond, draft, mobile, stitch | quiet |
 | `--settings-look` | `same` (as the ring) or any look: the design of the Settings window | same |
 | `--mode` | dark, light: the ring and the Settings window | what suits the look |
 | `--scale` | 40 to 150 percent | 100 |
@@ -387,12 +399,12 @@ neon, contrast, paper and rose (`theme rose` is the look, `theme colours rose` t
 | Option | What it is | Values | Default | Looks |
 |---|---|---|---|---|
 | `ring` | Ring | a colour | from the look | all |
-| `centre` | Centre | a colour | from the look | all except ferro, pebble, quest |
+| `centre` | Centre | a colour | from the look | all except ferro, pebble, quest, draft |
 | `text` | Icons and text | a colour | from the look | all |
 | `accent` | Highlight | a colour | from the look | all |
 | `border` | Outline | a colour | from the look | all |
 | `dial` | Dial | a colour | from the look | detent |
-| `keys` | Buttons | a colour | from the look | detent |
+| `keys` | Buttons | a colour | from the look | detent, umbra, pond |
 | `vivid` | Colour strength | 0 to 200 percent | 100 | fan, rose |
 | `centreSize` | Centre size | 60 to 160 percent | 100 | all |
 | `ringWidth` | Ring width | 70 to 160 percent | 100 | all |
@@ -404,20 +416,20 @@ neon, contrast, paper and rose (`theme rose` is the look, `theme colours rose` t
 | `iconSize` | Icon size | 60 to 180 percent | 100 | all |
 | `iconStroke` | Icon line thickness | 50 to 200 percent | 100 | all |
 | `folderMarks` | Mark folders | true, false | true | all |
-| `font` | Typeface | look, segoe, barlow, archivo, bricolage, rubik, georgia, consolas, grenze, jersey, marcellus | look | all |
+| `font` | Typeface | look, segoe, barlow, archivo, bricolage, rubik, georgia, consolas, grenze, jersey, marcellus, redhat, b612, kaisei, sharetech, jost, grandstander | look | all |
 | `textSize` | Names | 70 to 180 percent | 100 | all except headline, pebble |
 | `centreText` | Text in the centre | 60 to 160 percent | 100 | all |
-| `weight` | Boldness of names | 300 to 800 | 400 (detent 500, fan 600, ferro 500, rose 500, departures 600, riot 800) | all except headline, pebble |
+| `weight` | Boldness of names | 300 to 800 | 400 (detent 500, fan 600, ferro 500, rose 500, departures 600, riot 800, umbra 600, pond 700, mobile 600, stitch 700) | all except headline, pebble, draft |
 | `capitals` | Names in capitals | true, false | false | all |
 | `details` | Say what an item does | true, false | true | all except fan |
 | `idle` | Centre at rest | time, date, nothing | time | headline, departures |
 | `opacity` | Solidity | 30 to 100 percent | 100 | all |
 | `shadow` | Shadow | 0 to 250 percent | 100 | all |
 | `speed` | Animation speed | 40 to 250 percent | 100 | all |
-| `line` | Highlight line | 0 to 300 percent | 100 | quiet, headline, fan, ferro, rose, riot |
-| `lamps` | Lamps around the edge | true, false | true | detent, departures |
-| `ticks` | Marks on the dial | true, false | true | detent, astrolabe |
-| `pull` | Pull towards the pointer | 0 to 180 percent | 100 | ferro |
+| `line` | Highlight line | 0 to 300 percent | 100 | all except detent, pebble, departures, quest, astrolabe |
+| `lamps` | Lamps around the edge | true, false | true | detent, departures, patch |
+| `ticks` | Marks on the dial | true, false | true | detent, astrolabe, pond, draft |
+| `pull` | Pull towards the pointer | 0 to 180 percent | 100 | ferro, mobile |
 | `shine` | Shine | 0 to 100 percent | 100 | ferro |
 
 ### Behaviour and startup

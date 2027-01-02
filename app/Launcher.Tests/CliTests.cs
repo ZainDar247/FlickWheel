@@ -359,6 +359,7 @@ public class CliSettingsTests : IDisposable
         Assert.Equal("same", Window());
         _c.Ok("theme", "set", "--settings-look", "fan"); Assert.Equal("fan", Window()); Assert.Equal("ferro", Look());
         _c.Ok("theme", "set", "--settings-look", "astrolabe"); Assert.Equal("astrolabe", Window());
+        _c.Ok("theme", "set", "--settings-look", "pond"); Assert.Equal("pond", Window());
         _c.Ok("theme", "set", "--settings-look", "same"); Assert.Equal("same", Window());
 
         Assert.False((bool)_c.Ok("behavior", "show")["behavior"]!["saveMemory"]!);
