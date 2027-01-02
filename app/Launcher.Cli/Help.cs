@@ -64,6 +64,7 @@ public static class Help
               --url <https://...>                   open in the browser
               --command <program> [--arg <a> ...] [--cwd <folder>] [--hidden true]
               --command <line> --terminal true [--shell powershell|pwsh|cmd] [--keep-open false] [--cwd <folder>]
+              --opens <id>,<id>,...                 open several things: copies of these items, in this order
               --type settings                       open the Settings window
 
             Look options

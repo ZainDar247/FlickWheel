@@ -124,8 +124,23 @@ public static class ConfigParser
             "url" => new UrlAction(ReqStr(a, "url", path)),
             "settings" => new SettingsAction(),
             "close-stuck" => new CloseStuckAction(),
-            _ => throw new ConfigException($"{path}.type `{type}` is not one of open, rdp, run, url, settings, close-stuck"),
+            "several" => new SeveralAction(ParseSteps(a, path)),
+            _ => throw new ConfigException($"{path}.type `{type}` is not one of open, rdp, run, url, settings, close-stuck, several"),
         };
+    }
+
+    private static List<Step> ParseSteps(JsonElement a, string path)
+    {
+        var steps = Req(a, "steps", path);
+        if (steps.ValueKind != JsonValueKind.Array) throw new ConfigException($"{path}.steps must be an array");
+        return [.. steps.EnumerateArray().Select((s, i) =>
+        {
+            var here = $"{path}.steps[{i}]";
+            if (s.ValueKind != JsonValueKind.Object) throw new ConfigException($"{here} must be an object");
+            var action = ParseAction(Req(s, "action", here), $"{here}.action");
+            if (action is not (OpenAction or RdpAction or RunAction or UrlAction)) throw new ConfigException($"{here}.action must be open, rdp, run or url");
+            return new Step(OptStr(s, "label", here) ?? $"number {i + 1}", action);
+        })];
     }
 
     private static string ParseShell(string? shell, string path) => shell switch

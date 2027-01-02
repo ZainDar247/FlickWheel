@@ -1,7 +1,8 @@
 import { ACTION_TYPES, DISPLAY_MODES, type ActionT, type ActionType, type NodeT, type Shell } from "../lib/types";
-import { FolderOpen, Globe, Monitor, OctagonX, Settings, SquareTerminal, type LucideIcon } from "lucide-react";
+import { FolderOpen, Globe, Layers, Monitor, OctagonX, Settings, SquareTerminal, type LucideIcon } from "lucide-react";
 import { missing } from "../lib/checks";
 import { AppButton } from "./AppPicker";
+import { StepsEditor } from "./Steps";
 import { HowTo } from "../howto/HowTo";
 import { ColorInput, Field, IconPicker, ImageInput, PathInput } from "./widgets";
 
@@ -15,23 +16,28 @@ export function defaultAction(type: ActionType): ActionT {
     case "rdp": return { type, file: "" };
     case "run": return { type, command: "" };
     case "url": return { type, url: "https://" };
+    case "several": return { type, steps: [] };
     case "settings": case "close-stuck": return { type };
   }
 }
 
-const KIND_ICON: Record<ActionType, LucideIcon> = { open: FolderOpen, url: Globe, rdp: Monitor, run: SquareTerminal, settings: Settings, "close-stuck": OctagonX };
-const HELP: Record<ActionType, string | undefined> = { open: "add-app", url: "add-website", rdp: "remote-desktop", run: "run-command", settings: undefined, "close-stuck": undefined };
+/** The item as another kind. One that opens several things gets a fitting icon, if it has none. */
+export const ofKind = (n: NodeT, type: ActionType): Partial<NodeT> => ({ action: defaultAction(type), ...(type === "several" && !n.icon && !n.image ? { icon: "Layers" } : {}) });
 
-function ActionEditor({ node, patch, action, onChange }: { node: NodeT; patch: (p: Partial<NodeT>) => void; action: ActionT; onChange: (a: ActionT) => void }) {
+const KIND_ICON: Record<ActionType, LucideIcon> = { open: FolderOpen, url: Globe, rdp: Monitor, run: SquareTerminal, several: Layers, settings: Settings, "close-stuck": OctagonX };
+const HELP: Record<ActionType, string | undefined> = { open: "add-app", url: "add-website", rdp: "remote-desktop", run: "run-command", several: undefined, settings: undefined, "close-stuck": undefined };
+
+function ActionEditor({ node, menu, patch, action, onChange }: { menu: NodeT[]; node: NodeT; patch: (p: Partial<NodeT>) => void; action: ActionT; onChange: (a: ActionT) => void }) {
   const set = (p: Partial<ActionT>) => onChange({ ...action, ...p } as ActionT);
   const meta = ACTION_TYPES.find((a) => a.type === action.type);
   return (
     <>
       <Field group label="Action" hint={meta?.hint} help={HELP[action.type]}>
         <span className="kinds" role="radiogroup" aria-label="Action">
-          {ACTION_TYPES.map((a) => { const Icon = KIND_ICON[a.type], on = a.type === action.type; return <button type="button" key={a.type} role="radio" aria-checked={on} className={"kind" + (on ? " on" : "")} onClick={() => { if (!on) onChange(defaultAction(a.type)); }}><Icon size={18} strokeWidth={1.7} />{a.label}</button>; })}
+          {ACTION_TYPES.map((a) => { const Icon = KIND_ICON[a.type], on = a.type === action.type; return <button type="button" key={a.type} role="radio" aria-checked={on} className={"kind" + (on ? " on" : "")} onClick={() => { if (!on) patch(ofKind(node, a.type)); }}><Icon size={18} strokeWidth={1.7} />{a.label}</button>; })}
         </span>
       </Field>
+      {action.type === "several" && <Field group label="Opens, in this order"><StepsEditor steps={action.steps} menu={menu} self={node.id} onChange={(steps) => onChange({ type: "several", steps })} /></Field>}
       {action.type === "rdp" && (
         <>
           <Field label="RDP file" help="rdp-accounts" hint="Use ${NAME} to insert a value from your .env, e.g. ${RDP_DIR}\admin\server1.rdp">
@@ -101,7 +107,7 @@ export function okToEmpty(n: NodeT, what: string): boolean {
   return c === 0 || confirm(`“${n.label ?? n.id}” contains ${c} item${c === 1 ? "" : "s"}. ${what} deletes ${c === 1 ? "it" : "them"} too. Continue?`);
 }
 
-export function NodeForm({ node, onChange }: { node: NodeT; onChange: (n: NodeT) => void }) {
+export function NodeForm({ node, menu, onChange }: { menu: NodeT[]; node: NodeT; onChange: (n: NodeT) => void }) {
   const isFolder = Array.isArray(node.children);
   const set = (p: Partial<NodeT>) => onChange({ ...node, ...p });
   const display = node.display ?? (node.image ? "image+text" : node.icon ? "icon+text" : "text");
@@ -121,7 +127,7 @@ export function NodeForm({ node, onChange }: { node: NodeT; onChange: (n: NodeT)
         </span>
       </Field>
 
-      {!isFolder && <ActionEditor node={node} patch={set} action={node.action ?? defaultAction("open")} onChange={(action) => set({ action })} />}
+      {!isFolder && <ActionEditor node={node} menu={menu} patch={set} action={node.action ?? defaultAction("open")} onChange={(action) => set({ action })} />}
       {isFolder && <p className="muted">Add items to this sub-menu with <b>+ Item</b> while it is selected. To go back, people click the centre of the ring.</p>}
 
       <div className="head"><h4>Appearance</h4><HowTo id="icons" /></div>

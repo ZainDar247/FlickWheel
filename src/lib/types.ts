@@ -5,11 +5,17 @@ import type { Value } from "../looks/options";
 export type DisplayMode = "text" | "icon" | "image" | "icon+text" | "image+text";
 export const DISPLAY_MODES: DisplayMode[] = ["text", "icon", "image", "icon+text", "image+text"];
 
-export type ActionT =
+/** What opens one thing: these can also be in the list of an item that opens several. */
+export type OneAction =
   | { type: "open"; path: string }
   | { type: "rdp"; file: string; args?: string[] }
   | { type: "run"; command: string; args?: string[]; cwd?: string; hidden?: boolean; terminal?: boolean; shell?: Shell; keepOpen?: boolean }
-  | { type: "url"; url: string }
+  | { type: "url"; url: string };
+/** One thing that an item opens together with others: a copy, so it keeps working when the item it came from is changed. */
+export interface Step { label?: string; icon?: string; image?: string; action: OneAction }
+export type ActionT =
+  | OneAction
+  | { type: "several"; steps: Step[] }
   | { type: "settings" }
   | { type: "close-stuck" };
 export type ActionType = ActionT["type"];
@@ -19,6 +25,7 @@ export const ACTION_TYPES: { type: ActionType; label: string; hint: string }[] =
   { type: "url", label: "Website", hint: "Opens the page in your browser." },
   { type: "rdp", label: "Remote desktop", hint: "Connects with an .rdp file." },
   { type: "run", label: "Program or command", hint: "Starts a program with arguments, or runs a command in a terminal." },
+  { type: "several", label: "Several at once", hint: "Opens everything in its list, one after the other." },
   { type: "settings", label: "These settings", hint: "Opens this window." },
   { type: "close-stuck", label: "Close a stuck program", hint: "Finds programs that stopped responding and asks whether to close them. Anything not saved in them is lost." },
 ];
@@ -111,7 +118,7 @@ export const resolveTheme = (c: Config): Theme => buildTheme(c.theme);
 export const resolveBehavior = (c: Config): Behavior => ({ ...DEFAULT_BEHAVIOR, ...c.behavior });
 
 // ---- validation (loose: unknown keys survive a load/save round-trip) ----
-const ActionSchema = z.discriminatedUnion("type", [
+const ONE = [
   z.looseObject({ type: z.literal("open"), path: z.string() }),
   z.looseObject({ type: z.literal("rdp"), file: z.string(), args: z.array(z.string()).optional() }),
   z.looseObject({
@@ -125,6 +132,10 @@ const ActionSchema = z.discriminatedUnion("type", [
     keepOpen: z.boolean().optional(),
   }),
   z.looseObject({ type: z.literal("url"), url: z.string() }),
+] as const;
+const ActionSchema = z.discriminatedUnion("type", [
+  ...ONE,
+  z.looseObject({ type: z.literal("several"), steps: z.array(z.looseObject({ label: z.string().optional(), icon: z.string().optional(), image: z.string().optional(), action: z.discriminatedUnion("type", [...ONE]) })) }),
   z.looseObject({ type: z.literal("settings") }),
   z.looseObject({ type: z.literal("close-stuck") }),
 ]);

@@ -220,6 +220,22 @@ public class CliMenuTests : IDisposable
         _c.Fails(1, "set", "web", "--image", src + ".nope.png");
     }
 
+    [Fact] public void An_item_can_open_several_others()
+    {
+        _c.Ok("add", "item", "--label", "Gone", "--path", @"C:\nope\x.exe");
+        var j = _c.Ok("add", "item", "--label", "Start my day", "--opens", "web, downloads,gone");
+        Assert.Contains("Gone", j["warnings"]![0]!.ToString());
+        var day = Assert.IsType<SeveralAction>(_c.Config().FindNode("start-my-day")!.Action);
+        Assert.Equal(["Web", "Downloads", "Gone"], day.Steps.Select(s => s.Label));
+        _c.Ok("remove", "web"); // the list has its own copy
+        Assert.IsType<UrlAction>(Assert.IsType<SeveralAction>(_c.Config().FindNode("start-my-day")!.Action).Steps[0].Action);
+        _c.Ok("set", "start-my-day", "--opens", "downloads");
+        Assert.Single(((SeveralAction)_c.Config().FindNode("start-my-day")!.Action!).Steps);
+        Assert.Contains("can't be in the list", _c.Fails(1, "add", "item", "--label", "X", "--opens", "start-my-day"));
+        Assert.Contains("say what it opens", _c.Fails(2, "add", "item", "--label", "X", "--type", "several"));
+        _c.Fails(1, "add", "item", "--label", "X", "--opens", "nosuch");
+    }
+
     [Fact] public void Warns_about_shortcuts_that_other_programs_need()
     {
         Assert.Contains("Copy", _c.Ok("trigger", "add", "--key", "control+c")["warnings"]![0]!.ToString());

@@ -12,7 +12,7 @@ function Cut({ text, size, salt = 0, max = 16 }: { text: string; size: number; s
     </span>
   );
 }
-const ACTS: Record<string, string> = { open: "an app, file or folder", url: "a website", rdp: "a remote PC", run: "a program or command", settings: "this window", "close-stuck": "nothing: it kicks out stuck programs" };
+const ACTS: Record<string, string> = { open: "an app, file or folder", url: "a website", rdp: "a remote PC", run: "a program or command", several: "several things at once", settings: "this window", "close-stuck": "nothing: it kicks out stuck programs" };
 
 function Bill({ m }: { m: Menu }) {
   const drag = useDrag(m), { node: n, here, level } = m, name = n ? label(n) : "", long = level.length > 12;

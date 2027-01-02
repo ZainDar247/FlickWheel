@@ -25,6 +25,9 @@ public interface IDesktop
 
     /// <summary>Look for programs that stopped responding and ask whether to close them. Doesn't wait for the answers.</summary>
     Task CloseStuckAsync();
+
+    /// <summary>Open several things, and tell the user about those that did not open. Doesn't wait for them.</summary>
+    Task RunSeveralAsync(SeveralPrepared all);
     Task CloseOverlayAsync();
 
     /// <summary>The overlay page has drawn its first frame: reveal the window.</summary>

@@ -100,14 +100,25 @@ public static partial class ConfigLint
             if (folder) continue;
             if (n["action"] is not JsonObject a) { Warn(id, "has no action, so choosing it does nothing"); continue; }
 
+            if (MenuTree.Str(a, "type") == "several")
+            {
+                var steps = (a["steps"] as JsonArray ?? []).OfType<JsonObject>().ToList();
+                if (steps.Count == 0) Warn(id, "has nothing in its list, so choosing it does nothing");
+                foreach (var step in steps) Check($"{id} ({MenuTree.Str(step, "label") ?? "a step"})", (JsonObject)step["action"]!);
+            }
+            else Check(id, a);
+        }
+
+        void Check(string id, JsonObject a)
+        {
             var type = MenuTree.Str(a, "type")!;
             var (key, value) = MainValue(a);
-            if (key is null) continue;
-            if (string.IsNullOrWhiteSpace(value)) { Warn(id, $"{key} is empty"); continue; }
+            if (key is null) return;
+            if (string.IsNullOrWhiteSpace(value)) { Warn(id, $"{key} is empty"); return; }
             var target = Resolve(id, value);
             foreach (var arg in (a["args"] as JsonArray ?? []).Select(x => (string)x!)) Resolve(id, arg);
             if (MenuTree.Str(a, "cwd") is { } cwd && Resolve(id, cwd) is { } dir && !Directory.Exists(dir)) Warn(id, $"working directory not found: {cwd}");
-            if (target is null) continue;
+            if (target is null) return;
 
             if (type == "rdp")
             {
@@ -129,6 +140,7 @@ public static partial class ConfigLint
     public static (string? Key, string Value) MainValue(JsonObject action)
     {
         var key = MenuTree.Str(action, "type") switch { "rdp" => "file", "open" => "path", "run" => "command", "url" => "url", _ => null };
+        if (action["steps"] is JsonArray steps) return (null, string.Join(", ", steps.OfType<JsonObject>().Select(x => MenuTree.Str(x, "label") ?? "?")));
         return (key, key is null ? "" : MenuTree.Str(action, key) ?? "");
     }
 

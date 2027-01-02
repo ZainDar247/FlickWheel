@@ -44,6 +44,13 @@ public sealed class AppService(ConfigStore store, IDesktop desktop, EventBus bus
             await desktop.CloseStuckAsync();
             return;
         }
+        else if (prepared is SeveralPrepared several)
+        {
+            if (linger > TimeSpan.Zero) await Task.Delay(linger);
+            await CloseOverlayAsync(); // it takes a moment, and the ring must not be in the way
+            await desktop.RunSeveralAsync(several);
+            return;
+        }
         else
         {
             await desktop.RunAsync(prepared);

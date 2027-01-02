@@ -9,7 +9,7 @@ namespace Launcher.Cli;
 public sealed partial class CliApp
 {
     private static readonly string[] LookOptions = ["label", "icon", "image", "color", "display"];
-    private static readonly string[] ActionOptions = ["type", "file", "path", "url", "command", "arg*", "cwd", "hidden", "terminal", "shell", "keep-open"];
+    private static readonly string[] ActionOptions = ["type", "file", "path", "url", "command", "arg*", "cwd", "hidden", "terminal", "shell", "keep-open", "opens"];
     private static readonly string[] ActionNames = [.. ActionOptions.Select(o => o.TrimEnd('*'))];
     private static readonly string[] PlaceOptions = ["parent", "before", "after"];
 
@@ -87,7 +87,7 @@ public sealed partial class CliApp
                 var node = new JsonObject { ["id"] = tree.NewId(a.Get("id"), label) };
                 ApplyLook(node, a, store);
                 if (sub == "folder") node["children"] = new JsonArray();
-                else ApplyAction(node, a);
+                else ApplyAction(node, a, tree);
                 added.Add(node);
             }
             // several nodes keep their order: each one goes after the one before it
@@ -119,7 +119,8 @@ public sealed partial class CliApp
         if (!a.AnyValue([.. LookOptions, .. ActionNames, "kind", "clear"])) throw new UsageException("nothing to change; give at least one option");
         Mutate(a, (store, root) =>
         {
-            var node = new MenuTree(root).Find(id).Node;
+            var tree = new MenuTree(root);
+            var node = tree.Find(id).Node;
             if (kind == "folder" && MenuTree.Children(node) is null) { node.Remove("action"); node["children"] = new JsonArray(); }
             if (kind == "item" && MenuTree.Children(node) is { } c)
             {
@@ -140,7 +141,7 @@ public sealed partial class CliApp
             if (a.AnyValue(ActionNames) || kind == "item")
             {
                 if (MenuTree.Children(node) is not null) throw new UsageException($"`{id}` is a folder and has no action; add --kind item to turn it into one");
-                ApplyAction(node, a);
+                ApplyAction(node, a, tree);
             }
             _touched.Add(id);
             return (new JsonObject { ["id"] = id, ["item"] = node.DeepClone() }, $"changed {id}");
@@ -194,12 +195,12 @@ public sealed partial class CliApp
     private static string FullPath(string v) =>
         !v.Contains("${") && !Path.IsPathRooted(v) && (File.Exists(v) || Directory.Exists(v)) ? Path.GetFullPath(v) : v;
 
-    private static void ApplyAction(JsonObject node, Args a)
+    private static void ApplyAction(JsonObject node, Args a, MenuTree tree)
     {
         var old = node["action"] as JsonObject;
         var type = a.OneOf("type", Catalog.ActionTypes) ?? MenuTree.Str(old, "type")
-            ?? (a.Has("file") ? "rdp" : a.Has("path") ? "open" : a.Has("url") ? "url" : a.Has("command") ? "run"
-                : throw new UsageException("say what the item does: --type rdp|open|run|url|settings|close-stuck with --file, --path, --command or --url"));
+            ?? (a.Has("file") ? "rdp" : a.Has("path") ? "open" : a.Has("url") ? "url" : a.Has("command") ? "run" : a.Has("opens") ? "several"
+                : throw new UsageException("say what the item does: --type rdp|open|run|url|settings|close-stuck|several with --file, --path, --command, --url or --opens"));
 
         string[] allowed = type switch
         {
@@ -207,6 +208,7 @@ public sealed partial class CliApp
             "open" => ["path"],
             "url" => ["url"],
             "run" => ["command", "arg", "cwd", "hidden", "terminal", "shell", "keep-open"],
+            "several" => ["opens"],
             _ => [],
         };
         if (ActionNames.FirstOrDefault(o => o != "type" && a.Has(o) && !allowed.Contains(o)) is { } wrong)
@@ -218,6 +220,22 @@ public sealed partial class CliApp
         if (a.Get("file") is { } file) act["file"] = FullPath(file);
         if (a.Get("path") is { } path) act["path"] = FullPath(path);
         if (a.Get("command") is { } command) act["command"] = a.Bool("terminal") ?? IsTrue(act, "terminal") ? command : FullPath(command);
+        if (a.Get("opens") is { } opens)
+        {
+            // copies of items that are there: the list keeps working when those are changed or deleted
+            var steps = new JsonArray();
+            foreach (var id in opens.Split([',', ' '], StringSplitOptions.RemoveEmptyEntries))
+            {
+                var from = tree.Find(id).Node;
+                if (from["action"] is not JsonObject what || MenuTree.Str(what, "type") is not ("open" or "rdp" or "run" or "url")) throw new LauncherException($"`{id}` can't be in the list: only items that open an app, file, website, remote desktop or program can");
+                var step = new JsonObject { ["label"] = Label(from) };
+                foreach (var look in new[] { "icon", "image" }) if (MenuTree.Str(from, look) is { } v) step[look] = v;
+                step["action"] = what.DeepClone();
+                steps.Add(step);
+            }
+            act["steps"] = steps;
+        }
+        if (type == "several" && (act["steps"] as JsonArray ?? []).Count == 0) throw new UsageException("say what it opens: --opens <id>,<id>,... with the ids of items in your menu");
         if (a.Get("url") is { } url)
         {
             if (!url.Contains("${") && !Uri.TryCreate(url, UriKind.Absolute, out _)) throw new UsageException($"--url must be a full address such as https://{url}");

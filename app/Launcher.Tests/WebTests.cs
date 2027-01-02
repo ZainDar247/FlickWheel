@@ -71,6 +71,7 @@ public sealed class FakeDesktop : IDesktop
     public static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47];
     public Task<IReadOnlyList<InstalledApp>> InstalledAppsAsync() => Task.FromResult<IReadOnlyList<InstalledApp>>([new("Slack: chat", InstalledApp.Folder + "X!Slack")]);
     public Task<byte[]?> AppIconAsync(string path) { Log.Add("icon:" + path); return Task.FromResult(path.EndsWith("Slack") ? Png : null); }
+    public Task RunSeveralAsync(SeveralPrepared all) { Log.Add("several:" + string.Join(",", all.Steps.Select(s => s.Label))); return Task.CompletedTask; }
     public Task CloseStuckAsync() { Log.Add("close-stuck"); return Task.CompletedTask; }
     public Task OpenSettingsAsync() { Log.Add("settings"); return Task.CompletedTask; }
     public Task CloseOverlayAsync() { Log.Add("close"); return Task.CompletedTask; }
@@ -305,6 +306,17 @@ public class WebApiTests : IClassFixture<WebFixture>
         foreach (var f in new[] { "b.rdp", "a.RDP", "notes.txt", "Office/x/deep.rdp", "Office/c.rdp" }) { var p = Path.Combine(dir.Path, f); Directory.CreateDirectory(Path.GetDirectoryName(p)!); File.WriteAllText(p, ""); }
         Assert.Equal([(null, "a"), (null, "b"), ("Office", "c"), ("Office", "deep")], RdpFolder.Find(dir.Path).Select(f => (f.Group, f.Name)));
         Assert.Throws<LauncherException>(() => RdpFolder.Find(Path.Combine(dir.Path, "gone")));
+    }
+
+    [Fact] public async Task Several_things_open_after_the_ring_is_gone()
+    {
+        await Do(HttpMethod.Put, "/api/config", new { json = """{"version":1,"trigger":{"type":"keyboard","shortcut":"F9"},"menu":[{"id":"day","action":{"type":"several","steps":[{"label":"Mail","action":{"type":"open","path":"a"}},{"label":"Shop","action":{"type":"url","url":"https://b"}}]}},{"id":"none","action":{"type":"several","steps":[]}}]}""" });
+        f.Desktop.Log.Clear();
+        Assert.Equal(HttpStatusCode.NoContent, (await Do(HttpMethod.Post, "/api/run/day")).Item1);
+        Assert.Equal(["close", "several:Mail,Shop"], f.Desktop.Log);
+        var (code, body) = await Do(HttpMethod.Post, "/api/run/none");
+        Assert.Equal(HttpStatusCode.BadRequest, code);
+        Assert.Contains("nothing in its list", body.GetProperty("error").GetString());
     }
 
     [Fact] public async Task Several_folders_can_be_picked_at_once()

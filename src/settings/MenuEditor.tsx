@@ -156,7 +156,7 @@ export function MenuEditor({ cfg, theme, setMenu }: Props) {
           </div>
         </div>
       )}
-      {node ? <NodeForm key={node.id} node={node} onChange={(n) => setMenu(mapNode(menu, node.id, () => n))} />
+      {node ? <NodeForm key={node.id} node={node} menu={menu} onChange={(n) => setMenu(mapNode(menu, node.id, () => n))} />
             : <p className="muted pad">Select an item to edit it.</p>}
     </section>
   );

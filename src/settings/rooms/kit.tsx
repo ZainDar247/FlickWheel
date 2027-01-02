@@ -12,7 +12,8 @@ import { motion } from "../../looks/kit";
 import { iconByName } from "../../ui/Glyph";
 import { useImage } from "../../ui/useImage";
 import { AppButton } from "../AppPicker";
-import { defaultAction, NodeForm, okToEmpty } from "../NodeForm";
+import { defaultAction, NodeForm, ofKind, okToEmpty } from "../NodeForm";
+import { StepsButton } from "../Steps";
 import type { Tab } from "../Shell";
 import { keyName } from "../Tabs";
 import { PathInput } from "../widgets";
@@ -103,6 +104,7 @@ export const plural = (n: number, one: string, many = one + "s") => `${n || "no"
 export const KINDS: { type: ActionType; long: string; short: string; icon: string }[] = [
   { type: "open", long: "App, file or folder", short: "App", icon: "FolderOpen" }, { type: "url", long: "Website", short: "Web", icon: "Globe" }, { type: "rdp", long: "Remote desktop", short: "Remote", icon: "Monitor" },
   { type: "run", long: "Program or command", short: "Command", icon: "SquareTerminal" }, { type: "settings", long: "This window", short: "Settings", icon: "Settings" },
+  { type: "several", long: "Several at once", short: "Several", icon: "Layers" },
   { type: "close-stuck", long: "Close a stuck program", short: "Unstick", icon: "OctagonX" },
 ];
 export const kindOf = (n: NodeT) => KINDS.find((k) => k.type === n.action?.type);
@@ -186,12 +188,13 @@ export function Target({ m }: { m: Menu }) {
     case "url": return <input value={a.url} aria-label="Address" spellCheck={false} onChange={(e) => m.act({ ...a, url: e.target.value })} />;
     case "run": return a.terminal ? <input value={a.command} aria-label="Command" placeholder="Type the command" spellCheck={false} onChange={(e) => m.act({ ...a, command: e.target.value })} />
       : <PathInput value={a.command} placeholder="Choose a program" extensions={["exe", "bat", "cmd", "lnk"]} onChange={(command) => m.act({ ...a, command })} />;
+    case "several": return <StepsButton steps={a.steps} menu={m.menu} self={m.node!.id} onChange={(steps) => m.act({ ...a, steps })} />;
     default: return null;
   }
 }
 export function Kinds({ m, children }: { m: Menu; children: (k: (typeof KINDS)[number]) => ReactNode }) {
   const now = m.node!.action?.type;
-  return <>{KINDS.map((k) => <button type="button" key={k.type} role="radio" aria-checked={now === k.type} aria-label={k.long} title={k.long} onClick={() => now !== k.type && m.act(defaultAction(k.type))}>{children(k)}</button>)}</>;
+  return <>{KINDS.map((k) => <button type="button" key={k.type} role="radio" aria-checked={now === k.type} aria-label={k.long} title={k.long} onClick={() => now !== k.type && m.patch(ofKind(m.node!, k.type))}>{children(k)}</button>)}</>;
 }
 const COMMON = ["NotebookPen", "Globe", "Folder", "EighthNotes", "Mail", "Image", "Calendar", "HardDrive", "Terminal", "Calculator", "Monitor", "Rocket", "Code", "FileText", "ChartPie", "Camera", "BookOpen", "Timer", "MapPin", "MessageCircle", "Palette", "Gamepad2", "Star"];
 /** A handful of icons to click; the last place opens all of them. */
@@ -222,7 +225,7 @@ export function MoreSheet({ m }: { m: Menu }) {
     <div className="room-veil" onPointerDown={(e) => e.target === e.currentTarget && m.setMore(false)}>
       <section className="room-sheet" role="dialog" aria-modal="true" aria-label={`All options of ${label(m.node!)}`}>
         <header><h2>{label(m.node!)}</h2><button ref={close} type="button" className="icon-btn" aria-label="Close" title="Close" onClick={() => m.setMore(false)}><X size={18} /></button></header>
-        <NodeForm key={m.node!.id} node={m.node!} onChange={(n) => m.patch({ children: undefined, action: undefined, icon: undefined, image: undefined, display: undefined, color: undefined, label: undefined, ...n })} />
+        <NodeForm key={m.node!.id} node={m.node!} menu={m.menu} onChange={(n) => m.patch({ children: undefined, action: undefined, icon: undefined, image: undefined, display: undefined, color: undefined, label: undefined, ...n })} />
       </section>
     </div>, document.body);
 }

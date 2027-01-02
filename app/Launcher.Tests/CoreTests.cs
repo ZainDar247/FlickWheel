@@ -163,6 +163,22 @@ public class ActionTests
 
     [Fact] public void Close_stuck_has_nothing_to_resolve() => Assert.IsType<CloseStuckPrepared>(ActionPreparer.Prepare(new CloseStuckAction(), Look));
 
+    [Fact] public async Task One_that_fails_does_not_stop_the_others()
+    {
+        var all = (SeveralPrepared)ActionPreparer.Prepare(new SeveralAction([new("A", new UrlAction("1")), new("B", new UrlAction("2")), new("C", new UrlAction("3"))]), Look);
+        var opened = new List<string>();
+        var failed = await ActionRunner.RunAllAsync(all, p => { var t = ((OpenPrepared)p).Target; if (t == "2") throw new LauncherException("gone"); opened.Add(t); }, TimeSpan.Zero);
+        Assert.Equal(["1", "3"], opened);
+        Assert.Equal([("B", "gone")], failed);
+    }
+
+    [Theory]
+    [InlineData("""{"type":"several"}""", "steps")]
+    [InlineData("""{"type":"several","steps":[{"label":"x"}]}""", "steps[0].action")]
+    [InlineData("""{"type":"several","steps":[{"action":{"type":"several","steps":[]}}]}""", "must be open, rdp, run or url")]
+    public void A_list_has_to_make_sense(string action, string says) =>
+        Assert.Contains(says, Assert.Throws<ConfigException>(() => ConfigParser.Parse($$"""{"trigger":{"type":"keyboard","shortcut":"F1"},"menu":[{"id":"t","action":{{action}}}]}""")).Message);
+
     [Fact] public void Starting_a_missing_program_is_reported() =>
         Assert.Throws<LauncherException>(() => ActionRunner.Run(new SpawnPrepared("definitely-not-a-real-binary-xyz", [], null, false)));
 

@@ -13,6 +13,7 @@ function purpose(it: RingItem): string {
     case "url": return "Globe";
     case "rdp": return "Monitor";
     case "run": return a.terminal ? "SquareTerminal" : "AppWindow";
+    case "several": return `${a.steps.length} things`;
     case "settings": return "Settings";
     case "close-stuck": return "Asks first";
     case "open": return /^shell:|\.(exe|lnk|appref-ms)$/i.test(a.path) ? "AppWindow" : /\.[a-z0-9]{1,5}$/i.test(a.path) ? "FileText" : "FolderOpen";

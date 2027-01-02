@@ -22,6 +22,18 @@ internal sealed class WindowsDesktop(
 
     public Task CloseStuckAsync() => OnUi(() => _ = StuckPrograms.AskAsync(say));
 
+    public Task RunSeveralAsync(SeveralPrepared all)
+    {
+        _ = Task.Run(async () =>
+        {
+            var failed = await ActionRunner.RunAllAsync(all);
+            if (failed.Count == 0) return;
+            var text = (failed.Count == all.Steps.Count ? "Nothing opened. " : $"{failed.Count} of {all.Steps.Count} did not open. ") + string.Join(" ", failed.Select(f => $"{f.Label}: {f.Problem}."));
+            ui.BeginInvoke(() => say(text.Length > 240 ? text[..239] + "…" : text));
+        });
+        return Task.CompletedTask;
+    }
+
     public Task CloseOverlayAsync() => OnUi(() => overlay().Close(publish: false)); // the API layer publishes menu:close
 
     public Task OverlayReadyAsync() => OnUi(() => overlay().Reveal());

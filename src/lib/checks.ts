@@ -56,6 +56,7 @@ export function missing(n: NodeT): string | null {
     case "rdp": return a.file.trim() ? null : "choose an .rdp file";
     case "run": return a.command.trim() ? null : a.terminal ? "enter a command" : "choose a program";
     case "url": return /^(https?:\/\/)?$/.test(a.url.trim()) ? "enter an address" : null;
+    case "several": return a.steps.length ? null : "add what it opens";
     case "settings": case "close-stuck": return null;
   }
 }

@@ -42,6 +42,12 @@ public sealed record SettingsAction : MenuAction;
 /// <summary>Find programs that stopped responding and offer to close them.</summary>
 public sealed record CloseStuckAction : MenuAction;
 
+/// <summary>Open several things, one after the other.</summary>
+public sealed record SeveralAction(IReadOnlyList<Step> Steps) : MenuAction;
+
+/// <summary>One of them: what it opens, and what to call it.</summary>
+public sealed record Step(string Label, MenuAction Action);
+
 /// <summary>A node with <see cref="Children"/> is a folder (opens the next ring); otherwise it runs <see cref="Action"/>.</summary>
 public sealed record Node(
     string Id,

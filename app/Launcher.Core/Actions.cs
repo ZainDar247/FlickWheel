@@ -16,6 +16,8 @@ public sealed record SettingsPrepared : Prepared;
 
 public sealed record CloseStuckPrepared : Prepared;
 
+public sealed record SeveralPrepared(IReadOnlyList<(string Label, Prepared Action)> Steps) : Prepared;
+
 public static class ActionPreparer
 {
     public static Prepared Prepare(MenuAction action, Func<string, string?> env)
@@ -30,6 +32,8 @@ public static class ActionPreparer
             RunAction a => new SpawnPrepared(Ex(a.Command), a.Args.Select(Ex).ToList(), a.Cwd is null ? null : Ex(a.Cwd), a.Hidden),
             SettingsAction => new SettingsPrepared(),
             CloseStuckAction => new CloseStuckPrepared(),
+            SeveralAction { Steps.Count: 0 } => throw new LauncherException("there is nothing in its list yet"),
+            SeveralAction a => new SeveralPrepared([.. a.Steps.Select(s => (s.Label, Prepare(s.Action, env)))]),
             _ => throw new LauncherException($"unsupported action {action.GetType().Name}"),
         };
     }
@@ -94,8 +98,25 @@ public static class ActionRunner
                 catch (Exception e) { throw new LauncherException($"could not open {tpsi.FileName}: {e.Message}"); }
                 break;
 
-            case SettingsPrepared or CloseStuckPrepared:
+            case SettingsPrepared or CloseStuckPrepared or SeveralPrepared:
                 break;
         }
+    }
+
+    /// <summary>A moment between two, so that the windows come up in their order and the PC isn't asked for everything at once.</summary>
+    public static readonly TimeSpan Between = TimeSpan.FromMilliseconds(400);
+
+    /// <summary>Open them one after the other. What fails doesn't stop the rest: the answer says what did, and why.</summary>
+    public static async Task<IReadOnlyList<(string Label, string Problem)>> RunAllAsync(SeveralPrepared all, Action<Prepared>? run = null, TimeSpan? between = null)
+    {
+        var failed = new List<(string, string)>();
+        for (var i = 0; i < all.Steps.Count; i++)
+        {
+            if (i > 0) await Task.Delay(between ?? Between);
+            var (label, action) = all.Steps[i];
+            try { await Task.Run(() => (run ?? Run)(action)); }
+            catch (LauncherException e) { failed.Add((label, e.Message)); }
+        }
+        return failed;
     }
 }
