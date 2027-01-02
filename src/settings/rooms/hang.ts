@@ -1,27 +1,26 @@
-/** Where every item hangs in the Mobile room: bars with shapes, and a bar of its own below every folder. */
+/** Where every item hangs in the Mobile room: bars with shapes, and a bar of its own below every folder that is open. */
 import type { NodeT } from "../../lib/types";
 
 export interface Hung { n: NodeT; x: number; len: number; i: number; depth: number }
-export interface Arm { f: NodeT | null; x: number; depth: number; at: Hung[] }
-/** From a shape down to the bar below it, and from the ceiling to the first bar. */
-export const BELOW = 146, CEILING = 46;
+/** `drop`: from its folder down to the bar; `room`: how wide a name may be. */
+export interface Arm { f: NodeT | null; x: number; depth: number; at: Hung[]; drop: number; room: number }
+/** From the lowest shapes of a bar down to the next bar, and from the ceiling to the first one. */
+const BELOW = 112, LOW = 108;
+export const CEILING = 46;
 const LEAST = 41, EDGE = 26;
 
-export function hang(menu: NodeT[], width: number): { arms: Arm[]; w: number; h: number } {
-  const full = (l: NodeT[], d: number): number => l.reduce((s, _, i) => s + size(l, i, d), 0);
-  /** Room for an item. What hangs below a folder may reach under neighbours that have nothing below them. */
-  const size = (l: NodeT[], i: number, d: number): number => {
-    const kids = l[i].children, alone = !l[i - 1]?.children && !l[i + 1]?.children;
-    return kids ? Math.max(1.15, full(kids, d + 1) * (alone ? (d ? 0.92 : 0.8) : 1) + (alone ? 0 : 0.3)) : 1;
-  };
-  const total = Math.max(8, full(menu, 0)), w = Math.max(width, total * LEAST + 2 * EDGE), u = (w - 2 * EDGE) / total, arms: Arm[] = [];
+/** Only the folders in `open` have their bar out: one below the other, so each has the whole width. */
+export function hang(menu: NodeT[], width: number, open: Set<string>): { arms: Arm[]; w: number; h: number } {
+  const arms: Arm[] = [];
+  const wide = (l: NodeT[]) => Math.max(8, l.length) * LEAST;
+  const widest = (l: NodeT[]): number => Math.max(wide(l), ...l.filter((n) => open.has(n.id) && n.children).map((n) => widest(n.children!)));
+  const w = Math.max(width, widest(menu) + 2 * EDGE);
   let h = 0;
-  const go = (l: NodeT[], x: number, y: number, depth: number, f: NodeT | null) => {
-    const wide = full(l, depth) * u, arm: Arm = { f, x, depth, at: [] };
-    let c = Math.max(EDGE, Math.min(x - wide / 2, w - wide - EDGE));
+  const go = (l: NodeT[], x: number, y: number, depth: number, f: NodeT | null, drop = 0) => {
+    const u = Math.min(104, (w - 2 * EDGE) / Math.max(8, l.length)), span = l.length * u, c = Math.max(EDGE, Math.min(x - span / 2, w - span - EDGE));
+    const arm: Arm = { f, x, depth, drop, room: Math.min(92, 2 * u - 10), at: l.map((n, i) => ({ n, x: c + (i + 0.5) * u, len: 30 + (i % 2) * 78, i, depth })) };
     arms.push(arm);
-    l.forEach((n, i) => { const z = size(l, i, depth) * u; arm.at.push({ n, x: c + z / 2, len: 30 + (i % 2) * 78, i, depth }); c += z; });
-    for (const q of arm.at) { h = Math.max(h, y + q.len + 94); if (q.n.children?.length) go(q.n.children, q.x, y + q.len + BELOW, depth + 1, q.n); }
+    for (const q of arm.at) { h = Math.max(h, y + q.len + 94); if (open.has(q.n.id) && q.n.children?.length) go(q.n.children, q.x, y + LOW + BELOW, depth + 1, q.n, LOW + BELOW - q.len); }
   };
   go(menu, w / 2, CEILING, 0, null);
   return { arms, w, h };

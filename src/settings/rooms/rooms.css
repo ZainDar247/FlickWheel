@@ -885,12 +885,14 @@
 .pq header button:hover:not(:disabled) { color:var(--fg); background:var(--md); }
 .pq header button:disabled { opacity:.5; }
 .pq header .save:not(:disabled) { background:var(--ac); color:var(--on); font-weight:700; }
-.pq .modrack { flex:1; min-height:0; position:relative; display:flex; gap:3px; padding:8px 20px 6px; overflow:auto hidden; background:linear-gradient(#00000055,#00000022); }
+.pq .modrack { flex:1; min-height:0; position:relative; display:flex; gap:20px; padding:40px 20px 6px; overflow:auto hidden; background:linear-gradient(#00000055,#00000022); }
 .pq .cabs { position:absolute; left:0; top:0; pointer-events:none; }
 .pq .cabs path { fill:none; stroke-linecap:round; }
-.pq .cabs .cs { stroke:#000; opacity:.3; stroke-width:9; transform:translate(4px,9px); }
-.pq .cabs .cc { stroke:var(--c); stroke-width:7.5; filter:brightness(.72); }
-.pq .cabs .cx { stroke:var(--c); stroke-width:4; }
+.pq .cabs .cs { stroke:#000; opacity:.3; stroke-width:5; transform:translate(1px,3px); }
+.pq .cabs .cc { stroke:var(--c); stroke-width:4.5; filter:brightness(.72); }
+.pq .cabs .on .cc { stroke-width:7; }
+.pq .cabs .on .cx { stroke-width:4; }
+.pq .cabs .cx { stroke:var(--c); stroke-width:2.4; }
 .pq .cabs .cu { stroke:#fff; stroke-width:2.6; stroke-dasharray:3 16; opacity:0; }
 .pq .cabs .on .cu { opacity:.9; }
 .pq .cabs .p0, .pq .cabs .p1 { fill:var(--c); }
@@ -1271,6 +1273,7 @@
 .mq .hp.red svg, .mq .hp.blue svg, .mq .hp.ink svg { color:#fff; }
 .mq .hp.yellow svg, .mq .hp.white svg { color:#1d1a10; }
 .mq .hp>span { font-size:13.5px; font-weight:600; max-width:92px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--fg); padding:1px 6px; border-radius:9px; }
+.mq .hp>em { position:absolute; top:2px; left:calc(50% + 15px); min-width:21px; height:21px; padding:0 5px; border-radius:11px; display:grid; place-items:center; font-style:normal; font-weight:700; font-size:13px; background:var(--fg); color:var(--bg); box-shadow:0 0 0 2px var(--pn); }
 .mq .hp.on>span { background:var(--fg); color:var(--bg); }
 .mq .hp.on .sh { stroke:var(--fg); stroke-width:4; }
 .mq .hp:hover .sh { filter:brightness(1.1); }

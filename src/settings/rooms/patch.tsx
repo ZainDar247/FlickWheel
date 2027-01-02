@@ -22,7 +22,18 @@ function Module({ m, g: { n: f, list } }: { m: Menu; g: Group }) {
   );
 }
 
-interface Cable { x: Spring; y: Spring; px?: number; py?: number }
+interface Cable { y: Spring; px?: number }
+/** Between two modules, where the cables go up to the tray. */
+const GAP = 20;
+/** A line along the points, with round corners. */
+function route(at: [number, number][], r: number): string {
+  let d = `M${f1(at[0][0])} ${f1(at[0][1])}`;
+  for (let i = 1; i < at.length - 1; i++) {
+    const [x, y] = at[i], to = ([a, b]: [number, number]) => { const l = Math.hypot(a - x, b - y) || 1, k = Math.min(r, l / 2) / l; return `${f1(x + (a - x) * k)} ${f1(y + (b - y) * k)}`; };
+    d += `L${to(at[i - 1])}Q${f1(x)} ${f1(y)} ${to(at[i + 1])}`;
+  }
+  return d + `L${f1(at[at.length - 1][0])} ${f1(at[at.length - 1][1])}`;
+}
 function Rack({ m, animation }: { m: Menu; animation: boolean }) {
   const rack = useRef<HTMLDivElement>(null), svg = useRef<SVGSVGElement>(null), cables = useRef(new Map<string, Cable>()), picked = useRef(m.sel), all = groups(m.menu);
   useFrame(animation, (now, dt, still) => {
@@ -32,20 +43,21 @@ function Rack({ m, animation }: { m: Menu; animation: boolean }) {
     picked.current = m.sel;
     const list = [...rk.querySelectorAll<HTMLElement>("[data-out]")].flatMap((o) => {
       const id = o.dataset.out!, into = rk.querySelector(`[data-in="${CSS.escape(id)}"]`);
-      return into ? [{ id, c: o.style.getPropertyValue("--c"), p: o.getBoundingClientRect(), q: into.getBoundingClientRect(), f: o.closest(".rw")!.getBoundingClientRect(), on: m.sel === id || m.parent?.id === id }] : [];
+      return into ? [{ id, c: o.style.getPropertyValue("--c"), p: o.getBoundingClientRect(), q: into.getBoundingClientRect(), f: o.closest(".rw")!.getBoundingClientRect(), e: o.closest(".mo")!.getBoundingClientRect().right, on: m.sel === id || m.parent?.id === id }] : [];
     });
     sv.style.width = W + "px"; sv.style.height = H + "px";
     while (sv.children.length < list.length) { const g = document.createElementNS("http://www.w3.org/2000/svg", "g"); g.innerHTML = `<path class="cs"/><path class="cc"/><path class="cx"/><path class="cu"/>` + `<circle r="8.5" class="p0"/><circle r="5" class="p1"/>`.repeat(2); sv.append(g); }
     while (sv.children.length > list.length) sv.lastChild!.remove();
     list.forEach((l, j) => {
       let c = cables.current.get(l.id);
-      if (!c) cables.current.set(l.id, (c = { x: new Spring(0, 70, 5), y: new Spring(-60, 70, 5) }));
-      if (nudge && l.on && !still) c.y.v += 260;
-      const x0 = l.p.left + 12 - b.left + rk.scrollLeft, y0 = clamp(l.p.top + 12, l.f.top, l.f.bottom) - b.top, x1 = l.q.left + 12 - b.left + rk.scrollLeft, y1 = l.q.top + 12 - b.top, mx = (x0 + x1) / 2, my = Math.min(H * 1.24 - (y0 + y1) * 0.11, Math.max(y0, y1) + 30 + Math.hypot(x1 - x0, y1 - y0) * 0.17);
-      if (c.px !== undefined && Math.abs(mx - c.px) + Math.abs(my - c.py!) > 0.5) c.x.v += still ? 0 : (c.px - mx) * 3; // its module was moved
-      c.px = mx; c.py = my;
-      c.x.to(0); c.y.to(0); c.x.step(dt); c.y.step(dt);
-      const sx = mx + clamp(c.x.x, -60, 60) + (still ? 0 : Math.sin(now / 1300 + j * 2) * 3), sy = my + c.y.x, g = sv.children[j] as SVGGElement, d = `M${f1(x0)} ${f1(y0)}C${f1((x0 + sx) / 2 + 16)} ${f1(sy)} ${f1((x1 + sx) / 2 - 16)} ${f1(sy)} ${f1(x1)} ${f1(y1)}`;
+      if (!c) cables.current.set(l.id, (c = { y: new Spring(0, 70, 5) }));
+      if (nudge && l.on && !still) c.y.v += 90;
+      const x0 = l.p.left + 12 - b.left + rk.scrollLeft, y0 = clamp(l.p.top + 12, l.f.top, l.f.bottom) - b.top, x1 = l.q.left + 12 - b.left + rk.scrollLeft, y1 = l.q.top + 12 - b.top;
+      const lane = Math.min(5, 26 / list.length), same = list.filter((k) => k.e === l.e), gx = l.e - b.left + rk.scrollLeft + GAP / 2 + (same.indexOf(l) - (same.length - 1) / 2) * Math.min(5, 14 / same.length), ty = 8 + j * lane;
+      if (c.px !== undefined && Math.abs(x1 - c.px) > 0.5) c.y.v += still ? 0 : 60; // its module was moved
+      c.px = x1;
+      c.y.to(0); c.y.step(dt);
+      const g = sv.children[j] as SVGGElement, d = route([[x0, y0], [gx, y0], [gx, ty], [x1, ty + clamp(c.y.x, -5, 5)], [x1, y1]], 7);
       g.style.setProperty("--c", l.c); g.setAttribute("class", l.on ? "on" : "");
       for (let i = 0; i < 4; i++) g.children[i].setAttribute("d", d);
       (g.children[3] as SVGElement).style.strokeDashoffset = f1(still ? 0 : -now / 14);

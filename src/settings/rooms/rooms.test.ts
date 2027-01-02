@@ -33,11 +33,13 @@ describe("rooms", () => {
   });
   it("hangs every item once in the Mobile, side by side and inside the wall", () => {
     const leaf = (id: string): NodeT => ({ id, label: id }), menu: NodeT[] = [leaf("a"), { id: "f", children: [leaf("b"), { id: "g", children: [leaf("c"), leaf("d")] }, leaf("e")] }, leaf("h"), { id: "i", children: [] }, ...Array.from({ length: 14 }, (_, i) => leaf("x" + i))];
-    const { arms, w, h } = hang(menu, 860), all = arms.flatMap((a) => a.at);
+    const { arms, w, h } = hang(menu, 860, new Set(["f", "g"])), all = arms.flatMap((a) => a.at);
     expect(all.map((q) => q.n.id).sort()).toEqual(["a", "b", "c", "d", "e", "f", "g", "h", "i", ...Array.from({ length: 14 }, (_, i) => "x" + i)].sort());
     for (const a of arms) a.at.slice(1).forEach((q, i) => expect(q.x - a.at[i].x).toBeGreaterThan(30));
     for (const q of all) { expect(q.x).toBeGreaterThan(20); expect(q.x).toBeLessThan(w - 20); }
+    expect(w).toBe(860); // a full ring still fits
     expect(h).toBeGreaterThan(300);
-    expect(hang([], 860).arms).toHaveLength(1);
+    expect(hang(menu, 860, new Set()).arms).toHaveLength(1); // nothing chosen: only the ring
+    expect(hang([], 860, new Set()).arms).toHaveLength(1);
   });
 });

@@ -3,12 +3,13 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { clamp, f1, rnd, Spring } from "../../looks/kit";
 import { LEAVES } from "../../looks/mobile";
 import { paintOf } from "../../looks/palette";
-import { BELOW, CEILING, hang } from "./hang";
+import { pathTo } from "../../lib/treeOps";
+import { CEILING, hang } from "./hang";
 import { Acts, box, Choice, does, ENTER, Every, HOLD, Ic, Icons, item, Keys, KEYS, Kinds, label, MoreSheet, Name, part, Plain, pointer, REST, Saving, SvgSym, SWITCHES, Target, Todo, useDial, useDrag, useFrame, useMenu, useOptions, usePlace, vars, type Menu, type Options, type Place, type RoomProps } from "./kit";
 
 interface Shape { turn: Spring; x: Spring; y: Spring }
 function Wall({ m, animation }: { m: Menu; animation: boolean }) {
-  const drag = useDrag(m), wall = useRef<HTMLDivElement>(null), svg = useRef<SVGSVGElement>(null), [width, setWidth] = useState(860), { arms, w, h } = hang(m.menu, width), { node: n } = m;
+  const drag = useDrag(m), wall = useRef<HTMLDivElement>(null), svg = useRef<SVGSVGElement>(null), [width, setWidth] = useState(860), { node: n } = m, open = new Set(n ? [...pathTo(m.menu, n.id), n.id] : []), { arms, w, h } = hang(m.menu, width, open);
   const tilt = useRef(new Map<string, Spring>()), shapes = useRef(new Map<string, Shape>()), was = useRef({ sel: m.sel, where: "" });
   useLayoutEffect(() => { const e = wall.current!, r = new ResizeObserver(() => setWidth(e.clientWidth)); setWidth(e.clientWidth); r.observe(e); return () => r.disconnect(); }, []);
   useFrame(animation, (now, dt, still) => {
@@ -24,7 +25,7 @@ function Wall({ m, animation }: { m: Menu; animation: boolean }) {
       if (!still && moved) t.v += (rnd(i + now) - 0.5) * 1.1;
       if (!still && picked) { const q = b.at.find((a) => a.n.id === m.sel); if (q) t.v += (q.x < b.x ? -1 : 1) * 0.25; }
       t.to((0.011 * Math.sin(s * 0.7 + i * 1.9) + wind * 0.03) * (b.depth ? 2 : 0.6)); t.step(dt);
-      const c = Math.cos(t.x), z = Math.sin(t.x), ox = from[0], oy = b.f ? from[1] + BELOW : CEILING, at = (x: number): [number, number] => [ox + (x - b.x) * c, oy + (x - b.x) * z], xs = [...b.at.map((q) => q.x), b.x], p = at(Math.min(...xs)), q = at(Math.max(...xs));
+      const c = Math.cos(t.x), z = Math.sin(t.x), ox = from[0], oy = b.f ? from[1] + b.drop : CEILING, at = (x: number): [number, number] => [ox + (x - b.x) * c, oy + (x - b.x) * z], xs = [...b.at.map((q) => q.x), b.x], p = at(Math.min(...xs)), q = at(Math.max(...xs));
       bars[i]?.setAttribute("d", b.at.length ? `M${f1(p[0])} ${f1(p[1])}Q${f1(ox)} ${f1(oy - 9)} ${f1(q[0])} ${f1(q[1])}` : "");
       hooks[i]?.setAttribute("d", `M${f1(ox)} ${f1(b.f ? from[1] + 86 : 0)}V${f1(oy - 3)}`);
       for (const a of b.at) {
@@ -43,13 +44,13 @@ function Wall({ m, animation }: { m: Menu; animation: boolean }) {
     });
     for (const id of shapes.current.keys()) if (!live.has(id)) shapes.current.delete(id);
   });
-  const all = arms.flatMap((a) => a.at);
+  const all = arms.flatMap((a) => a.at.map((q) => ({ ...q, room: a.room })));
   return (
     <div className="hall2" ref={drag.ref} onPointerDown={drag.onPointerDown}>
       <div className="wall2" ref={wall} data-scroll="" {...box(null)}>
         <div style={{ width: w, height: h }} />
         <svg className="wrs" ref={svg} style={{ width: w, height: h }} aria-hidden="true">{arms.map((a) => <path key={"b" + (a.f?.id ?? "")} className="wi2 ab" />)}{all.map((q) => <path key={"w" + q.n.id} className="wi aw" />)}{arms.map((a) => <path key={"h" + (a.f?.id ?? "")} className="wi ah2" />)}</svg>
-        {all.map(({ n: x, i }) => <button type="button" key={x.id} data-m={x.id} {...item(m, x, "x")} className={`hp ${paintOf(m.menu, x.id)}${x === n ? " on" : ""}`} style={x.color ? vars({ "--own": x.color }) : undefined}><svg viewBox="-44 -44 88 88" width="58" height="58" aria-hidden="true"><path className="sd" d={LEAVES[i % 4]} transform="translate(4 8)" /><path className="sh" d={LEAVES[i % 4]} /><SvgSym n={x} size={34} /></svg><span>{label(x)}</span></button>)}
+        {all.map(({ n: x, i, room }) => <button type="button" key={x.id} data-m={x.id} {...item(m, x, "x")} className={`hp ${paintOf(m.menu, x.id)}${x === n ? " on" : ""}`} style={x.color ? vars({ "--own": x.color }) : undefined}><svg viewBox="-44 -44 88 88" width="58" height="58" aria-hidden="true"><path className="sd" d={LEAVES[i % 4]} transform="translate(4 8)" /><path className="sh" d={LEAVES[i % 4]} /><SvgSym n={x} size={34} /></svg><span style={{ maxWidth: room }}>{label(x)}</span>{x.children && !open.has(x.id) && <em>{x.children.length}</em>}</button>)}
       </div>
       <aside data-scroll="">
         {n ? (

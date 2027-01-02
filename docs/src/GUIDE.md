@@ -351,10 +351,10 @@ their own:
 | `riot` | A poster with the menu as a numbered bill, and rules where the wrong answers are crossed out |
 | `astrolabe` | Everything on one screen: the menu as a star map that unfolds the folder you choose, and the options as dials below it |
 | `umbra` | A plaster model with a courtyard for every folder. What stands up is on, and the length of a shadow is the time to rest |
-| `patch` | A rack on one screen: every folder is a module, and cables show which item leads to which |
+| `patch` | A rack on one screen: every folder is a module, and cables along the top show which item leads to which |
 | `pond` | A pond for every folder, joined by streams. A bamboo spout tips over at the time you rest |
 | `draft` | Drawings and a parts list. You pull the dimensions, and **Revisions** brings back earlier versions |
-| `mobile` | The whole menu hangs from the ceiling and keeps its balance |
+| `mobile` | The menu hangs from the ceiling and keeps its balance. The folder you choose hangs out below |
 | `stitch` | A quilt with a block for every folder, and a zip, a tape measure and buttons for the options |
 
 In all of them you drag items to sort them or to put them in a folder, **All options** shows everything about an item, and
