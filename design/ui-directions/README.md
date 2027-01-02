@@ -6,7 +6,7 @@ Design studies for the ring and the Settings window. Nothing in this folder chan
 
 ## Third round: six new looks, each with its own Settings window
 
-All six run live on one page: [`index.html`](index.html). None of them is in the app yet.
+All six run live on one page: [`index.html`](index.html). All six have been chosen and built; the app’s versions are in `src/looks` and `src/settings/rooms`.
 
 | | Idea | Choosing | Its Settings window | Trade-off | Effort |
 |---|---|---|---|---|---|
