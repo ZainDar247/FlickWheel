@@ -201,7 +201,7 @@ flick trigger add --mouse middle
 
 ## Change how the ring looks
 
-Eleven looks, light or dark, in the size you like.
+Seventeen looks, light or dark, in the size you like.
 
 [![Watch: Change how the ring looks](../public/howto/looks.jpg)](../public/howto/looks.webm)
 

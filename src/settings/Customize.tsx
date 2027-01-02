@@ -7,10 +7,10 @@ import { plain } from "../looks/palette";
 
 /** Which of a look's own colours (the variables in looks.css) an option replaces; "" where every item brings its own. */
 const SOURCE: Record<string, Partial<Record<LookId, string>>> = {
-  ring: { quiet: "--face", detent: "--body", headline: "--pap", fan: "", ferro: "--liq", pebble: "--peb", rose: "--stone", departures: "--gate", quest: "--win", riot: "--shard", astrolabe: "--enamel" },
-  centre: { quiet: "--inn", detent: "--dface", headline: "--pap", fan: "--hub", rose: "--chub", departures: "--board", riot: "--sun", astrolabe: "--chub" },
-  accent: { quiet: "--acc", detent: "--or", headline: "", fan: "", ferro: "--hot", pebble: "--hl", rose: "", departures: "--yel", quest: "--gold", riot: "--yel", astrolabe: "--hl" }, border: { quiet: "--edge", detent: "--edge", headline: "", fan: "--edge", ferro: "--eln", pebble: "", rose: "--lead", departures: "--gedge", quest: "--wline", riot: "--rline", astrolabe: "" },
-  text: { quiet: "--ink", detent: "--ink", headline: "--ink", fan: "--ink", ferro: "--ink", pebble: "--ink", rose: "--ink", departures: "--ink", quest: "--ink", riot: "--ink", astrolabe: "--ink" }, dial: { detent: "--coll" }, keys: { detent: "--key" },
+  ring: { quiet: "--face", detent: "--body", headline: "--pap", fan: "", ferro: "--liq", pebble: "--peb", rose: "--stone", departures: "--gate", quest: "--win", riot: "--shard", astrolabe: "--enamel", umbra: "--slab", patch: "--f0", pond: "--w0", draft: "--paper", mobile: "", stitch: "--l0" },
+  centre: { quiet: "--inn", detent: "--dface", headline: "--pap", fan: "--hub", rose: "--chub", departures: "--board", riot: "--sun", astrolabe: "--chub", umbra: "--chub", patch: "--chub", pond: "--chub", mobile: "--chub", stitch: "--chub" },
+  accent: { quiet: "--acc", detent: "--or", headline: "", fan: "", ferro: "--hot", pebble: "--hl", rose: "", departures: "--yel", quest: "--gold", riot: "--yel", astrolabe: "--hl", umbra: "--sunlit", patch: "", pond: "--q0", draft: "--hl", mobile: "--hl", stitch: "--th" }, border: { quiet: "--edge", detent: "--edge", headline: "", fan: "--edge", ferro: "--eln", pebble: "", rose: "--lead", departures: "--gedge", quest: "--wline", riot: "--rline", astrolabe: "", umbra: "", patch: "--prim", pond: "--bank", draft: "--ln", mobile: "", stitch: "--hem" },
+  text: { quiet: "--ink", detent: "--ink", headline: "--ink", fan: "--ink", ferro: "--ink", pebble: "--ink", rose: "--ink", departures: "--ink", quest: "--ink", riot: "--ink", astrolabe: "--ink", umbra: "--ink", patch: "--ink", pond: "--ink", draft: "--ink", mobile: "", stitch: "--ink" }, dial: { detent: "--coll" }, keys: { detent: "--key", umbra: "--key", pond: "--pf" },
 };
 const seen = new Map<string, string>();
 /** The colour it has when the user doesn't choose one, as #rrggbb; undefined if there is no single one. */

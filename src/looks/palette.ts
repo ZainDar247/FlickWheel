@@ -46,3 +46,16 @@ export function glassOf(menu: NodeT[], id: string | undefined, n = id ? place(me
 }
 const PIXELS = ["#e0503c", "#3d7be0", "#3aa655", "#d99a1c", "#9a5bd0", "#1f9fa8", "#d85f95", "#8a6a48", "#5b6cf0", "#6f9a1f", "#c8642a", "#4c8a8a"];
 export const pixelColour = (menu: NodeT[], id: string) => PIXELS[place(menu, id, 4) % PIXELS.length];
+
+// ---------------- Patch, Mobile, Stitch ----------------
+/** Cables. */
+export const WIRES = ["#ff8a3d", "#36b6ff", "#ffd23f", "#ff5d8f", "#4bd18a", "#b48cff", "#ff6b57", "#3fd6cf", "#d9c5a3", "#8fd14f", "#f59bd0", "#7ea8ff"];
+export const wireOf = (menu: NodeT[], id: string) => WIRES[place(menu, id, 3) % WIRES.length];
+/** Felt. */
+export const FELT = ["#d9573f", "#d4921a", "#4f8f7b", "#3f6fa6", "#c25f86", "#6f9139", "#8b6bb0", "#d0752f", "#34828f", "#a8553f", "#657a8e", "#a67c22"];
+export const feltOf = (menu: NodeT[], id: string) => FELT[place(menu, id, 4) % FELT.length];
+/** Painted metal: names of the colours in looks.css and rooms.css. Neighbours never have the same one. */
+export const PAINTS = ["red", "ink", "yellow", "blue", "white"] as const;
+export const paintOf = (menu: NodeT[], id: string) => { const p = placeOf(menu, id) ?? [0, 0]; return PAINTS[(p[0] * 2 + p[1] + (p[0] >= 5 ? 1 : 0)) % 5]; };
+/** Where an item stands in its own level. */
+export const indexOf = (menu: NodeT[], id: string) => placeOf(menu, id)?.[0] ?? 0;

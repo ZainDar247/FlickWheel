@@ -103,7 +103,8 @@ public static class Help
         ["theme"] = """
             {{command}} theme show
             {{command}} theme looks                      quiet (the default), detent, headline, fan, ferro,
-                                                         pebble, rose, departures, quest, riot, astrolabe
+                                                         pebble, rose, departures, quest, riot, astrolabe,
+                                                         umbra, patch, pond, draft, mobile, stitch
             {{command}} theme <look>                     how the ring looks and moves; switch whenever you like
             {{command}} theme set [--look <name>] [--mode dark|light] [--scale 40-150] [--animation true|false] [--accent <colour>]
                            [--settings-look same|<look>]   the design of the Settings window, if not the ring's

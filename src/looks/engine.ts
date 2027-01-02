@@ -241,7 +241,7 @@ export class Engine {
   openAt(x: number, y: number) {
     window.clearTimeout(this.timer);
     this.solved();
-    Object.assign(this, { closing: false, isOpen: true, path: [], page: 0, hl: null, err: null, rest: 0, mx: x, my: y, source: "pointer", wasOut: false, dwellOff: false, armed: true, speed: 0 });
+    Object.assign(this, { closing: false, isOpen: true, path: [], page: 0, hl: null, err: null, rest: 0, mx: x, my: y, source: "pointer", wasOut: false, dwellOff: false, armed: true, speed: 0, dx: 0, dy: 0 });
     this.g.style.display = "";
     this.place(x, y, true);
     this.build();
@@ -387,6 +387,7 @@ export class Engine {
     if (this.source !== "pointer") return;
     this.warp();
     this.ox = this.oy = 0;
+    this.dx = this.dy = 0;
     this.armed = false;
   }
 

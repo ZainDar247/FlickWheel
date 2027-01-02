@@ -1,13 +1,12 @@
 /** Quest: the menu screen of a role-playing game. Items sit in an inventory, folders are chests, options are a battle config, and saving has real slots. */
 import { useEffect, useRef, useState } from "react";
-import { bridge, type SavedVersion } from "../../lib/bridge";
-import { parseConfig, triggerSummary, type Config, type NodeT } from "../../lib/types";
+import { triggerSummary, type Config, type NodeT } from "../../lib/types";
 import { EditPreview } from "../../looks/LookRing";
 import { iconShapes } from "../../looks/kit";
 import { pixelColour } from "../../looks/palette";
 import { sprite } from "../../looks/quest";
 import { nameParts } from "../../lib/brand";
-import { box, does, ENTER, Icons, item, Keys, Kinds, label, MICE, MoreSheet, Name, Plain, plural, Sym, SWITCHES, Target, Todo, useDial, useDrag, useMenu, useOptions, usePlace, type Menu, type Options, type Place, type RoomProps } from "./kit";
+import { box, does, ENTER, Icons, item, Keys, Kinds, label, MICE, MoreSheet, Name, Plain, plural, Sym, SWITCHES, Target, Todo, useDial, useDrag, useMenu, useOptions, usePlace, useSaves, when, count, type Menu, type Options, type Place, type RoomProps } from "./kit";
 
 /** An icon in real pixels; pictures and emoji stay what they are. */
 function Pixels({ n, size = 48 }: { n: NodeT; size?: number }) {
@@ -87,17 +86,8 @@ function Summon({ o, m, cfg, go }: { o: Options; m: Menu; cfg: Config; go: (p: P
   );
 }
 
-const count = (ns: NodeT[]): number => ns.reduce((s, n) => s + 1 + count(n.children ?? []), 0);
-function when(iso: string): string {
-  const d = new Date(iso), min = (Date.now() - d.getTime()) / 60000;
-  if (min < 1) return "Just now";
-  if (min < 60) return `${plural(Math.floor(min), "minute")} ago`;
-  const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), days = Math.round((day(new Date()) - day(d)) / 864e5), time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  return days === 0 ? `Today, ${time}` : days === 1 ? `Yesterday, ${time}` : `${d.toLocaleDateString([], { day: "numeric", month: "long" })}, ${time}`;
-}
 function Saves({ r }: { r: RoomProps }) {
-  const [list, setList] = useState<(SavedVersion & { cfg: Config })[] | null>(null), [problem, setProblem] = useState("");
-  useEffect(() => { bridge.history(12).then((l) => setList(l.flatMap((v) => { const p = parseConfig(v.raw); return p.ok ? [{ ...v, cfg: p.config }] : []; }))).catch((e) => { setList([]); setProblem(e instanceof Error ? e.message : String(e)); }); }, [r.dirty]);
+  const { list, problem } = useSaves(r);
   const now = JSON.stringify(r.cfg);
   return (
     <div className="bo"><section className="wn sa" data-scroll="">
