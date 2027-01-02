@@ -45,8 +45,8 @@ the way and it opens as well, so you can go on to what is inside. A short tap wo
 leaves the ring open.
 
 **Searching.** With the ring open, type part of a name. The ring then shows everything in your menu with that name, also from
-inside folders, and a label above it says which folder the marked item is in. Results with the same name
-each get a small tag with the folder they are in, so you can tell them apart at a glance. Enter opens it, the arrow keys go to the next
+inside folders, and a label above it says which folder the marked item is in. When the results come from
+different folders, each has a small tag with its folder, so you can tell them apart at a glance. Enter opens it, the arrow keys go to the next
 one, and when you have taken all letters away you are back where you were.
 
 **Closing.** Click the centre of the first ring, press Esc, or pick something.

@@ -33,12 +33,13 @@ function target(n: NodeT): string {
     default: return n.children ? "Folder" : "";
   }
 }
-/** For everything that shares its name with something else here: a few words that only fit this one, its folder if that is enough. Null for names that occur once. */
+/** What to write next to each result: its folder, as soon as they come from different ones; for those with the same name a few words that only fit this one. Null if there is nothing to tell. */
 export function tellApart(found: Found[]): (string | null)[] {
   const name = (f: Found) => plain(f.node.label?.trim() || f.node.id);
+  const mixed = new Set(found.map((f) => f.where.join("\n"))).size > 1;
   return found.map((f) => {
     const twins = found.filter((x) => x !== f && name(x) === name(f));
-    if (!twins.length) return null;
+    if (!twins.length) return mixed ? f.where.at(-1) ?? null : null;
     const at = (x: Found, k: number) => x.where.slice(-k).join(" › ") || "On the ring";
     for (let k = 1; k <= Math.max(1, ...[f, ...twins].map((x) => x.where.length)); k++) if (twins.every((x) => at(x, k) !== at(f, k))) return at(f, k);
     const what = target(f.node);

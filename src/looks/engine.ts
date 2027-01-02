@@ -318,9 +318,11 @@ export class Engine {
       this.armed = true;
     }
     this.dx = dx; this.dy = dy;
+    // while typing, a hand that touches the mouse doesn't take the mark off what was found; asking a look where the pointer is can already move it
+    const found = !!this.query && !this.path.length;
+    if (found && Math.hypot(dx, dy) < this.D.inner) { this.source = "keys"; return; }
     const h = this.hit(dx, dy);
-    // while typing, a hand that touches the mouse doesn't take the mark off what was found
-    if (h === null && this.query && !this.path.length) { this.source = "keys"; return; }
+    if (found && h === null) { this.source = "keys"; return; }
     if (h !== null) this.wasOut = true;
     this.setHl(h);
   }
