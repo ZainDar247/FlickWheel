@@ -26,7 +26,8 @@ public static class ConfigParser
                     OptInt(b, "dwellMs", "behavior") ?? Behavior.Default.DwellMs,
                     OptBool(b, "warpCursor", "behavior") ?? Behavior.Default.WarpCursor,
                     OptBool(b, "checkForUpdates", "behavior") ?? Behavior.Default.CheckForUpdates,
-                    OptBool(b, "saveMemory", "behavior") ?? Behavior.Default.SaveMemory)
+                    OptBool(b, "saveMemory", "behavior") ?? Behavior.Default.SaveMemory,
+                    OptBool(b, "serverLights", "behavior") ?? Behavior.Default.ServerLights)
                 : Behavior.Default;
 
             var menuEl = Req(root, "menu", "config");

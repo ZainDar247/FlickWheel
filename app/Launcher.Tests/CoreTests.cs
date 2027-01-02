@@ -290,6 +290,45 @@ public class TriggerMachineTests
     }
 }
 
+public class ServerCheckTests
+{
+    private static RdpAddress? Read(string text, System.Text.Encoding? how = null)
+    {
+        using var t = new TempDir();
+        var f = Path.Combine(t.Path, "a.rdp");
+        File.WriteAllText(f, text, how ?? System.Text.Encoding.Unicode); // Windows writes them like this
+        return RdpAddress.Read(f);
+    }
+
+    [Fact] public void Reads_where_an_rdp_file_goes()
+    {
+        Assert.Equal(new RdpAddress("srv1", 3389), Read("screen mode id:i:2\r\nfull address:s:srv1\r\n"));
+        Assert.Equal(new RdpAddress("10.0.0.5", 3390), Read("full address:s:10.0.0.5:3390"));
+        Assert.Equal(new RdpAddress("srv1", 4000), Read("server port:i:4000\nfull address:s:srv1", System.Text.Encoding.UTF8));
+        Assert.Equal(new RdpAddress("fe80::1", 3389), Read("full address:s:fe80::1"));
+        Assert.Null(Read("full address:s:\n"));
+        Assert.Null(Read("full address:s:srv1\ngatewayhostname:s:gw.example.com\ngatewayusagemethod:i:1")); // only Remote Desktop itself gets through
+        Assert.Equal("srv1", Read("full address:s:srv1\ngatewayhostname:s:\ngatewayusagemethod:i:2")!.Host);
+        Assert.Null(RdpAddress.Read(@"C:\nope\x.rdp"));
+    }
+
+    [Theory]
+    [InlineData(true, true, 4, Light.Green)] [InlineData(true, true, 0, Light.Green)] // no ping at all: it just doesn't answer those
+    [InlineData(true, true, 3, Light.Yellow)] [InlineData(true, true, 1, Light.Yellow)] [InlineData(false, true, 4, Light.Yellow)] [InlineData(false, true, 0, Light.Yellow)]
+    [InlineData(false, false, 4, Light.Red)] [InlineData(false, false, 0, Light.Red)] // on, but no remote desktop
+    public void Judges_what_came_back(bool first, bool second, int pings, Light light) => Assert.Equal(light, ServerCheck.Judge(first, second, pings));
+
+    [Fact] public async Task Looks_at_a_real_port()
+    {
+        var door = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        door.Start();
+        var port = ((System.Net.IPEndPoint)door.LocalEndpoint).Port;
+        Assert.Equal(Light.Green, await ServerCheck.LookAsync(new RdpAddress("127.0.0.1", port)));
+        door.Stop();
+        Assert.Equal(Light.Red, await ServerCheck.LookAsync(new RdpAddress("127.0.0.1", port)));
+    }
+}
+
 public class MovedPathTests
 {
     private static string Make(TempDir t, params string[] parts)

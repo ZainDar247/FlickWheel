@@ -64,7 +64,8 @@ public static partial class ConfigLint
     public static List<Issue> Warnings(string json, ConfigStore store)
     {
         var found = new List<Issue>();
-        void Warn(string where, string msg) => found.Add(new Issue("warning", where, msg));
+        var part = ""; // which thing in a list it is about
+        void Warn(string where, string msg) => found.Add(new Issue("warning", where, part + msg));
         var root = (JsonObject)JsonNode.Parse(json)!;
         var env = store.EnvLookup();
         if (root["theme"] is JsonObject theme && MenuTree.Str(theme, "look")?.ToLowerInvariant() is { } look && !Catalog.Looks.Contains(look))
@@ -104,7 +105,7 @@ public static partial class ConfigLint
             {
                 var steps = (a["steps"] as JsonArray ?? []).OfType<JsonObject>().ToList();
                 if (steps.Count == 0) Warn(id, "has nothing in its list, so choosing it does nothing");
-                foreach (var step in steps) Check($"{id} ({MenuTree.Str(step, "label") ?? "a step"})", (JsonObject)step["action"]!);
+                foreach (var step in steps) { part = (MenuTree.Str(step, "label") ?? "a step") + ": "; Check(id, (JsonObject)step["action"]!); part = ""; }
             }
             else Check(id, a);
         }

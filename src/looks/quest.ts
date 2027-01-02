@@ -1,6 +1,6 @@
 /** Quest: the ring menu as a 16-bit game would do it. Real pixels, steps instead of glides, and a hand that points. */
 import type { Look } from "./engine";
-import { showsName, symbol, type RingItem } from "./items";
+import { lamp, showsName, symbol, type RingItem } from "./items";
 import { cut, ease, el, esc, f1, iconShapes, lerp, lines, motion, pol, prog, TAU, wrap } from "./kit";
 import { pixelColour } from "./palette";
 
@@ -54,7 +54,7 @@ export const quest: Look = (E) => {
 
   const face = (it: RingItem) => {
     const d = it.display ?? "icon+text";
-    if (!d.startsWith("image") && (d.startsWith("icon") || it.kind !== "node") && it.icon && iconShapes(it.icon)) { const s = sprite(it.icon); return `<g transform="scale(${f1(T / TILE)})"><path class="ss" transform="translate(${PX} ${PX})" d="${s}"/><path class="s" d="${s}"/></g>`; }
+    if (!d.startsWith("image") && (d.startsWith("icon") || it.kind !== "node") && it.icon && iconShapes(it.icon)) { const s = sprite(it.icon); return `<g transform="scale(${f1(T / TILE)})"><path class="ss" transform="translate(${PX} ${PX})" d="${s}"/><path class="s" d="${s}"/></g>${lamp(it, T * 0.44, -T * 0.44, 8)}`; }
     return `<g class="s px">${symbol(it, T * 0.62, 2, E.images, true)}</g>`;
   };
   const build = () => {

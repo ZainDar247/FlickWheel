@@ -235,8 +235,8 @@ export function MoreSheet({ m }: { m: Menu }) {
 export type Enter = "pointer" | "ring" | "none";
 export const ENTER: [Enter, string][] = [["pointer", "Pointer goes back to the middle"], ["ring", "Ring comes to the pointer"], ["none", "Nothing moves"]];
 export const MICE: [MouseButton | "", string][] = [["", "None"], ["middle", "Wheel"], ["back", "Back"], ["forward", "Forward"]];
-export const SWITCHES: { key: "startup" | "animation" | "saveMemory" | "checkForUpdates"; text: string }[] = [
-  { key: "startup", text: "Start with Windows" }, { key: "animation", text: "Animations" }, { key: "saveMemory", text: "Save memory when idle" }, { key: "checkForUpdates", text: "Look for updates daily" },
+export const SWITCHES: { key: "startup" | "animation" | "serverLights" | "saveMemory" | "checkForUpdates"; text: string }[] = [
+  { key: "startup", text: "Start with Windows" }, { key: "animation", text: "Animations" }, { key: "serverLights", text: "Show if servers answer" }, { key: "saveMemory", text: "Save memory when idle" }, { key: "checkForUpdates", text: "Look for updates daily" },
 ];
 export function useOptions({ cfg, setCfg }: Pick<RoomProps, "cfg" | "setCfg">) {
   const b = resolveBehavior(cfg), th = resolveTheme(cfg), list = triggersOf(cfg), keyboard = list.find((t) => t.type === "keyboard"), mouse = list.find((t) => t.type === "mouse");
@@ -261,7 +261,7 @@ export function useOptions({ cfg, setCfg }: Pick<RoomProps, "cfg" | "setCfg">) {
     addEventListener("keydown", h, true);
     return () => removeEventListener("keydown", h, true);
   }, [recording]);
-  const flags = { startup: !!startup, animation: th.animation, saveMemory: b.saveMemory, checkForUpdates: b.checkForUpdates };
+  const flags = { startup: !!startup, animation: th.animation, serverLights: b.serverLights, saveMemory: b.saveMemory, checkForUpdates: b.checkForUpdates };
   return {
     rest: b.activation === "hover", setRest: (on: boolean) => behavior({ activation: on ? "hover" : "click" }),
     dwell: b.dwellMs, setDwell: (dwellMs: number) => behavior({ dwellMs }),

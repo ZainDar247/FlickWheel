@@ -10,7 +10,8 @@ import type { Behavior, NodeT } from "../lib/types";
 import type { LookId } from "../lib/looks";
 import { searchMenu, tellApart, type Found } from "../lib/search";
 import { clamp, el, f1, lerp, angOf, Spring, TAU, motion } from "./kit";
-import { ADD, BACK, more, toItem, type Images, type RingItem } from "./items";
+import type { Light } from "../lib/bridge";
+import { ADD, BACK, more, SAYS, toItem, type Images, type RingItem } from "./items";
 import { FAMILIES, type Custom } from "./options";
 
 export type Direction = "in" | "out" | "page";
@@ -83,6 +84,17 @@ export class Engine {
   private from: { path: NodeT[]; page: number } = { path: [], page: 0 };
   get menu(): NodeT[] { return this.query ? this.found.map((f) => f.node) : this.whole; }
   set menu(m: NodeT[]) { this.whole = m; if (this.query) this.found = searchMenu(m, this.query, CAPACITY); }
+  /** Whether the servers answer, by item. */
+  lights: Record<string, Light> = {};
+  /** Some are known now, or changed. The lights that are on the ring change colour without drawing it again. */
+  setLights(now: Record<string, Light>, all = false) {
+    const before = this.lights;
+    this.lights = all ? now : { ...before, ...now };
+    if (!this.isOpen || this.closing) return;
+    if (Object.keys(this.lights).length !== Object.keys(before).length) return this.refresh();
+    for (const c of this.g.querySelectorAll<SVGElement>("[data-light]")) c.dataset.is = this.lights[c.dataset.light!] ?? "grey";
+    this.items.forEach((it, i) => { const l = it.node && this.lights[it.node.id]; if (!l || it.light === l) return; it.light = l; it.sub = SAYS[l]; if (i === this.hl) { this.D.highlight(i, i); this.say(); } });
+  }
   /** The trigger that opened the ring is still pressed. */
   held = false;
   private openedAt = 0;
@@ -165,6 +177,8 @@ export class Engine {
   /** The item as this ring shows it. */
   item = (n: NodeT): RingItem => {
     const it = toItem(n), { show } = this.c, pic = !!n.image && (n.display ?? "image").startsWith("image");
+    const light = this.lights[n.id];
+    if (light) { it.light = light; it.sub = SAYS[light]; }
     if (this.c.capitals) it.label = it.label.toLocaleUpperCase();
     if (show === "both") it.display = pic ? "image+text" : "icon+text"; else if (show === "icons") it.display = pic ? "image" : "icon"; else if (show === "names") it.display = "text";
     return it;

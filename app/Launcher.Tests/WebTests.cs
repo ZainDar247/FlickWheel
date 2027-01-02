@@ -308,6 +308,27 @@ public class WebApiTests : IClassFixture<WebFixture>
         Assert.Throws<LauncherException>(() => RdpFolder.Find(Path.Combine(dir.Path, "gone")));
     }
 
+    [Fact] public async Task Servers_are_looked_at_once_and_only_when_it_is_switched_on()
+    {
+        using var dir = new TempDir();
+        var file = Path.Combine(dir.Path, "a.rdp"); File.WriteAllText(file, "full address:s:srv1");
+        var store = ConfigStore.Open(Path.Combine(dir.Path, "cfg"));
+        string Json(bool on) => JsonSerializer.Serialize(new { version = 1, trigger = new { type = "keyboard", shortcut = "F9" }, behavior = new { serverLights = on }, menu = new object[] { new { id = "one", action = new { type = "rdp", file } }, new { id = "f", children = new object[] { new { id = "two", action = new { type = "open", path = file } } } }, new { id = "site", action = new { type = "url", url = "https://x" } } } });
+        var asked = 0;
+        var bus = new EventBus();
+        using var sub = bus.Subscribe();
+        var watch = new ServerWatch(store, bus, (a, _) => { Interlocked.Increment(ref asked); Assert.Equal("srv1", a.Host); return Task.FromResult(Light.Yellow); });
+        store.Save(Json(false));
+        Assert.Empty(watch.Look());
+        store.Save(Json(true));
+        Assert.Equal(["one", "two"], watch.Look().Keys.Order());
+        var m = await sub.Reader.ReadAsync(new CancellationTokenSource(5000).Token);
+        Assert.Equal("servers:light", m.Event);
+        Assert.Contains("\"two\":\"yellow\"", m.DataJson);
+        Assert.Equal("yellow", watch.Look()["one"]); // known for half a minute
+        Assert.Equal(1, asked); // the same server, twice in the menu
+    }
+
     [Fact] public async Task Several_things_open_after_the_ring_is_gone()
     {
         await Do(HttpMethod.Put, "/api/config", new { json = """{"version":1,"trigger":{"type":"keyboard","shortcut":"F9"},"menu":[{"id":"day","action":{"type":"several","steps":[{"label":"Mail","action":{"type":"open","path":"a"}},{"label":"Shop","action":{"type":"url","url":"https://b"}}]}},{"id":"none","action":{"type":"several","steps":[]}}]}""" });

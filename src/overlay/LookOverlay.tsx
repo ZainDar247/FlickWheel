@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
-import { bridge, type OpenPayload } from "../lib/bridge";
+import { bridge, type Light, type OpenPayload } from "../lib/bridge";
 import { clamp } from "../lib/geometry";
 import { resolveBehavior, type Config } from "../lib/types";
 import type { LookId } from "../lib/looks";
@@ -21,13 +21,18 @@ export function LookOverlay({ look, cfg, cfgError }: { look: LookId; cfg: Config
 
   useEffect(() => {
     const root = stage.current!;
+    let warned = "";
     const r = mount(root, look, {
       warp: (x, y) => {
         if (!bridge.canWarp || !resolveBehavior(latest.current).warpCursor) return false;
         bridge.warpCursor(x, y).catch(() => {});
         return true;
       },
-      onRun: (n) => bridge.runNode(n.id, r.engine.linger).catch((e) => r.engine.fail(e instanceof Error ? e.message : String(e), n)),
+      onRun: (n) => {
+        // a server that doesn't answer: say so before Windows makes you wait for its own message; the second time it goes ahead
+        if (r.engine.lights[n.id] === "red" && warned !== n.id) { warned = n.id; window.setTimeout(() => r.engine.fail("The server doesn’t answer. Is it on, and is your VPN connected? Choose it again to try anyway.", n), 60); return; }
+        bridge.runNode(n.id, r.engine.linger).catch((e) => r.engine.fail(e instanceof Error ? e.message : String(e), n));
+      },
       onSettings: () => { bridge.openSettings().catch(() => {}); },
       onClose: () => { bridge.closeOverlay().catch(() => {}); },
       onSearch: (s) => {
@@ -62,6 +67,8 @@ export function LookOverlay({ look, cfg, cfgError }: { look: LookId; cfg: Config
       r.engine.hold(); // the window is still off-screen: start the animation when it can be seen
       r.engine.openAt(p.x, p.y);
       r.engine.held = !!p.held;
+      warned = "";
+      if (resolveBehavior(latest.current).serverLights) bridge.servers().then((l) => r.engine.setLights(l, true)).catch(() => {}); else r.engine.lights = {};
       setShown(true);
       const go = () => { window.clearTimeout(fallback); r.engine.release(); };
       fallback = window.setTimeout(go, 500);
@@ -72,6 +79,7 @@ export function LookOverlay({ look, cfg, cfgError }: { look: LookId; cfg: Config
     window.addEventListener("keydown", key);
     const offs = [
       bridge.on<OpenPayload>("menu:open", open),
+      bridge.on<Record<string, Light>>("servers:light", (l) => r.engine.setLights(l)),
       bridge.on("menu:letgo", () => r.engine.letGo()),
       bridge.on("menu:close", () => { r.engine.hide(); setShown(false); setProblem(null); setSearch(null); }),
     ];

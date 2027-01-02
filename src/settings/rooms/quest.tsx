@@ -55,7 +55,7 @@ function Bar({ name, help, value, set, min, max, step, unit }: { name: string; h
   return <div className="ln" data-help={help}><b>{name}</b><span className="br" data-nav="" {...d}>{Array.from({ length: BARS }, (_, i) => <i key={i} className={((value - min) / (max - min)) * BARS > i ? "f" : ""} />)}</span><output>{value}{unit}</output></div>;
 }
 const ON: [boolean, string][] = [[true, "On"], [false, "Off"]];
-const WHY = { startup: "Waits in the tray after you sign in to Windows.", animation: "Hopping, spinning and stars.", saveMemory: "Uses less memory. The first opening after a pause takes half a second.", checkForUpdates: "Tells you when there is a new version." };
+const WHY = { startup: "Waits in the tray after you sign in to Windows.", animation: "Hopping, spinning and stars.", serverLights: "A light on each remote desktop: green answers, red doesn’t.", saveMemory: "Uses less memory. The first opening after a pause takes half a second.", checkForUpdates: "Tells you when there is a new version." };
 function Setup({ o, go }: { o: Options; go: (p: Place) => void }) {
   return (
     <div className="bo"><section className="wn cf" data-scroll="">

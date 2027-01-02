@@ -226,7 +226,7 @@ public class CliMenuTests : IDisposable
         var j = _c.Ok("add", "item", "--label", "Start my day", "--opens", "web, downloads,gone");
         Assert.Contains("Gone", j["warnings"]![0]!.ToString());
         var day = Assert.IsType<SeveralAction>(_c.Config().FindNode("start-my-day")!.Action);
-        Assert.Equal(["Web", "Downloads", "Gone"], day.Steps.Select(s => s.Label));
+        Assert.Equal(["GitHub", "Downloads", "Gone"], day.Steps.Select(s => s.Label));
         _c.Ok("remove", "web"); // the list has its own copy
         Assert.IsType<UrlAction>(Assert.IsType<SeveralAction>(_c.Config().FindNode("start-my-day")!.Action).Steps[0].Action);
         _c.Ok("set", "start-my-day", "--opens", "downloads");
@@ -399,6 +399,8 @@ public class CliSettingsTests : IDisposable
         Assert.False((bool)_c.Ok("behavior", "show")["behavior"]!["saveMemory"]!);
         _c.Ok("behavior", "set", "--save-memory", "true");
         Assert.True(_c.Config().Behavior.SaveMemory);
+        _c.Ok("behavior", "set", "--server-lights", "true");
+        Assert.True(_c.Config().Behavior.ServerLights);
         Assert.False((bool)_c.Ok("behavior", "show")["behavior"]!["moveRing"]!);
         _c.Ok("behavior", "set", "--move-ring", "true");
         Assert.True((bool)_c.Ok("behavior", "show")["behavior"]!["moveRing"]!);

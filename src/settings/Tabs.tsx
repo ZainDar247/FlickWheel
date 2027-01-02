@@ -229,6 +229,15 @@ export function BehaviorTab({ cfg, setCfg, update }: P & { update: UpdateState |
       </label>
       <p className="muted small">{b.saveMemory ? "After 10 minutes without use, the app shrinks from about 70 MB to 20 MB. The next opening then takes about half a second." : "Off: the ring always opens instantly."}</p>
       </section>
+      <section className="pane">
+      <div className="head"><h4>Remote desktops</h4></div>
+      <label className="check">
+        <input type="checkbox" checked={b.serverLights} onChange={(e) => set({ serverLights: e.target.checked })} />
+        Show whether the server answers
+      </label>
+      <p className="lights muted small"><i data-is="green" /> answers <i data-is="yellow" /> some packets get lost <i data-is="red" /> no answer <i data-is="grey" /> still checking</p>
+      <p className="muted small">While the ring is open, each server gets one knock on its remote desktop port and four pings. Nobody is signed in. Leave it off on a network where such checks aren’t welcome.</p>
+      </section>
       <section className="pane"><UpdateSettings state={update} on={b.checkForUpdates} setOn={(checkForUpdates) => set({ checkForUpdates })} />
       </section>
       <section className="pane keys-help"><div className="head"><h4>Keyboard (in the open menu)</h4><HowTo id="first-steps" /></div>

@@ -13,7 +13,7 @@ public sealed record PickRequest(string? Title, string[]? Extensions);
 
 /// <summary>The JSON API the React UI talks to. Every call is token-protected by <see cref="LocalOnlyMiddleware"/>.</summary>
 [ApiController, Route("api")]
-public sealed class ApiController(ConfigStore store, IDesktop desktop, AppService app, UpdateService updates) : ControllerBase
+public sealed class ApiController(ConfigStore store, IDesktop desktop, AppService app, UpdateService updates, ServerWatch servers) : ControllerBase
 {
     [HttpGet("config")]
     public ConfigPayload GetConfig([FromQuery] bool ring = false) =>
@@ -106,6 +106,10 @@ public sealed class ApiController(ConfigStore store, IDesktop desktop, AppServic
 
     [HttpPost("pick-file")]
     public async Task<object> PickFile([FromBody] PickRequest r) => new { path = await desktop.PickFileAsync(r.Title, r.Extensions) };
+
+    /// <summary>The lights of the remote desktops, by menu item. Asking starts looking; what changes comes as events.</summary>
+    [HttpGet("servers")]
+    public IReadOnlyDictionary<string, string> Servers() => app.Practice is null ? servers.Look() : new Dictionary<string, string>();
 
     /// <summary>Let the ring show the menu the setup is putting together, without saving it or opening anything.</summary>
     [HttpPut("setup/practice")]

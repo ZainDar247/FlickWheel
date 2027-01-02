@@ -247,7 +247,7 @@ public sealed partial class CliApp
     private void BehaviorCmd(List<string> rest)
     {
         var (sub, r) = SubCommand(rest, "show", "show", "set");
-        var a = sub == "set" ? Parse(r, ["activation", "dwell-ms", "warp-cursor", "move-ring", "check-updates", "save-memory"]) : Parse(r);
+        var a = sub == "set" ? Parse(r, ["activation", "dwell-ms", "warp-cursor", "move-ring", "check-updates", "save-memory", "server-lights"]) : Parse(r);
         a.Take();
 
         static JsonObject View(JsonObject root)
@@ -261,6 +261,7 @@ public sealed partial class CliApp
                 ["moveRing"] = b?["moveRing"]?.DeepClone() ?? false,
                 ["checkForUpdates"] = b?["checkForUpdates"]?.DeepClone() ?? true,
                 ["saveMemory"] = b?["saveMemory"]?.DeepClone() ?? false,
+                ["serverLights"] = b?["serverLights"]?.DeepClone() ?? false,
             };
         }
         static string Text(JsonObject v) => string.Join("\n", v.Select(kv => $"{kv.Key}: {kv.Value}"));
@@ -272,7 +273,7 @@ public sealed partial class CliApp
             Emit(a, new JsonObject { ["behavior"] = v }, text);
             return;
         }
-        if (!a.AnyValue("activation", "dwell-ms", "warp-cursor", "move-ring", "check-updates", "save-memory")) throw new UsageException("nothing to change; give --activation, --dwell-ms, --warp-cursor, --move-ring, --check-updates or --save-memory");
+        if (!a.AnyValue("activation", "dwell-ms", "warp-cursor", "move-ring", "check-updates", "save-memory", "server-lights")) throw new UsageException("nothing to change; give --activation, --dwell-ms, --warp-cursor, --move-ring, --check-updates or --save-memory");
         Mutate(a, (_, root) =>
         {
             var b = Section(root, "behavior");
@@ -286,6 +287,7 @@ public sealed partial class CliApp
             if (a.Bool("move-ring") is { } move) b["moveRing"] = move;
             if (a.Bool("check-updates") is { } check) b["checkForUpdates"] = check;
             if (a.Bool("save-memory") is { } save) b["saveMemory"] = save;
+            if (a.Bool("server-lights") is { } lights) b["serverLights"] = lights;
             var v = View(root);
             return (new JsonObject { ["behavior"] = v }, Text(v));
         });

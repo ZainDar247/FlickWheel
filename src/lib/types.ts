@@ -76,6 +76,8 @@ export interface Behavior {
   checkForUpdates: boolean;
   /** Close the ring's window after 10 minutes without use: less memory, but the next opening takes about half a second. */
   saveMemory: boolean;
+  /** Look whether the servers of the remote desktops answer while the ring is open, and show it as a light. */
+  serverLights: boolean;
   /** "hover": resting on a slice fires it after dwellMs (a click fires it at once). "click": only a click / Enter fires it. */
   activation: "hover" | "click";
 }
@@ -112,7 +114,7 @@ export const packTriggers = (list: Trigger[]): Trigger | Trigger[] => (list.leng
 export const triggerSummary = (c: Pick<Config, "trigger">): string =>
   triggersOf(c).map((t) => (t.type === "keyboard" ? t.shortcut : `the ${t.button} mouse button`)).join(" or ");
 
-export const DEFAULT_BEHAVIOR: Behavior = { dwellMs: 300, warpCursor: true, moveRing: false, checkForUpdates: true, saveMemory: false, activation: "hover" };
+export const DEFAULT_BEHAVIOR: Behavior = { dwellMs: 300, warpCursor: true, moveRing: false, checkForUpdates: true, saveMemory: false, serverLights: false, activation: "hover" };
 
 export const resolveTheme = (c: Config): Theme => buildTheme(c.theme);
 export const resolveBehavior = (c: Config): Behavior => ({ ...DEFAULT_BEHAVIOR, ...c.behavior });

@@ -35,6 +35,7 @@ public static class LauncherWeb
         builder.Services.AddSingleton(o.Desktop);
         builder.Services.AddSingleton<EventBus>();
         builder.Services.AddSingleton<AppService>();
+        builder.Services.AddSingleton(s => new ServerWatch(o.Store, s.GetRequiredService<EventBus>(), o.Look));
         builder.Services.AddHostedService<ControlServer>();
         builder.Services.AddSingleton(o.Updater ?? new Updater());
         builder.Services.AddSingleton<UpdateService>();

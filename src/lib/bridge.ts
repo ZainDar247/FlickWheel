@@ -30,10 +30,13 @@ export interface UpdateState {
   error: string | null;
 }
 
-export type BridgeEvent = "menu:open" | "menu:close" | "menu:letgo" | "config:changed" | "practice:changed" | "practice:chosen" | "update:changed" | "guide:open";
+export type BridgeEvent = "menu:open" | "menu:close" | "menu:letgo" | "config:changed" | "servers:light" | "practice:changed" | "practice:chosen" | "update:changed" | "guide:open";
 
 /** A folder that was picked, with the remote desktop files in it. */
 export interface RdpDir { dir: string; files: RdpFile[] }
+
+/** Grey: still checking. Green: answers. Yellow: answers, but something got lost on the way. Red: no answer. */
+export type Light = "grey" | "green" | "yellow" | "red";
 
 /** An app from the Start menu; `path` is Windows' own name for it, which stays the same when it is updated. */
 export interface InstalledApp { name: string; path: string }
@@ -77,6 +80,8 @@ export interface Bridge {
   /** Install the version found by the last check; the app then restarts by itself. */
   installUpdate(): Promise<void>;
   pickFile(opts?: { title?: string; extensions?: string[] }): Promise<string | null>;
+  /** The lights of the remote desktops, by menu item; changes follow as "servers:light". */
+  servers(): Promise<Record<string, Light>>;
   installedApps(): Promise<InstalledApp[]>;
   /** Paths of the apps that open web pages and mail here. */
   defaultApps(): Promise<string[]>;
@@ -143,6 +148,7 @@ const native: Bridge = {
   checkUpdate: () => api("POST", "/api/update/check"),
   installUpdate: () => api("POST", "/api/update/install"),
   pickFile: async (opts) => (await api<{ path: string | null }>("POST", "/api/pick-file", { title: opts?.title, extensions: opts?.extensions })).path,
+  servers: () => api("GET", "/api/servers"),
   installedApps: () => api("GET", "/api/apps"),
   defaultApps: () => api("GET", "/api/apps/defaults"),
   practice: (json) => api("PUT", "/api/setup/practice", { json }),
@@ -215,6 +221,7 @@ const mock: Bridge = {
   async checkUpdate() { return mockUpdate; },
   async installUpdate() { mockLog.push("update"); },
   async pickFile() { return (globalThis as { __mockPick?: string }).__mockPick ?? null; }, // what the file window would return, for recordings
+  async servers() { return (globalThis as { __mockLights?: Record<string, Light> }).__mockLights ?? {}; },
   async defaultApps() { return ["shell:AppsFolder\\Mail"]; },
   async practice(json) { mockLog.push(`practice:${JSON.parse(json).menu.length}`); },
   async endPractice() { mockLog.push("end-practice"); },

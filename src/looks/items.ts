@@ -2,6 +2,7 @@
 import { isFolder } from "../lib/menuState";
 import type { NodeT } from "../lib/types";
 import { isEmoji } from "../lib/checks";
+import type { Light } from "../lib/bridge";
 import { esc, f1, iconG, iconShapes } from "./kit";
 
 export interface RingItem {
@@ -14,6 +15,8 @@ export interface RingItem {
   icon?: string;
   /** What to show of it, if the ring has a say in that. */
   display?: NodeT["display"];
+  /** Whether its server answers, for remote desktops. */
+  light?: Light;
   /** A colour the user gave this item. */
   color?: string;
 }
@@ -39,6 +42,7 @@ export const toItem = (n: NodeT): RingItem => ({
   kind: "node", node: n, label: n.label?.trim() || n.id, sub: describe(n), folder: isFolder(n), icon: n.icon, display: n.display ?? (n.image ? "image+text" : "icon+text"),
   color: n.color && CSS.supports("color", n.color) ? n.color : undefined,
 });
+export const SAYS: Record<Light, string> = { grey: "Checking the server…", green: "Server answers", yellow: "Answers, but some packets get lost", red: "Server doesn’t answer" };
 export const BACK: RingItem = { kind: "back", label: "Back", sub: "", folder: false, icon: "Undo2" };
 export const ADD: RingItem = { kind: "add", label: "Add items", sub: "Opens Settings", folder: false, icon: "Plus" };
 export const more = (page: number, pages: number): RingItem => ({ kind: "more", label: "More", sub: `Page ${page + 1} of ${pages}`, folder: false, icon: "Ellipsis" });
@@ -51,6 +55,13 @@ export type Images = (src: string) => string | undefined;
  * give "" – or their first letter with `letter`, for looks whose items are round keys.
  */
 export function symbol(it: RingItem, size: number, sw: number, images: Images, letter = false): string {
+  const s = picture(it, size, sw, images, letter);
+  // at the corner of the symbol; an item that only has a name gets the light by itself
+  return s + (s ? lamp(it, size * 0.66, -size * 0.54, Math.max(5.6, size * 0.27)) : lamp(it, 0, 0, Math.max(6, size * 0.3)));
+}
+/** Whether the item's server answers, as a light. The engine changes its colour when more is known. */
+export const lamp = (it: RingItem, x: number, y: number, r: number) => (it.light && it.node ? `<circle class="light" data-light="${esc(it.node.id)}" data-is="${it.light}" cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}"/>` : "");
+function picture(it: RingItem, size: number, sw: number, images: Images, letter: boolean): string {
   const d = it.display ?? "icon+text";
   if (d.startsWith("image") && it.node?.image) {
     const url = images(it.node.image), s = size * 1.25;
