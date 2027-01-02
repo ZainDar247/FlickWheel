@@ -67,17 +67,17 @@ internal sealed class WindowsDesktop(
         return tcs.Task;
     }
 
-    public Task<string?> PickFolderAsync(string title)
+    public Task<IReadOnlyList<string>> PickFoldersAsync(string title)
     {
-        var tcs = new TaskCompletionSource<string?>();
+        var tcs = new TaskCompletionSource<IReadOnlyList<string>>();
         ui.BeginInvoke(() =>
         {
             try
             {
-                using var dlg = new FolderBrowserDialog { Description = title, UseDescriptionForTitle = true, ShowNewFolderButton = false };
+                using var dlg = new FolderBrowserDialog { Description = title, UseDescriptionForTitle = true, ShowNewFolderButton = false, Multiselect = true };
                 var owner = settings().Form;
                 var result = owner is { IsDisposed: false } ? dlg.ShowDialog(owner) : dlg.ShowDialog();
-                tcs.SetResult(result == DialogResult.OK ? dlg.SelectedPath : null);
+                tcs.SetResult(result == DialogResult.OK ? dlg.SelectedPaths : []);
             }
             catch (Exception e) { tcs.SetException(e); }
         });

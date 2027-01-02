@@ -32,6 +32,9 @@ export interface UpdateState {
 
 export type BridgeEvent = "menu:open" | "menu:close" | "menu:letgo" | "config:changed" | "practice:changed" | "practice:chosen" | "update:changed" | "guide:open";
 
+/** A folder that was picked, with the remote desktop files in it. */
+export interface RdpDir { dir: string; files: RdpFile[] }
+
 /** An app from the Start menu; `path` is Windows' own name for it, which stays the same when it is updated. */
 export interface InstalledApp { name: string; path: string }
 
@@ -81,8 +84,8 @@ export interface Bridge {
   practice(json: string): Promise<void>;
   endPractice(): Promise<void>;
   skipSetup(): Promise<void>;
-  /** Let the user pick a folder; null if they changed their mind. */
-  pickRdpFolder(): Promise<{ dir: string; files: RdpFile[] } | null>;
+  /** Let the user pick folders, several at once if they like, and find the remote desktop files in each; empty if they changed their mind. */
+  pickRdpFolders(): Promise<RdpDir[]>;
   /** The app's icon as a data: URL, or null if it has none. */
   appIcon(path: string): Promise<string | null>;
   /** Copy the app's icon into the config folder; resolves to the path for an item's `image`. */
@@ -145,7 +148,7 @@ const native: Bridge = {
   practice: (json) => api("PUT", "/api/setup/practice", { json }),
   endPractice: () => api("DELETE", "/api/setup/practice"),
   skipSetup: () => api("POST", "/api/setup/skip"),
-  pickRdpFolder: async () => (await api<{ found: { dir: string; files: RdpFile[] } | null }>("POST", "/api/setup/rdp")).found,
+  pickRdpFolders: () => api("POST", "/api/setup/rdp"),
   appIcon: async (path) => (await api<{ dataUrl: string | null }>("GET", `/api/apps/icon?path=${encodeURIComponent(path)}`)).dataUrl,
   keepAppIcon: async (app) => (await api<{ path: string | null }>("POST", "/api/apps/icon/import", app)).path,
   assetUrl: (p) => `${p}${p.includes("?") ? "&" : "?"}t=${encodeURIComponent(token!)}`,
@@ -171,6 +174,7 @@ const mockApps: Record<string, string> = { Calculator: "#4b5563", Calendar: "#25
 const mockIcon = (name: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="4" y="4" width="40" height="40" rx="10" fill="${mockApps[name] ?? "#555"}"/><text x="24" y="33" font-family="Segoe UI" font-size="25" font-weight="600" text-anchor="middle" fill="#fff">${name[0]}</text></svg>`)}`;
 /** ?setup shows what a new user sees. */
 let mockSetup = new URLSearchParams(globalThis.location?.search ?? "").has("setup");
+let mockPicks = 0;
 const mockSaves: SavedVersion[] = [];
 const mockUpdate: UpdateState = { current: "0.0.0", installed: true, available: null, installing: false, percent: 0, error: null };
 
@@ -215,7 +219,10 @@ const mock: Bridge = {
   async practice(json) { mockLog.push(`practice:${JSON.parse(json).menu.length}`); },
   async endPractice() { mockLog.push("end-practice"); },
   async skipSetup() { mockSetup = false; },
-  async pickRdpFolder() { return { dir: "C:\\Remote desktops", files: [["Dev 1", "Office"], ["Dev 2", "Office"], ["Web server", "Hosting"]].map(([name, group]) => ({ name, group, path: `C:\\Remote desktops\\${group}\\${name}.rdp` })) }; },
+  async pickRdpFolders() { // a different one each time, as if the user went to another place
+    const at = ["C:\\Remote desktops", "D:\\Customers"][mockPicks++ % 2], all = mockPicks % 2 ? [["Dev 1", "Office"], ["Dev 2", "Office"], ["Web server", "Hosting"]] : [["Acme", null], ["Globex", null]];
+    return [{ dir: at, files: all.map(([name, group]) => ({ name: name!, group, path: `${at}\\${group ? group + "\\" : ""}${name}.rdp` })) }];
+  },
   async installedApps() { return Object.keys(mockApps).map((name) => ({ name, path: `shell:AppsFolder\\${name}` })); },
   async appIcon(path) { return mockIcon(path.split("\\").pop()!); },
   async keepAppIcon(app) { return mockIcon(app.name); },

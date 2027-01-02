@@ -92,7 +92,7 @@ Installed copies offer the newest [release](https://github.com/{{repository}}/re
 release tagged `v` plus the version (`v0.2.0`) with `{{installer}}` from `dist` attached. To change the app's name, command or icon, see [brand/README.md](brand/README.md).
 For a silent install use `/VERYSILENT`, with `/DIR="folder"` and `/TASKS="desktopicon,startup"` if you want them.
 
-On first launch three short steps make a ring from the apps, folders, websites and remote desktops of that PC; skipping them gives a
+On first launch two pages make a ring from the apps, websites and remote desktops of that PC, in folders of your own; skipping them gives a
 small starter menu. Nobody who already has a menu sees them. The app then lives in the tray.
 If the foreground window is an *elevated* (run-as-administrator) program, Windows doesn't let a normal app's hooks
 see its keys — run {{name}} as administrator if you need the trigger to work over those.

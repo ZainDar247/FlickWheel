@@ -1,21 +1,13 @@
-/** The first-time setup without its window: what is suggested, and the menu that comes out of it. */
-import type { InstalledApp, RdpFile } from "../lib/bridge";
+/** The first-time setup without its window: what is suggested, and what happens to the menu while somebody builds it. */
+import type { InstalledApp, RdpDir, RdpFile } from "../lib/bridge";
+import { addNode, findNode, locate, mapNode, moveTo, removeNode, uniqueId } from "../lib/treeOps";
 import type { NodeT, Trigger } from "../lib/types";
 
 export interface Site { label: string; url: string }
-export interface Place { id: string; label: string; icon: string; path: string }
-export interface Choices { apps: (InstalledApp & { image?: string })[]; places: Place[]; sites: Site[]; servers: RdpFile[] }
-
 /** A ring is easy to hit up to about this many items; what is more goes into folders. */
 export const ROOMY = 8;
 /** So many apps are ticked for somebody at most. */
 const TICKED = 6;
-
-/** Windows' own names for them: these stay right when somebody keeps the folder somewhere else, such as in OneDrive. */
-export const PLACES: Place[] = [
-  { id: "documents", label: "Documents", icon: "FileText", path: "shell:Personal" }, { id: "downloads", label: "Downloads", icon: "Download", path: "shell:Downloads" },
-  { id: "desktop", label: "Desktop", icon: "Monitor", path: "shell:Desktop" }, { id: "pictures", label: "Pictures", icon: "Image", path: "shell:My Pictures" },
-];
 
 /** "Microsoft Teams" is long for a slice, and everybody says "Teams". */
 export const shortName = (name: string) => (name === "Visual Studio Code" ? "VS Code" : name.replace(/^(Microsoft|Google) (?=\S)/, "").replace(/ \((new|classic|desktop)\)$/i, ""));
@@ -45,38 +37,88 @@ export function siteOf(text: string): Site | null {
 /** In a path that was picked, a dollar sign is just a dollar sign. */
 const plain = (path: string) => path.replace(/\$/g, "$$$$");
 
-/** One folder for the servers, with the folders they were in, if there was more than one. */
-function serverFolder(files: RdpFile[], node: (label: string, rest: Partial<NodeT>) => NodeT): NodeT {
-  const one = (f: RdpFile) => node(f.name, { icon: "Monitor", action: { type: "rdp", file: plain(f.path) } });
-  const top = node("Servers", { icon: "Server", children: [] }), groups = [...new Set(files.map((f) => f.group))];
-  top.children = groups.length < 2 ? files.map(one) : groups.flatMap((g) => { const of = files.filter((f) => f.group === g); if (!g) return of.map(one); const folder = node(g, { icon: "Folder", children: [] }); folder.children = of.map(one); return [folder]; });
-  return top;
+const nameOf = (dir: string) => dir.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || dir;
+
+// ---------------- putting things in ----------------
+const leaves = (l: NodeT[]): NodeT[] => l.flatMap((n) => (n.children ? leaves(n.children) : [n]));
+const same = (n: NodeT, a: NodeT["action"]) => JSON.stringify(n.action) === JSON.stringify(a);
+/** The item that does this, wherever it is. */
+export const itemFor = (menu: NodeT[], action: NodeT["action"]) => leaves(menu).find((n) => same(n, action)) ?? null;
+export const appAction = (a: InstalledApp) => ({ type: "open" as const, path: a.path });
+
+/** Put an item in a folder, or on the ring itself (null). What is there already is moved instead of doubled. */
+export function put(menu: NodeT[], to: string | null, n: Omit<NodeT, "id">, before?: string): NodeT[] {
+  const old = itemFor(menu, n.action);
+  if (old) return moveAll(menu, [old.id], to, before);
+  const id = uniqueId(menu, n.label ?? "item"), made = addNode(menu, to, { id, ...n });
+  return before ? moveAll(made, [id], to, before) : made;
+}
+export const putApp = (menu: NodeT[], to: string | null, a: InstalledApp, before?: string) => put(menu, to, { label: shortName(a.name), action: appAction(a) }, before);
+export const putSite = (menu: NodeT[], to: string | null, s: Site) => put(menu, to, { label: s.label, icon: "Globe", action: { type: "url", url: s.url } });
+
+/** Each folder that was picked becomes a folder with its name, and the folders in it with remote desktops become folders in that. */
+export function putServers(menu: NodeT[], to: string | null, dirs: RdpDir[]): NodeT[] {
+  for (const d of dirs) {
+    const files = d.files.filter((f) => !itemFor(menu, rdpAction(f)));
+    if (!files.length) continue;
+    const top = uniqueId(menu, nameOf(d.dir)), inner = new Map<string, string>();
+    menu = addNode(menu, to, { id: top, label: nameOf(d.dir), icon: "Server", children: [] });
+    for (const f of files) {
+      if (f.group && !inner.has(f.group)) { const id = uniqueId(menu, f.group); menu = addNode(menu, top, { id, label: f.group, icon: "Folder", children: [] }); inner.set(f.group, id); }
+      menu = addNode(menu, f.group ? inner.get(f.group)! : top, { id: uniqueId(menu, f.name), label: f.name, icon: "Monitor", action: rdpAction(f) });
+    }
+  }
+  return menu;
+}
+const rdpAction = (f: RdpFile) => ({ type: "rdp" as const, file: plain(f.path) });
+
+/** Take out everything that does one of these. A folder that loses its last item that way goes too; an empty one that waits to be filled stays. */
+export function takeOut(menu: NodeT[], actions: NodeT["action"][]): NodeT[] {
+  return menu.flatMap((n) => {
+    if (!n.children) return actions.some((a) => same(n, a)) ? [] : [n];
+    const children = takeOut(n.children, actions);
+    return children.length || !n.children.length ? [{ ...n, children }] : [];
+  });
+}
+export const holdsAny = (menu: NodeT[], d: RdpDir) => d.files.some((f) => itemFor(menu, rdpAction(f)));
+/** The same for a folder of remote desktops. */
+export const takeOutServers = (menu: NodeT[], d: RdpDir) => takeOut(menu, d.files.map(rdpAction));
+
+// ---------------- arranging ----------------
+/** Move items to a folder, or to the ring itself (null); in front of `before` if that is given. Folders never end up in themselves. */
+export function moveAll(menu: NodeT[], ids: string[], to: string | null, before?: string): NodeT[] {
+  const inside = (id: string) => ids.some((o) => { const f = o !== id && findNode(menu, o); return !!f && !!f.children && !!findNode(f.children, id); });
+  return ids.filter((id) => !inside(id)).reduce((m, id) => {
+    const n = findNode(m, id);
+    if (!n || id === before) return m;
+    if (before) return moveTo(m, id, before, "before");
+    return to === null ? addNode(removeNode(m, id), null, n) : moveTo(m, id, to, "into");
+  }, menu);
 }
 
-export function buildMenu(c: Choices): NodeT[] {
-  const ids = new Set<string>();
-  const node = (label: string, rest: Partial<NodeT>): NodeT => {
-    const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "item";
-    let id = slug;
-    for (let i = 2; ids.has(id); i++) id = `${slug}-${i}`;
-    ids.add(id);
-    return { id, label, ...rest };
-  };
-  const folder = (label: string, icon: string, make: () => NodeT[]) => { const f = node(label, { icon, children: [] }); f.children = make(); return f; };
-  const place = (p: Place) => node(p.label, { icon: p.icon, action: { type: "open", path: p.path } }), site = (s: Site) => node(s.label, { icon: "Globe", action: { type: "url", url: s.url } });
-  const app = (a: Choices["apps"][number]) => node(shortName(a.name), { ...(a.image ? { image: a.image, display: "image+text" as const } : {}), action: { type: "open", path: a.path } });
-
-  // how much the rest takes decides how many apps fit next to it
-  const rest = (c.places.length > 1 ? 1 : c.places.length) + (c.sites.length > 2 ? 1 : c.sites.length) + (c.servers.length ? 1 : 0), room = ROOMY - rest;
-  const direct = c.apps.length <= room ? c.apps : c.apps.slice(0, room - 1), more = c.apps.slice(direct.length);
-  return [
-    ...direct.map(app),
-    ...(more.length ? [folder("More apps", "LayoutGrid", () => more.map(app))] : []),
-    ...(c.places.length > 1 ? [folder("Folders", "Folder", () => c.places.map(place))] : c.places.map(place)),
-    ...(c.sites.length > 2 ? [folder("Websites", "Globe", () => c.sites.map(site))] : c.sites.map(site)),
-    ...(c.servers.length > 1 ? [serverFolder(c.servers, node)] : c.servers.map((f) => node(f.name, { icon: "Monitor", action: { type: "rdp", file: plain(f.path) } }))),
-  ];
+/** Take a folder away and leave what was in it in its place. */
+export function unpack(menu: NodeT[], id: string): NodeT[] {
+  const f = findNode(menu, id), at = locate(menu, id);
+  if (!f?.children || !at) return menu;
+  const open = (l: NodeT[]) => [...l.slice(0, at.index), ...f.children!, ...l.slice(at.index + 1)];
+  return at.parent === null ? open(menu) : mapNode(menu, at.parent, (p) => ({ ...p, children: open(p.children!) }));
 }
+
+/** All folders with the names of those around them, from the outside in. */
+export const foldersOf = (l: NodeT[], up: string[] = []): { node: NodeT; up: string[] }[] => l.flatMap((n) => (n.children ? [{ node: n, up }, ...foldersOf(n.children, [...up, n.label ?? n.id])] : []));
+
+/** With the icons of the apps, by their path. */
+export const withPictures = (l: NodeT[], pictures: Record<string, string>): NodeT[] => l.map((n) => {
+  if (n.children) return { ...n, children: withPictures(n.children, pictures) };
+  const image = n.action?.type === "open" ? pictures[n.action.path] : undefined;
+  return image ? { ...n, image, display: "image+text" as const } : n;
+});
+/** A folder without anything in it is of no use on the ring. */
+export const withoutEmpty = (l: NodeT[]): NodeT[] => l.flatMap((n) => {
+  if (!n.children) return [n];
+  const children = withoutEmpty(n.children);
+  return children.length ? [{ ...n, children }] : [];
+});
 
 /** The ways to open the ring. Any number of them work side by side. */
 export interface Ways { keyboard: boolean; shortcut: string; wheel: boolean; side: boolean; sideButton: "back" | "forward" }

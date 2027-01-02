@@ -121,14 +121,14 @@ public sealed class ApiController(ConfigStore store, IDesktop desktop, AppServic
     [HttpPost("setup/skip")]
     public async Task<IActionResult> SkipSetup() { await app.EndPracticeAsync(); app.SkipSetup(); return NoContent(); }
 
-    /// <summary>The user picks a folder; the answer is every remote desktop file in it, or null if they changed their mind.</summary>
+    /// <summary>The user picks folders; the answer is every remote desktop file in each of them, empty if they changed their mind.</summary>
     [HttpPost("setup/rdp")]
-    public async Task<IActionResult> PickRdpFolder()
+    public async Task<IActionResult> PickRdpFolders()
     {
         try
         {
-            var dir = await desktop.PickFolderAsync("Choose the folder with your remote desktop files");
-            return Ok(new { found = dir is null ? null : new { dir, files = await Task.Run(() => RdpFolder.Find(dir)) } });
+            var dirs = await desktop.PickFoldersAsync("Choose the folders with your remote desktop files");
+            return Ok(await Task.Run(() => dirs.Select(dir => new { dir, files = RdpFolder.Find(dir) }).ToList()));
         }
         catch (LauncherException e) { return Problem400(e); }
     }

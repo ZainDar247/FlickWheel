@@ -66,6 +66,8 @@ public sealed class FakeDesktop : IDesktop
         Log.Add("trigger"); return Task.CompletedTask;
     }
     public Task RunAsync(Prepared a) { Ran.Add(a); Log.Add("run"); return Task.CompletedTask; }
+    public string[] Folders = [];
+    public Task<IReadOnlyList<string>> PickFoldersAsync(string title) => Task.FromResult<IReadOnlyList<string>>(Folders);
     public static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47];
     public Task<IReadOnlyList<InstalledApp>> InstalledAppsAsync() => Task.FromResult<IReadOnlyList<InstalledApp>>([new("Slack: chat", InstalledApp.Folder + "X!Slack")]);
     public Task<byte[]?> AppIconAsync(string path) { Log.Add("icon:" + path); return Task.FromResult(path.EndsWith("Slack") ? Png : null); }
@@ -303,6 +305,20 @@ public class WebApiTests : IClassFixture<WebFixture>
         foreach (var f in new[] { "b.rdp", "a.RDP", "notes.txt", "Office/x/deep.rdp", "Office/c.rdp" }) { var p = Path.Combine(dir.Path, f); Directory.CreateDirectory(Path.GetDirectoryName(p)!); File.WriteAllText(p, ""); }
         Assert.Equal([(null, "a"), (null, "b"), ("Office", "c"), ("Office", "deep")], RdpFolder.Find(dir.Path).Select(f => (f.Group, f.Name)));
         Assert.Throws<LauncherException>(() => RdpFolder.Find(Path.Combine(dir.Path, "gone")));
+    }
+
+    [Fact] public async Task Several_folders_can_be_picked_at_once()
+    {
+        using var dir = new TempDir();
+        string Put(string folder, string file) { var d = Directory.CreateDirectory(Path.Combine(dir.Path, folder)).FullName; File.WriteAllText(Path.Combine(d, file), ""); return d; }
+        f.Desktop.Folders = [Put("Work", "a.rdp"), Put("Home", "b.rdp"), Put("Empty", "notes.txt")];
+        var (_, found) = await Do(HttpMethod.Post, "/api/setup/rdp");
+        Assert.Equal(f.Desktop.Folders, found.EnumerateArray().Select(x => x.GetProperty("dir").GetString()!));
+        Assert.Equal([1, 1, 0], found.EnumerateArray().Select(x => x.GetProperty("files").GetArrayLength()));
+        Assert.Equal("b", found[1].GetProperty("files")[0].GetProperty("name").GetString());
+
+        f.Desktop.Folders = []; // changed their mind
+        Assert.Equal(0, (await Do(HttpMethod.Post, "/api/setup/rdp")).Item2.GetArrayLength());
     }
 
     [Fact] public async Task Close_stuck_closes_the_ring_before_it_asks()

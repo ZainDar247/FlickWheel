@@ -37,7 +37,8 @@ public interface IDesktop
     Task WarpCursorAsync(double x, double y);
 
     Task<string?> PickFileAsync(string? title, IReadOnlyList<string>? extensions);
-    Task<string?> PickFolderAsync(string title) => Task.FromResult<string?>(null);
+    /// <summary>The user picks one or more folders; empty if they changed their mind.</summary>
+    Task<IReadOnlyList<string>> PickFoldersAsync(string title) => Task.FromResult<IReadOnlyList<string>>([]);
     Task OpenConfigDirAsync();
 
     /// <summary>Everything in the Start menu, by name.</summary>

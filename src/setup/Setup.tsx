@@ -1,48 +1,72 @@
-/** The first thing a new user sees: three steps to a ring of their own. Whoever already has a menu never gets here. */
+/** The first thing a new user sees: building a ring of their own, and how to open it. Whoever already has a menu never gets here. */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Check, Globe, Search, X } from "lucide-react";
+import { Check, Folder, FolderPlus, Globe, LayoutGrid, Monitor, Plus, Search, X } from "lucide-react";
 import { NAME } from "../lib/brand";
-import { bridge, type InstalledApp, type RdpFile } from "../lib/bridge";
+import { bridge, type InstalledApp, type RdpDir } from "../lib/bridge";
 import { findApps } from "../lib/apps";
 import { takesOverTyping } from "../lib/checks";
-import { packTriggers, triggerSummary, type Config } from "../lib/types";
+import { findNode, locate } from "../lib/treeOps";
+import { packTriggers, triggerSummary, type Config, type NodeT } from "../lib/types";
 import { LivePreview } from "../looks/LookRing";
 import { AppIcon, appIcon } from "../settings/AppPicker";
 import { keyName } from "../settings/Tabs";
-import { iconByName } from "../ui/Glyph";
-import { buildMenu, PLACES, ROOMY, siteOf, suggest, triggersFor, type Ways } from "./plan";
+import { Folders, name, useCarry } from "./Folders";
+import { useHistory } from "./history";
+import { appAction, holdsAny, itemFor, putApp, putServers, putSite, ROOMY, siteOf, suggest, takeOut, takeOutServers, triggersFor, withoutEmpty, withPictures, type Site, type Ways } from "./plan";
 import "./setup.css";
-
-const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 function Tick({ on, set, children, wide }: { on: boolean; set: (on: boolean) => void; children: ReactNode; wide?: boolean }) {
   return <button type="button" role="checkbox" aria-checked={on} className={"s-tile" + (wide ? " wide" : "")} onClick={() => set(!on)}>{children}<i className="s-box" aria-hidden="true">{on && <Check size={14} strokeWidth={3} />}</i></button>;
 }
 
 export function Setup({ start, done, skip }: { start: Config; done: () => void; skip: () => void }) {
-  const [step, setStep] = useState(1), [far, setFar] = useState(1), head = useRef<HTMLHeadingElement>(null);
+  const [step, setStep] = useState(1), head = useRef<HTMLHeadingElement>(null);
   const [light] = useState(() => matchMedia("(prefers-color-scheme: light)").matches);
 
-  // ---------------- 1: apps
-  const [apps, setApps] = useState<InstalledApp[] | null>(null), [err, setErr] = useState<string | null>(null), [q, setQ] = useState("");
-  const [picked, setPicked] = useState<InstalledApp[]>([]), [images, setImages] = useState<Record<string, string>>({});
+  // ---------------- 1: what is on the ring, and in which folder
+  const hist = useHistory<{ menu: NodeT[]; dirs: RdpDir[] }>({ menu: [], dirs: [] }), { menu } = hist.now, { undo, redo } = hist;
+  const setMenu = (menu: NodeT[], about?: string) => hist.set((x) => ({ ...x, menu }), about);
+  const [at, setAt] = useState<string | null>(null), to = at && findNode(menu, at)?.children ? at : null;
+  const [kind, setKind] = useState<"apps" | "sites" | "servers">("apps"), { carry, ghost } = useCarry(menu);
+  const [apps, setApps] = useState<InstalledApp[] | null>(null), [err, setErr] = useState<string | null>(null), [q, setQ] = useState(""), [images, setImages] = useState<Record<string, string>>({});
   useEffect(() => {
     let live = true;
     Promise.all([bridge.installedApps(), bridge.defaultApps().catch(() => [])])
-      .then(([all, own]) => { if (!live) return; const s = suggest(all, own); setApps(s.apps); setPicked(s.apps.slice(0, s.ticked)); })
+      .then(([all, own]) => { if (!live) return; const s = suggest(all, own); setApps(s.apps); hist.fill((x) => ({ ...x, menu: s.apps.slice(0, s.ticked).reduce((m, a) => putApp(m, null, a), x.menu) })); })
       .catch((e) => { if (live) { setApps([]); setErr((e as Error).message); } });
     return () => { live = false; };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (step !== 1) return;
+    const h = (e: KeyboardEvent) => {
+      // inside a text field Ctrl+Z keeps its usual meaning
+      if (!e.ctrlKey || e.altKey || (e.target as HTMLElement).closest?.("input, textarea")) return;
+      const k = e.key.toLowerCase();
+      if (k === "z" && !e.shiftKey) { e.preventDefault(); undo(); } else if (k === "y" || k === "z") { e.preventDefault(); redo(); }
+    };
+    addEventListener("keydown", h);
+    return () => removeEventListener("keydown", h);
+  }, [step, undo, redo]);
+  const picked = useMemo(() => (apps ?? []).filter((a) => itemFor(menu, appAction(a))), [apps, menu]);
   useEffect(() => { for (const a of picked) if (!(a.path in images)) void appIcon(a.path).then((u) => { if (u) setImages((m) => (m[a.path] ? m : { ...m, [a.path]: u })); }); }, [picked]); // eslint-disable-line react-hooks/exhaustive-deps
-  const shown = useMemo(() => findApps(apps ?? [], q), [apps, q]);
-  const pick = (a: InstalledApp) => setPicked((p) => (p.some((x) => x.path === a.path) ? p.filter((x) => x.path !== a.path) : [...p, a]));
+  const [only, setOnly] = useState(false), shown = useMemo(() => findApps(only ? picked : apps ?? [], q), [apps, picked, only, q]);
+  /** Where an app is: undefined for nowhere, otherwise the folder (null: the ring). */
+  const whereIs = (a: InstalledApp) => { const n = itemFor(menu, appAction(a)); return n ? locate(menu, n.id)!.parent : undefined; };
+  const drop = (a: InstalledApp) => setMenu(takeOut(menu, [appAction(a)]));
+  /** Click: into the marked folder; once it is there, out again. Among the selected ones it always takes it out. */
+  const pick = (a: InstalledApp) => setMenu(only || whereIs(a) === to ? takeOut(menu, [appAction(a)]) : putApp(menu, to, a));
 
-  // ---------------- 2: everything else
-  const [places, setPlaces] = useState<string[]>(["documents", "downloads"]), [lines, setLines] = useState<string[]>([""]), [left, setLeft] = useState<Set<number>>(new Set());
-  const [rdp, setRdp] = useState<{ dir: string; files: RdpFile[] } | null>(null), [rdpErr, setRdpErr] = useState<string | null>(null);
-  const line = (i: number, text: string) => setLines((l) => { const n = l.map((x, j) => (j === i ? text : x)); return n.at(-1)!.trim() ? [...n, ""] : n; });
+  const [address, setAddress] = useState(""), [notSite, setNotSite] = useState(false), sites: Site[] = [];
+  const walk = (l: NodeT[]) => { for (const n of l) if (n.children) walk(n.children); else if (n.action?.type === "url") sites.push({ label: name(n), url: n.action.url }); };
+  walk(menu);
+  const addSite = () => { const s = siteOf(address); if (!s) return setNotSite(!!address.trim()); setMenu(putSite(menu, to, s)); setAddress(""); };
+  // one whose items were all removed on the right is gone from the list as well
+  const dirs = hist.now.dirs.filter((d) => !d.files.length || holdsAny(menu, d)), [dirErr, setDirErr] = useState<string | null>(null), latest = useRef({ menu, to });
+  latest.current = { menu, to };
+  const addDirs = () => { setDirErr(null); bridge.pickRdpFolders().then((l) => hist.set((x) => ({ menu: putServers(x.menu, latest.current.to, l), dirs: [...x.dirs.filter((d) => !l.some((n) => n.dir === d.dir)), ...l] }))).catch((e) => setDirErr((e as Error).message)); };
+  const into = to ? `“${name(findNode(menu, to)!)}”` : "the ring";
 
-  // ---------------- 3: opening it
+  // ---------------- 2: opening it
   const [ways, setWays] = useState<Ways>({ keyboard: true, shortcut: "Ctrl+Shift+Z", wheel: false, side: false, sideButton: "back" }), [rec, setRec] = useState(false);
   const way = (p: Partial<Ways>) => setWays((w) => ({ ...w, ...p }));
   const [startup, setStartup] = useState<boolean | null>(null), [tried, setTried] = useState<string | null>(null);
@@ -61,17 +85,12 @@ export function Setup({ start, done, skip }: { start: Config; done: () => void; 
     return () => removeEventListener("keydown", h, true);
   }, [rec]);
 
-  /** The menu so far; `far`: what is ticked on a page that wasn't seen yet doesn't count. */
-  const make = (pictures: Record<string, string>) => buildMenu({
-    apps: picked.map((a) => ({ ...a, image: pictures[a.path] })), places: PLACES.filter((p) => far > 1 && places.includes(p.id)),
-    sites: lines.flatMap((l) => siteOf(l) ?? []), servers: rdp?.files ?? [],
-  });
-  const menu = useMemo(() => make(images), [picked, images, places, lines, rdp, far]); // eslint-disable-line react-hooks/exhaustive-deps
+  const full = useMemo(() => withPictures(withoutEmpty(menu), images), [menu, images]);
   const triggers = useMemo(() => triggersFor(ways), [ways]), typing = ways.keyboard && takesOverTyping(ways.shortcut);
   const cfg = useMemo<Config>(() => ({
-    ...start, menu, trigger: triggers.length ? packTriggers(triggers) : start.trigger,
+    ...start, menu: full, trigger: triggers.length ? packTriggers(triggers) : start.trigger,
     behavior: { ...start.behavior, activation: "click" }, theme: { ...start.theme, look: "quiet", mode: light ? "light" : "dark" },
-  }), [start, menu, triggers, light]);
+  }), [start, full, triggers, light]);
   const ready = triggers.length > 0 && !typing;
 
   useEffect(() => { const d = document.documentElement.dataset; d.theme = light ? "light" : "dark"; d.settingsLook = "quiet"; }, [light]);
@@ -81,11 +100,11 @@ export function Setup({ start, done, skip }: { start: Config; done: () => void; 
   // on the last step the real shortcut opens the real ring with this menu; choosing something only says what it would open
   const [practising, setPractising] = useState(false), [problem, setProblem] = useState<string | null>(null), json = JSON.stringify(cfg);
   useEffect(() => {
-    if (step !== 3 || !ready || rec) return;
-    const t = setTimeout(() => bridge.practice(menu.length ? json : JSON.stringify({ ...cfg, menu: start.menu })).then(() => { setPractising(true); setProblem(null); }).catch((e) => { setPractising(false); setProblem((e as Error).message); }), 200);
+    if (step !== 2 || !ready || rec) return;
+    const t = setTimeout(() => bridge.practice(full.length ? json : JSON.stringify({ ...cfg, menu: start.menu })).then(() => { setPractising(true); setProblem(null); }).catch((e) => { setPractising(false); setProblem((e as Error).message); }), 200);
     return () => clearTimeout(t);
   }, [step, json, ready, rec]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (step === 3) return () => { setPractising(false); void bridge.endPractice().catch(() => {}); }; }, [step]);
+  useEffect(() => { if (step === 2) return () => { setPractising(false); void bridge.endPractice().catch(() => {}); }; }, [step]);
   useEffect(() => { const off = bridge.on<{ label: string }>("practice:chosen", (p) => setTried(p.label)); return () => { off.then((f) => f()); }; }, []);
   useEffect(() => { if (!tried) return; const t = setTimeout(() => setTried(null), 4000); return () => clearTimeout(t); }, [tried]);
 
@@ -96,51 +115,52 @@ export function Setup({ start, done, skip }: { start: Config; done: () => void; 
       // the icons shown so far are only pictures: now each gets a file next to the menu
       const kept: Record<string, string> = {};
       for (const a of picked) if (images[a.path]) { const at = await bridge.keepAppIcon(a).catch(() => null); if (at) kept[a.path] = at; }
-      const final = make(kept);
+      const final = withPictures(withoutEmpty(menu), kept);
       await bridge.saveConfig(JSON.stringify({ ...cfg, menu: final.length ? final : start.menu }, null, 2));
       done();
     } catch (e) { setProblem((e as Error).message); setBusy(false); }
   };
   const flipStartup = () => { const on = !startup; setStartup(on); bridge.setAutostart(on).then(setStartup).catch((e) => { setStartup(!on); setProblem((e as Error).message); }); };
 
-  const items = menu.length, hidden = picked.length > 0 && menu.some((n) => n.label === "More apps");
-  const caption = step === 1 ? (picked.length ? `Your ring so far: ${count(picked.length, "app")}${hidden ? `, some in a folder so that ${ROOMY} fit well` : ""}` : "Nothing chosen yet")
-    : step === 2 ? (items ? "What belongs together gets a folder on the ring, so it stays easy to hit." : "Nothing chosen yet")
+  const caption = step === 1 ? (!full.length ? "Your ring is still empty" : full.length > ROOMY ? `${full.length} items on the first ring. Up to ${ROOMY} are easy to hit, so a folder or two would help.` : "The ring changes along with you. Click a folder on it to look inside.")
     : !ready ? "Tick at least one way to open it." : tried ? <>That would open <b>{tried}</b>.</> : practising ? <><b>Try it now.</b> Use {triggerSummary(cfg)}. Nothing really opens while you practise.</> : "One moment…";
 
   return (
-    <div className="setup">
-      <header><span>Welcome to {NAME}</span><span>Step {step} of 3</span></header>
+    <div className="setup" data-step={step}>
+      <header><span>Welcome to {NAME}</span><span>Step {step} of 2</span></header>
       <main>
         {step === 1 && <>
-          <h1 ref={head} tabIndex={-1}>Which apps do you use most?</h1>
-          <p>{picked.length || !apps ? "Your browser, your mail and a few common apps are already ticked. Change whatever you like." : "Tick the ones you want on your ring."}</p>
-          <label className="s-in"><Search size={17} aria-hidden="true" /><input value={q} spellCheck={false} placeholder={apps?.length ? `Search all ${apps.length} apps on this PC` : "Search your apps"} aria-label="Search your apps" onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && q.trim() && shown[0]) { pick(shown[0]); setQ(""); } }} /></label>
-          <div className="s-apps" role="group" aria-label="Apps">
-            {shown.map((a) => <Tick key={a.path} on={picked.some((p) => p.path === a.path)} set={() => pick(a)}><AppIcon app={a} /><span title={a.name}>{a.name}</span></Tick>)}
-            {!apps && <p>Looking for your apps…</p>}
-            {err && <p className="s-warn">{err} You can add apps later in Settings.</p>}
-            {apps && !err && !shown.length && <p>No app is called “{q}”.</p>}
+          <h1 ref={head} tabIndex={-1}>Make your ring</h1>
+          <p>Make a folder for what belongs together, then click what you want in it. You can also drag things, now or later.</p>
+          <div className="s-two">
+            <div className="s-from">
+              <div className="s-kinds" role="tablist" aria-label="What to add">{([["apps", "Apps", LayoutGrid], ["sites", "Websites", Globe], ["servers", "Remote desktops", Monitor]] as const).map(([id, text, I]) => <button type="button" role="tab" key={id} aria-selected={kind === id} onClick={() => setKind(id)}><I size={16} aria-hidden="true" />{text}</button>)}</div>
+              {kind === "apps" && <>
+                <label className="s-in"><Search size={17} aria-hidden="true" /><input value={q} spellCheck={false} placeholder={apps?.length ? `Search all ${apps.length} apps` : "Search your apps"} aria-label="Search your apps" onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && q.trim() && shown[0]) { pick(shown[0]); setQ(""); } }} /></label>
+                <div className="s-only" role="radiogroup" aria-label="Which apps to show"><button type="button" role="radio" aria-checked={!only} onClick={() => setOnly(false)}>All</button><button type="button" role="radio" aria-checked={only} onClick={() => setOnly(true)}>Selected <em>{picked.length}</em></button>{only && picked.length > 0 && <span>Click one to remove it</span>}</div>
+                <div className="s-apps" role="group" aria-label={`Apps, to put in ${into}`}>
+                  {shown.map((a) => { const w = whereIs(a); return <button type="button" role="checkbox" aria-checked={w !== undefined} key={a.path} className="s-tile" title={only ? `Remove ${a.name}` : a.name} onPointerDown={(e) => carry(e, a.name, (t) => setMenu(putApp(latest.current.menu, t.to, a, t.before)))} onClick={() => pick(a)}><AppIcon app={a} /><span>{a.name}{w !== undefined && (only || w !== to) && <small>{w ? `in ${name(findNode(menu, w)!)}` : "on the ring"}</small>}</span><i className="s-box" aria-hidden="true" title={w !== undefined ? `Remove ${a.name}` : undefined} onClick={(e) => { if (w === undefined) return; e.stopPropagation(); drop(a); }}>{w !== undefined && (only ? <X size={14} strokeWidth={3} /> : <Check size={14} strokeWidth={3} />)}</i></button>; })}
+                  {!apps && <p>Looking for your apps…</p>}
+                  {err && <p className="s-warn">{err} You can add apps later in Settings.</p>}
+                  {apps && !err && !shown.length && <p>{q.trim() ? `${only ? "None of the selected apps" : "No app"} is called “${q}”.` : "Nothing selected yet. Press All to choose some."}</p>}
+                </div>
+              </>}
+              {kind === "sites" && <div className="s-list">
+                <form className="s-in" onSubmit={(e) => { e.preventDefault(); addSite(); }}><Globe size={17} aria-hidden="true" /><input value={address} autoFocus spellCheck={false} aria-label="Address of a website" placeholder="Such as github.com" onChange={(e) => { setAddress(e.target.value); setNotSite(false); }} /><button type="submit" className="btn" disabled={!address.trim()}><Plus size={15} /> Add</button></form>
+                {notSite ? <p className="s-warn">This doesn’t look like an address.</p> : <p className="s-note">It goes into {into}.</p>}
+                {sites.map((x) => <div className="s-in" key={x.url}><Globe size={17} aria-hidden="true" /><b title={x.url}>{x.label}</b><span>{x.url.replace(/^https?:\/\/(www\.)?/, "")}</span><button type="button" className="icon-btn" aria-label={`Remove ${x.label}`} onClick={() => setMenu(takeOut(menu, [{ type: "url", url: x.url }]))}><X size={15} /></button></div>)}
+              </div>}
+              {kind === "servers" && <div className="s-list">
+                <button type="button" className="btn" onClick={addDirs}><FolderPlus size={16} /> {dirs.length ? "Add another folder…" : "Choose folders…"}</button>
+                <p className={dirErr ? "s-warn" : "s-note"}>{dirErr ?? `Choose every folder that has .rdp files of yours. Each one becomes a folder ${to ? `in ${into}` : "on the ring"}, with everything in it.`}</p>
+                {dirs.map((d) => <div className="s-in" key={d.dir}><Folder size={17} aria-hidden="true" /><b title={d.dir}>{d.dir}</b><span>{d.files.length ? `${d.files.length} found` : "no .rdp files"}</span><button type="button" className="icon-btn" aria-label={`Leave out ${d.dir}`} onClick={() => hist.set((x) => ({ menu: takeOutServers(x.menu, d), dirs: x.dirs.filter((y) => y.dir !== d.dir) }))}><X size={15} /></button></div>)}
+              </div>}
+            </div>
+            <Folders menu={menu} set={setMenu} steps={hist} at={to} setAt={setAt} show={(n) => withPictures([n], images)[0]} />
           </div>
+          {ghost}
         </>}
         {step === 2 && <div className="s-scroll">
-          <h1 ref={head} tabIndex={-1}>Anything else you open often?</h1>
-          <p>All of this is optional.</p>
-          <h2>Folders</h2>
-          <div className="s-grid">{PLACES.map((p) => { const I = iconByName(p.icon)!; return <Tick key={p.id} on={places.includes(p.id)} set={(on) => setPlaces((l) => (on ? [...l, p.id] : l.filter((x) => x !== p.id)))}><I size={22} strokeWidth={1.7} /><span>{p.label}</span></Tick>; })}</div>
-          <h2>Websites</h2>
-          <div className="s-rows">{lines.map((l, i) => (
-            <div key={i}>
-              <div className="s-in"><Globe size={17} aria-hidden="true" /><input value={l} spellCheck={false} aria-label={`Website ${i + 1}`} placeholder="Type or paste an address, such as github.com" onChange={(e) => line(i, e.target.value)} onBlur={() => setLeft((s) => new Set(s).add(i))} />
-                {l && <button type="button" className="icon-btn" aria-label={`Remove ${l}`} onClick={() => setLines((x) => (x.length > 1 ? x.filter((_, j) => j !== i) : [""]))}><X size={15} /></button>}</div>
-              {l.trim() && left.has(i) && !siteOf(l) && <p className="s-warn">This doesn’t look like an address, so it is left out.</p>}
-            </div>))}</div>
-          <h2>Remote desktops</h2>
-          <div className="s-row"><div className="s-in s-fixed">{rdp ? <><b title={rdp.dir}>{rdp.dir}</b><span>{rdp.files.length ? `${count(rdp.files.length, "remote desktop")} found` : "no .rdp files in there"}</span><button type="button" className="icon-btn" aria-label="Leave them out" onClick={() => setRdp(null)}><X size={15} /></button></> : <span>No folder chosen</span>}</div>
-            <button type="button" className="btn" onClick={() => { setRdpErr(null); bridge.pickRdpFolder().then((f) => { if (f) setRdp(f); }).catch((e) => setRdpErr((e as Error).message)); }}>Choose folder…</button></div>
-          <p className={rdpErr ? "s-warn" : "s-note"}>{rdpErr ?? "Choose the folder with your .rdp files, and every one becomes an item."}</p>
-        </div>}
-        {step === 3 && <div className="s-scroll">
           <h1 ref={head} tabIndex={-1}>How do you want to open it?</h1>
           <p>Tick as many as you like. They all work side by side.</p>
           <div className="s-ways">
@@ -163,7 +183,7 @@ export function Setup({ start, done, skip }: { start: Config; done: () => void; 
         <button type="button" className="s-skip" disabled={busy} onClick={skip}>Skip and start with a simple menu</button>
         {problem && <span className="s-warn" role="alert">{problem}</span>}
         {step > 1 && <button type="button" className="btn" disabled={busy} onClick={() => { setRec(false); setStep(step - 1); }}>Back</button>}
-        {step < 3 ? <button type="button" className="btn primary" onClick={() => { setStep(step + 1); setFar(Math.max(far, step + 1)); }}>Next</button> : <button type="button" className="btn primary" disabled={!ready || busy} onClick={() => void finish()}>{busy ? "Saving…" : "Finish"}</button>}
+        {step < 2 ? <button type="button" className="btn primary" onClick={() => setStep(2)}>Next</button> : <button type="button" className="btn primary" disabled={!ready || busy} onClick={() => void finish()}>{busy ? "Saving…" : "Finish"}</button>}
       </footer>
     </div>
   );

@@ -96,9 +96,12 @@ npm run app
 
 If the PC has no Microsoft Edge WebView2 Runtime, the app installs it by itself the first time it starts.
 
-**The first time,** three short steps make a ring from what is on your PC: the apps you use (your browser and mail are ticked
-already), then folders, websites and a folder with remote desktop files, and then how you want to open the ring: a shortcut,
-mouse buttons, or several of them together. On the last step you can practise with the real ring; nothing opens while you do.
+**The first time,** two pages make a ring from what is on your PC. On the first you make folders, such as Work or Chat, and
+click the apps that belong in them; your browser and mail are on the ring already. Websites and remote desktops go in the same
+way: choose as many folders with .rdp files as you like, and each becomes a folder on the ring. Everything can be dragged to
+another place, a click on an item gives it a small x to remove it, **Selected** shows only the apps you chose, and there is undo
+(Ctrl+Z) and redo (Ctrl+Y). The second page is how you want to open the ring: a shortcut, mouse buttons, or several of them together.
+There you can practise with the real ring; nothing opens while you do.
 Skip it, or close the window, and you get a small general menu instead. Who already has a menu, for example after an update,
 never sees these steps.
 
