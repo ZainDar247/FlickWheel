@@ -161,6 +161,7 @@ internal sealed class OverlayController
             y = (cursor.Y - bounds.Y) / _scale,
             w = bounds.Width / _scale,
             h = bounds.Height / _scale,
+            app = FrontProgram.FileOf(Before), // some folders belong to a program
             held = _held(), // still pressed: letting go on an item chooses it
         });
         _revealFallback.Start(); // never leave the user with an invisible window if the ack is lost

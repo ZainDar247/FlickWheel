@@ -4,6 +4,7 @@ import { missing } from "../lib/checks";
 import { AppButton } from "./AppPicker";
 import { StepsEditor } from "./Steps";
 import { KeysInput, PasteEditor } from "./Typing";
+import { ProgramsEditor } from "./Programs";
 import { HowTo } from "../howto/HowTo";
 import { ColorInput, Field, IconPicker, ImageInput, PathInput } from "./widgets";
 
@@ -127,7 +128,7 @@ export function NodeForm({ node, menu, onChange }: { menu: NodeT[]; node: NodeT;
       <Field group label="What does this slice do?">
         <span className="seg">
           <button type="button" className={"seg-btn" + (!isFolder ? " on" : "")}
-            onClick={() => isFolder && okToEmpty(node, "Turning it into an action") && onChange({ ...node, children: undefined, action: defaultAction("open") })}>Run an action</button>
+            onClick={() => isFolder && okToEmpty(node, "Turning it into an action") && onChange({ ...node, children: undefined, programs: undefined, onlyThere: undefined, action: defaultAction("open") })}>Run an action</button>
           <button type="button" className={"seg-btn" + (isFolder ? " on" : "")}
             onClick={() => !isFolder && onChange({ ...node, action: undefined, children: [] })}>Open a sub-menu</button>
         </span>
@@ -135,6 +136,7 @@ export function NodeForm({ node, menu, onChange }: { menu: NodeT[]; node: NodeT;
 
       {!isFolder && <ActionEditor node={node} menu={menu} patch={set} action={node.action ?? defaultAction("open")} onChange={(action) => set({ action })} />}
       {isFolder && <p className="muted">Add items to this sub-menu with <b>+ Item</b> while it is selected. To go back, people click the centre of the ring.</p>}
+      {isFolder && <Field group label="A ring for a program" hint="While you work in one of these, the ring opens with what is in this folder. Its centre leads to your normal ring."><ProgramsEditor node={node} set={set} /></Field>}
 
       <div className="head"><h4>Appearance</h4><HowTo id="icons" /></div>
       <Field group label="Icon"><IconPicker value={node.icon} onChange={(icon) => set({ icon })} /></Field>

@@ -107,7 +107,7 @@ public static class ConfigParser
                 action = ParseAction(a, $"{here}.action");
 
             list.Add(new Node(id, OptStr(n, "label", here), OptStr(n, "icon", here), OptStr(n, "image", here),
-                OptStr(n, "display", here), OptStr(n, "color", here), children, action));
+                OptStr(n, "display", here), OptStr(n, "color", here), children, action) { Programs = StrList(n, "programs", here), OnlyThere = OptBool(n, "onlyThere", here) ?? false });
         }
         return list;
     }

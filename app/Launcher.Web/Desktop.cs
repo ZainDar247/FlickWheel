@@ -8,6 +8,9 @@ public sealed record InstalledApp(string Name, string Path)
     public const string Folder = @"shell:AppsFolder\";
 }
 
+/// <summary>A program with a window open, and the name of its file, such as "EXCEL.EXE".</summary>
+public sealed record OpenProgram(string Name, string File);
+
 /// <summary>
 /// Everything the web layer needs from the machine it runs on. The Windows shell implements it
 /// for real; the cross-platform dev host fakes it, which is what lets the MVC backend and the
@@ -46,6 +49,8 @@ public interface IDesktop
     /// <summary>The user picks one or more folders; empty if they changed their mind.</summary>
     Task<IReadOnlyList<string>> PickFoldersAsync(string title) => Task.FromResult<IReadOnlyList<string>>([]);
     Task OpenConfigDirAsync();
+
+    Task<IReadOnlyList<OpenProgram>> OpenProgramsAsync() => Task.FromResult<IReadOnlyList<OpenProgram>>([]);
 
     /// <summary>Everything in the Start menu, by name.</summary>
     Task<IReadOnlyList<InstalledApp>> InstalledAppsAsync() => Task.FromResult<IReadOnlyList<InstalledApp>>([]);

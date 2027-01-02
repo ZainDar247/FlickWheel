@@ -55,7 +55,7 @@ public static class Help
         ["show"] = "{{command}} show <id>\n\nPrints one item as it is stored. --json adds its parent folder and position.",
         ["add"] = """
             {{command}} add item   <label> <action options> [look options] [place]
-            {{command}} add folder <label> [look options] [place]
+            {{command}} add folder <label> [folder options] [look options] [place]
             {{command}} add json   <file | -> [place]      one item object or an array, folders included
 
             Action options (the type is worked out from the option you use)
@@ -69,6 +69,10 @@ public static class Help
               --text <text> [--picture <file> ...]  paste a text, pictures, or both there (not for passwords)
               --type settings                       open the Settings window
 
+            Folder options
+              --programs "excel.exe,winword.exe"    the ring opens in this folder while one of them is in front
+              --only-there true                     and the folder is hidden in all other programs
+
             Look options
               --icon <name or emoji>  --image <file or URL>  --color <#rrggbb>
               --display text|icon|image|icon+text|image+text
@@ -81,10 +85,10 @@ public static class Help
         ["set"] = """
             {{command}} set <id> [options]
 
-            Takes every action and look option of `{{command}} add item` (see `{{command}} help add`), plus
+            Takes every action, folder and look option of `{{command}} add item` (see `{{command}} help add`), plus
               --type <type>          switch to another kind of action
               --kind item|folder     turn a folder into an item or back (--force if that deletes items)
-              --clear "<a,b>"        remove label, icon, image, color, display, args or cwd
+              --clear "<a,b>"        remove label, icon, image, color, display, programs, args or cwd
 
             --arg replaces the whole argument list.
             """,

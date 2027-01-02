@@ -52,7 +52,7 @@ public static partial class ConfigLint
         foreach (var s in MenuTree.Walk((JsonArray)root["menu"]!))
         {
             var id = MenuTree.Id(s.Node);
-            foreach (var key in new[] { "label", "icon", "image", "display", "color", "children", "action" })
+            foreach (var key in new[] { "label", "icon", "image", "display", "color", "children", "action", "programs", "onlyThere" })
                 if (s.Node.ContainsKey(key) && s.Node[key] is null) Err(id, $"{key} is null; remove the key instead");
             if (MenuTree.Str(s.Node, "display") is { } d && !Catalog.Displays.Contains(d))
                 Err(id, $"display `{d}` is not one of {string.Join(", ", Catalog.Displays)}");
@@ -70,6 +70,16 @@ public static partial class ConfigLint
         var env = store.EnvLookup();
         if (root["theme"] is JsonObject theme && MenuTree.Str(theme, "look")?.ToLowerInvariant() is { } look && !Catalog.Looks.Contains(look))
             Warn("theme", $"there is no look called `{look}`{(look is "classic" or "pond" or "draft" or "stitch" ? " any more" : "")}; the ring uses {Catalog.Looks[0]}");
+
+        var owners = new Dictionary<string, string>();
+        foreach (var s in MenuTree.Walk((JsonArray)root["menu"]!))
+            foreach (var p in (s.Node["programs"] as JsonArray ?? []).Select(x => (string)x!))
+            {
+                var name = p.Split('\\', '/')[^1].ToLowerInvariant();
+                if (name.EndsWith(".exe", StringComparison.Ordinal)) name = name[..^4];
+                if (MenuTree.Children(s.Node) is not { Count: > 0 }) Warn(MenuTree.Id(s.Node), $"is empty, so the ring opens as usual in {p}");
+                else if (!owners.TryAdd(name, MenuTree.Id(s.Node))) Warn(MenuTree.Id(s.Node), $"{p} opens `{owners[name]}`, which comes first");
+            }
 
         string? Resolve(string id, string value)
         {

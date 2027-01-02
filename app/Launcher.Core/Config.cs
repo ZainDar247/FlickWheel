@@ -63,7 +63,13 @@ public sealed record Node(
     string? Display,
     string? Color,
     IReadOnlyList<Node>? Children,
-    MenuAction? Action);
+    MenuAction? Action)
+{
+    /// <summary>A folder the ring opens in while one of these programs is in front, such as "excel.exe".</summary>
+    public IReadOnlyList<string> Programs { get; init; } = [];
+    /// <summary>In other programs that folder isn't in the ring at all.</summary>
+    public bool OnlyThere { get; init; }
+}
 
 /// <summary>
 /// The parts of the config the native side needs. Theme and per-slice appearance are

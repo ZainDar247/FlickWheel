@@ -11,6 +11,7 @@ public sealed partial class CliApp
     private static readonly string[] LookOptions = ["label", "icon", "image", "color", "display"];
     private static readonly string[] ActionOptions = ["type", "file", "path", "url", "command", "arg*", "cwd", "hidden", "terminal", "shell", "keep-open", "opens", "keys", "text", "picture*"];
     private static readonly string[] ActionNames = [.. ActionOptions.Select(o => o.TrimEnd('*'))];
+    private static readonly string[] FolderOptions = ["programs", "only-there"];
     private static readonly string[] PlaceOptions = ["parent", "before", "after"];
 
     private static string Kind(JsonNode n) => MenuTree.Children(n) is not null ? "folder" : MenuTree.Str(n["action"], "type") ?? "none";
@@ -55,7 +56,7 @@ public sealed partial class CliApp
         var a = sub switch
         {
             "item" => Parse(r, [.. LookOptions, .. ActionOptions, .. PlaceOptions, "id"]),
-            "folder" => Parse(r, [.. LookOptions, .. PlaceOptions, "id"]),
+            "folder" => Parse(r, [.. LookOptions, .. FolderOptions, .. PlaceOptions, "id"]),
             _ => Parse(r, PlaceOptions),
         };
         var (how, target) = Where(a);
@@ -86,7 +87,7 @@ public sealed partial class CliApp
                 if (string.IsNullOrWhiteSpace(label)) throw new UsageException($"give it a label: {Brand.Command} add {sub} \"My label\"{(sub == "item" ? " --path ..." : "")}");
                 var node = new JsonObject { ["id"] = tree.NewId(a.Get("id"), label) };
                 ApplyLook(node, a, store);
-                if (sub == "folder") node["children"] = new JsonArray();
+                if (sub == "folder") { node["children"] = new JsonArray(); ApplyPrograms(node, a); }
                 else ApplyAction(node, a, tree, store);
                 added.Add(node);
             }
@@ -113,10 +114,10 @@ public sealed partial class CliApp
 
     private void Set(List<string> rest)
     {
-        var a = Parse(rest, [.. LookOptions, .. ActionOptions, "kind", "clear*"], ["force"]);
+        var a = Parse(rest, [.. LookOptions, .. ActionOptions, .. FolderOptions, "kind", "clear*"], ["force"]);
         var id = a.Take("id")[0];
         var kind = a.OneOf("kind", "item", "folder");
-        if (!a.AnyValue([.. LookOptions, .. ActionNames, "kind", "clear"])) throw new UsageException("nothing to change; give at least one option");
+        if (!a.AnyValue([.. LookOptions, .. ActionNames, .. FolderOptions, "kind", "clear"])) throw new UsageException("nothing to change; give at least one option");
         Mutate(a, (store, root) =>
         {
             var tree = new MenuTree(root);
@@ -125,7 +126,7 @@ public sealed partial class CliApp
             if (kind == "item" && MenuTree.Children(node) is { } c)
             {
                 if (c.Count > 0 && !a.Flag("force")) throw new LauncherException($"`{id}` still holds {MenuTree.Walk(c).Count()} item(s) that would be deleted; move them first, or add --force");
-                node.Remove("children");
+                foreach (var key in new[] { "children", "programs", "onlyThere" }) node.Remove(key);
             }
 
             foreach (var key in a.All("clear").SelectMany(v => v.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)))
@@ -133,11 +134,13 @@ public sealed partial class CliApp
                 switch (key)
                 {
                     case "label" or "icon" or "image" or "color" or "display": node.Remove(key); break;
+                    case "programs": node.Remove(key); node.Remove("onlyThere"); break;
                     case "args" or "cwd": (node["action"] as JsonObject)?.Remove(key); break;
-                    default: throw new UsageException($"--clear takes label, icon, image, color, display, args or cwd, not `{key}`");
+                    default: throw new UsageException($"--clear takes label, icon, image, color, display, programs, args or cwd, not `{key}`");
                 }
             }
             ApplyLook(node, a, store);
+            ApplyPrograms(node, a);
             if (a.AnyValue(ActionNames) || kind == "item")
             {
                 if (MenuTree.Children(node) is not null) throw new UsageException($"`{id}` is a folder and has no action; add --kind item to turn it into one");
@@ -146,6 +149,23 @@ public sealed partial class CliApp
             _touched.Add(id);
             return (new JsonObject { ["id"] = id, ["item"] = node.DeepClone() }, $"changed {id}");
         });
+    }
+
+    private static void ApplyPrograms(JsonObject node, Args a)
+    {
+        if (!a.AnyValue(FolderOptions)) return;
+        if (MenuTree.Children(node) is null) throw new UsageException("only a folder can belong to a program; --programs and --only-there don't fit an item");
+        if (a.Get("programs") is { } list)
+        {
+            var names = list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(p => p.Split('\\', '/')[^1]).ToList();
+            if (names.Count == 0) throw new UsageException("say which programs: --programs \"excel.exe,winword.exe\" (or --clear programs)");
+            node["programs"] = new JsonArray([.. names.Select(n => (JsonNode)n)]);
+        }
+        if (a.OneOf("only-there", "true", "false") is { } only)
+        {
+            if (only == "true" && node["programs"] is null) throw new UsageException("--only-there needs --programs");
+            if (only == "true") node["onlyThere"] = true; else node.Remove("onlyThere");
+        }
     }
 
     private static void ApplyLook(JsonObject node, Args a, ConfigStore store)

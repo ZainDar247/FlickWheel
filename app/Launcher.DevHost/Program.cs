@@ -64,6 +64,7 @@ sealed class FakeDesktop : IDesktop
     public Task WarpCursorAsync(double x, double y) { Log.Enqueue($"warp:{Math.Round(x)},{Math.Round(y)}"); return Task.CompletedTask; }
     public Task<string?> PickFileAsync(string? title, IReadOnlyList<string>? extensions) => Task.FromResult<string?>(null);
     public Task OpenConfigDirAsync() { Log.Enqueue("open-config-dir"); return Task.CompletedTask; }
+    public Task<IReadOnlyList<OpenProgram>> OpenProgramsAsync() => Task.FromResult<IReadOnlyList<OpenProgram>>([new("Microsoft Excel", "EXCEL.EXE")]);
     public Task<IReadOnlyList<InstalledApp>> InstalledAppsAsync() => Task.FromResult<IReadOnlyList<InstalledApp>>([new("Calculator", InstalledApp.Folder + "calc"), new("Notepad", InstalledApp.Folder + "notepad")]);
     private bool _autostart;
     public Task<bool> GetAutostartAsync() => Task.FromResult(_autostart);

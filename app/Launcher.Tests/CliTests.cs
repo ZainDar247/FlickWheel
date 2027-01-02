@@ -220,6 +220,23 @@ public class CliMenuTests : IDisposable
         _c.Fails(1, "set", "web", "--image", src + ".nope.png");
     }
 
+    [Fact] public void A_folder_can_belong_to_a_program()
+    {
+        _c.Ok("add", "folder", "--label", "Sheets", "--programs", @"C:\Office\EXCEL.EXE, calc.exe", "--only-there", "true");
+        var n = _c.Config().FindNode("sheets")!;
+        Assert.Equal(["EXCEL.EXE", "calc.exe"], n.Programs); Assert.True(n.OnlyThere);
+        Assert.Contains("is empty", _c.Ok("validate").ToJsonString());
+        _c.Ok("add", "item", "--label", "Sum", "--keys", "Alt+F1", "--parent", "sheets");
+        _c.Ok("add", "folder", "--label", "More", "--programs", "excel");
+        _c.Ok("add", "item", "--label", "Sum 2", "--keys", "Alt+F1", "--parent", "more");
+        Assert.Contains("which comes first", _c.Ok("validate").ToJsonString());
+        Assert.Contains("only a folder", _c.Fails(2, "set", "sum", "--programs", "excel.exe"));
+        _c.Ok("set", "sheets", "--clear", "programs");
+        n = _c.Config().FindNode("sheets")!;
+        Assert.Empty(n.Programs); Assert.False(n.OnlyThere);
+        Assert.Contains("needs --programs", _c.Fails(2, "set", "sheets", "--only-there", "true"));
+    }
+
     [Fact] public void An_item_can_press_keys_or_paste()
     {
         _c.Ok("add", "item", "--label", "Private", "--keys", "Ctrl+Shift+N");

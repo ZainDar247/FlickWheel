@@ -140,6 +140,9 @@ public sealed class ApiController(ConfigStore store, IDesktop desktop, AppServic
     [HttpGet("apps/defaults")]
     public async Task<IReadOnlyList<string>> DefaultApps() => await desktop.DefaultAppsAsync();
 
+    [HttpGet("programs")]
+    public async Task<IReadOnlyList<OpenProgram>> Programs() => await desktop.OpenProgramsAsync();
+
     [HttpGet("apps")]
     public async Task<IActionResult> Apps()
     {

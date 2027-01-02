@@ -69,6 +69,7 @@ public sealed class FakeDesktop : IDesktop
     public string[] Folders = [];
     public Task<IReadOnlyList<string>> PickFoldersAsync(string title) => Task.FromResult<IReadOnlyList<string>>(Folders);
     public static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47];
+    public Task<IReadOnlyList<OpenProgram>> OpenProgramsAsync() => Task.FromResult<IReadOnlyList<OpenProgram>>([new("Microsoft Excel", "EXCEL.EXE")]);
     public Task<IReadOnlyList<InstalledApp>> InstalledAppsAsync() => Task.FromResult<IReadOnlyList<InstalledApp>>([new("Slack: chat", InstalledApp.Folder + "X!Slack")]);
     public Task<byte[]?> AppIconAsync(string path) { Log.Add("icon:" + path); return Task.FromResult(path.EndsWith("Slack") ? Png : null); }
     public Task TypeAsync(Prepared what) { Log.Add(what is PastePrepared p ? $"paste:{p.Text}:{string.Join(",", p.Images.Select(Path.GetFileName))}" : "keys:" + ((KeysPrepared)what).Keys.Count); return Task.CompletedTask; }
@@ -328,6 +329,12 @@ public class WebApiTests : IClassFixture<WebFixture>
         Assert.Contains("\"two\":\"yellow\"", m.DataJson);
         Assert.Equal("yellow", watch.Look()["one"]); // known for half a minute
         Assert.Equal(1, asked); // the same server, twice in the menu
+    }
+
+    [Fact] public async Task Lists_the_programs_that_are_open()
+    {
+        var (_, all) = await Do(HttpMethod.Get, "/api/programs");
+        Assert.Equal("EXCEL.EXE", all[0].GetProperty("file").GetString());
     }
 
     [Fact] public async Task Typing_waits_until_the_ring_is_gone()

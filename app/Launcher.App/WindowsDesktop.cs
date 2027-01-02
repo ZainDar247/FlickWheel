@@ -60,6 +60,7 @@ internal sealed class WindowsDesktop(
 
     public Task OpenConfigDirAsync() => Task.Run(() => ActionRunner.Run(new OpenPrepared(store.Dir)));
 
+    public Task<IReadOnlyList<OpenProgram>> OpenProgramsAsync() => Task.Run<IReadOnlyList<OpenProgram>>(FrontProgram.All);
     public Task<IReadOnlyList<InstalledApp>> InstalledAppsAsync() => InstalledApps.ListAsync();
 
     public Task<IReadOnlyList<string>> DefaultAppsAsync() => InstalledApps.DefaultsAsync();

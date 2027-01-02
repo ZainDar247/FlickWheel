@@ -16,6 +16,8 @@ export interface OpenPayload {
   /** Overlay size, CSS px. */
   w: number;
   h: number;
+  /** The file name of the program that was in front. */
+  app?: string | null;
   /** The trigger is still pressed: letting go on an item chooses it. */
   held?: boolean;
 }
@@ -37,6 +39,9 @@ export interface RdpDir { dir: string; files: RdpFile[] }
 
 /** Grey: still checking. Green: answers. Yellow: answers, but something got lost on the way. Red: no answer. */
 export type Light = "grey" | "green" | "yellow" | "red";
+
+/** A program with a window open; `file` is the name of its file, such as "EXCEL.EXE". */
+export interface OpenProgram { name: string; file: string }
 
 /** An app from the Start menu; `path` is Windows' own name for it, which stays the same when it is updated. */
 export interface InstalledApp { name: string; path: string }
@@ -82,6 +87,7 @@ export interface Bridge {
   pickFile(opts?: { title?: string; extensions?: string[] }): Promise<string | null>;
   /** The lights of the remote desktops, by menu item; changes follow as "servers:light". */
   servers(): Promise<Record<string, Light>>;
+  openPrograms(): Promise<OpenProgram[]>;
   installedApps(): Promise<InstalledApp[]>;
   /** Paths of the apps that open web pages and mail here. */
   defaultApps(): Promise<string[]>;
@@ -149,6 +155,7 @@ const native: Bridge = {
   installUpdate: () => api("POST", "/api/update/install"),
   pickFile: async (opts) => (await api<{ path: string | null }>("POST", "/api/pick-file", { title: opts?.title, extensions: opts?.extensions })).path,
   servers: () => api("GET", "/api/servers"),
+  openPrograms: () => api("GET", "/api/programs"),
   installedApps: () => api("GET", "/api/apps"),
   defaultApps: () => api("GET", "/api/apps/defaults"),
   practice: (json) => api("PUT", "/api/setup/practice", { json }),
@@ -230,6 +237,7 @@ const mock: Bridge = {
     const at = ["C:\\Remote desktops", "D:\\Customers"][mockPicks++ % 2], all = mockPicks % 2 ? [["Dev 1", "Office"], ["Dev 2", "Office"], ["Web server", "Hosting"]] : [["Acme", null], ["Globex", null]];
     return [{ dir: at, files: all.map(([name, group]) => ({ name: name!, group, path: `${at}\\${group ? group + "\\" : ""}${name}.rdp` })) }];
   },
+  async openPrograms() { return [{ name: "File Explorer", file: "explorer.exe" }, { name: "Google Chrome", file: "chrome.exe" }, { name: "Microsoft Excel", file: "EXCEL.EXE" }]; },
   async installedApps() { return Object.keys(mockApps).map((name) => ({ name, path: `shell:AppsFolder\\${name}` })); },
   async appIcon(path) { return mockIcon(path.split("\\").pop()!); },
   async keepAppIcon(app) { return mockIcon(app.name); },

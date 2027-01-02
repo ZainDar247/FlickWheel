@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { bridge, type Light, type OpenPayload } from "../lib/bridge";
 import { clamp } from "../lib/geometry";
+import { menuFor, wayFor } from "../lib/programs";
 import { resolveBehavior, type Config } from "../lib/types";
 import type { LookId } from "../lib/looks";
 import { CAPACITY } from "../looks/engine";
@@ -13,8 +14,9 @@ const TAG = 190;
 
 /** The full-screen window with one of the drawn looks in it. */
 export function LookOverlay({ look, cfg, cfgError }: { look: LookId; cfg: Config; cfgError: string | null }) {
-  const stage = useRef<HTMLDivElement>(null), ring = useRef<Ring>(undefined), latest = useRef(cfg);
+  const stage = useRef<HTMLDivElement>(null), ring = useRef<Ring>(undefined), latest = useRef(cfg), app = useRef<string | null>(null); // the program the ring was opened in
   latest.current = cfg;
+  const here = () => ({ ...latest.current, menu: menuFor(latest.current.menu, app.current) });
   const [problem, setProblem] = useState<{ text: string; x: number; y: number; below: boolean } | null>(null);
   const [search, setSearch] = useState<{ text: string; count: number; where: string[]; x: number; y: number; tags: { text: string; name?: string; on: boolean; x: number; y: number }[] } | null>(null);
   const [shown, setShown] = useState(!bridge.native);
@@ -56,16 +58,17 @@ export function LookOverlay({ look, cfg, cfgError }: { look: LookId; cfg: Config
       },
     });
     ring.current = r;
-    dress(r, latest.current);
+    dress(r, here());
 
     let fallback: number | undefined;
     const open = (p: OpenPayload) => {
       // the page may not have been resized yet, so take the size from the message
       root.style.width = `${p.w}px`; root.style.height = `${p.h}px`;
-      dress(r, latest.current);
+      app.current = p.app ?? null;
+      dress(r, here());
       r.pictures.recheck();
       r.engine.hold(); // the window is still off-screen: start the animation when it can be seen
-      r.engine.openAt(p.x, p.y);
+      r.engine.openAt(p.x, p.y, wayFor(r.engine.menu, app.current));
       r.engine.held = !!p.held;
       warned = "";
       if (resolveBehavior(latest.current).serverLights) bridge.servers().then((l) => r.engine.setLights(l, true)).catch(() => {}); else r.engine.lights = {};
@@ -100,7 +103,7 @@ export function LookOverlay({ look, cfg, cfgError }: { look: LookId; cfg: Config
     };
   }, [look]);
 
-  useEffect(() => { if (ring.current) { dress(ring.current, cfg); ring.current.engine.refresh(); } }, [cfg]);
+  useEffect(() => { if (ring.current) { dress(ring.current, here()); ring.current.engine.refresh(); } }, [cfg]);
 
   return (
     <div className="overlay">

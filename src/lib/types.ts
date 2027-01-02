@@ -42,6 +42,10 @@ export interface NodeT {
   display?: DisplayMode;
   color?: string;
   children?: NodeT[];
+  /** A folder the ring opens in while one of these programs is in front ("excel.exe"). */
+  programs?: string[];
+  /** In other programs that folder isn't in the ring at all. */
+  onlyThere?: boolean;
   action?: ActionT;
 }
 
@@ -157,6 +161,8 @@ const NodeSchema: z.ZodType<NodeT> = z.lazy(() =>
     display: z.enum(["text", "icon", "image", "icon+text", "image+text"]).optional(),
     color: z.string().optional(),
     children: z.array(NodeSchema).optional(),
+    programs: z.array(z.string()).optional(),
+    onlyThere: z.boolean().optional(),
     action: ActionSchema.optional(),
   }),
 );

@@ -268,12 +268,13 @@ export class Engine {
   }
 
   // ---------------- open, redraw, close ----------------
-  openAt(x: number, y: number) {
+  /** `path`: start inside this folder; its centre leads back to the whole menu. */
+  openAt(x: number, y: number, path: NodeT[] = []) {
     window.clearTimeout(this.timer);
     this.solved();
     this.query = ""; this.o.onSearch?.(null);
     this.held = false; this.openedAt = performance.now();
-    Object.assign(this, { closing: false, isOpen: true, path: [], page: 0, hl: null, err: null, rest: 0, mx: x, my: y, source: "pointer", wasOut: false, dwellOff: false, armed: true, speed: 0, dx: 0, dy: 0 });
+    Object.assign(this, { closing: false, isOpen: true, path, page: 0, hl: null, err: null, rest: 0, mx: x, my: y, source: "pointer", wasOut: false, dwellOff: false, armed: true, speed: 0, dx: 0, dy: 0 });
     this.g.style.display = "";
     this.place(x, y, true);
     this.build();
