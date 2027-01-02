@@ -194,7 +194,8 @@ export function BehaviorTab({ cfg, setCfg, update }: P & { update: UpdateState |
   const b = resolveBehavior(cfg);
   const set = (p: Partial<typeof b>) => setCfg({ ...cfg, behavior: { ...cfg.behavior, ...p } });
   return (
-    <div className="form wide">
+    <div className="groups">
+      <section className="pane"><h4>Choosing an item</h4>
       <Field group help="behaviour" label="A slice is activated by" hint={b.activation === "click" ? "Hovering only highlights a slice; nothing happens until you click it (or press Enter)." : "Resting the pointer on a slice fires it after the hover time below. Clicking fires it immediately."}>
         <span className="seg">
           <button type="button" className={"seg-btn" + (b.activation === "hover" ? " on" : "")} onClick={() => set({ activation: "hover" })}>Mouse hover</button>
@@ -206,6 +207,8 @@ export function BehaviorTab({ cfg, setCfg, update }: P & { update: UpdateState |
           <Slider value={b.dwellMs} min={0} max={1000} step={10} unit=" ms" onChange={(dwellMs) => set({ dwellMs })} />
         </Field>
       )}
+      </section>
+      <section className="pane"><h4>Opening a folder</h4>
       <label className="check">
         <input type="checkbox" checked={b.warpCursor} disabled={b.moveRing} onChange={(e) => set({ warpCursor: e.target.checked })} />
         Move the cursor back to the centre when a folder opens (recommended)
@@ -216,20 +219,24 @@ export function BehaviorTab({ cfg, setCfg, update }: P & { update: UpdateState |
       </label>
       <p className="muted small">{b.moveRing ? "The ring follows your cursor, so the cursor stays where it is." : "Off: the ring stays where it opened."}</p>
       <p className="muted small">Defaults: {DEFAULT_BEHAVIOR.dwellMs} ms, cursor back to the centre, ring stays in place.</p>
-      <div className="head"><h4>Background</h4><HowTo id="startup-updates" /></div>
+      </section>
+      <section className="pane"><div className="head"><h4>In the background</h4><HowTo id="startup-updates" /></div>
       <StartupToggle />
       <label className="check">
         <input type="checkbox" checked={b.saveMemory} onChange={(e) => set({ saveMemory: e.target.checked })} />
         Save memory when I don't use the ring
       </label>
       <p className="muted small">{b.saveMemory ? "After 10 minutes without use, the app shrinks from about 70 MB to 20 MB. The next opening then takes about half a second." : "Off: the ring always opens instantly."}</p>
-      <UpdateSettings state={update} on={b.checkForUpdates} setOn={(checkForUpdates) => set({ checkForUpdates })} />
-      <div className="head"><h4>Keyboard (in the open menu)</h4><HowTo id="first-steps" /></div>
+      </section>
+      <section className="pane"><UpdateSettings state={update} on={b.checkForUpdates} setOn={(checkForUpdates) => set({ checkForUpdates })} />
+      </section>
+      <section className="pane keys-help"><div className="head"><h4>Keyboard (in the open menu)</h4><HowTo id="first-steps" /></div>
       <ul className="muted">
         <li><kbd>←</kbd> <kbd>↑</kbd> / <kbd>→</kbd> <kbd>↓</kbd> or <kbd>Tab</kbd> — move around the ring</li>
         <li><kbd>Enter</kbd> / <kbd>Space</kbd> — select · <kbd>Backspace</kbd> — back · <kbd>Esc</kbd> — close</li>
         <li>Click in the centre circle — close</li>
       </ul>
+      </section>
     </div>
   );
 }

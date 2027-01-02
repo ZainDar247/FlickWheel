@@ -20,7 +20,7 @@ const tab = async (r, name) => { await r.click(`js:[...document.querySelectorAll
 const settings = (change) => { const c = structuredClone(MENU); change?.(c); return c; };
 /** Settings, on the Menu page. */
 const start = async (r, change) => { await r.open("/?view=settings", settings(change)); await r.begin(); };
-const newItem = async (r, name) => { await r.click(button("Item", ".toolbar"), 400); await r.step(); await r.zoom(".details", 1.6); await r.fill(field("Label"), name); };
+const newItem = async (r, name) => { await r.click(button("Item", ".toolbar"), 400); await r.step(); await r.zoom(".details", 1.6); await r.fill(field("Name"), name); };
 
 const DESKTOP = `<svg viewBox="0 0 960 600" width="100%" height="100%" preserveAspectRatio="none" style="position:fixed;inset:0;z-index:-1"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fb3c4"/><stop offset=".7" stop-color="#e9d9bf"/></linearGradient></defs><rect width="960" height="600" fill="url(#sky)"/><path d="M0 380Q150 300 320 350T620 315T960 375V600H0Z" fill="#a9b6a5"/><path d="M0 450Q200 380 420 440T760 410T960 440V600H0Z" fill="#74897c"/><path d="M0 520Q240 450 500 510T960 500V600H0Z" fill="#48635b"/><g transform="translate(60 60)"><rect width="330" height="220" rx="7" fill="#fbfbfa"/><rect width="330" height="26" rx="7" fill="#e6e6e3"/>${[0, 1, 2, 3, 4].map((i) => `<rect x="20" y="${48 + i * 30}" width="${250 - (i * 47) % 120}" height="8" fill="#b9bcbc"/>`).join("")}</g></svg>`;
 /** The ring on a made-up desktop. */
@@ -47,20 +47,20 @@ export const films = {
     await newItem(r, "Invoices"); await r.step(); await r.move(".kind.on"); await r.wait(500); await r.click(button("Browse…", ".details"), 900); await r.step(); await save(r); r.poster(); await r.wait(600);
   },
   async "add-website"(r) {
-    await start(r); await r.step(); await r.click(button("Item", ".toolbar"), 400); await r.zoom(".details", 1.6); await r.fill(field("Label"), "News");
+    await start(r); await r.step(); await r.click(button("Item", ".toolbar"), 400); await r.zoom(".details", 1.6); await r.fill(field("Name"), "News");
     await r.step(); await r.click(button("Website", ".kinds"), 600); r.poster(); await r.step(); await r.fill(field("URL"), "https://news.example.com"); await r.step(); await save(r);
   },
   async "make-folder"(r) {
-    await start(r); await r.step(); await r.click(button("Folder", ".toolbar"), 400); await r.fill(field("Label"), "Work"); await r.step(); await r.zoom(".tree", 1.35);
-    await r.drag(row("github"), row("new-folder")); r.poster(); await r.drag(row("calendar"), row("new-folder")); await r.step(); await r.click(row("new-folder"), 300); await r.click(button("Item", ".toolbar"), 400); await r.fill(field("Label"), "Tasks"); await r.click(button("Website", ".kinds"), 300); await r.fill(field("URL"), "https://tasks.example.com"); await r.step(); await save(r);
+    await start(r); await r.step(); await r.click(button("Folder", ".toolbar"), 400); await r.fill(field("Name"), "Work"); await r.step(); await r.zoom(".tree", 1.35);
+    await r.drag(row("github"), row("new-folder")); r.poster(); await r.drag(row("calendar"), row("new-folder")); await r.step(); await r.click(row("new-folder"), 300); await r.click(button("Item", ".toolbar"), 400); await r.fill(field("Name"), "Tasks"); await r.click(button("Website", ".kinds"), 300); await r.fill(field("URL"), "https://tasks.example.com"); await r.step(); await save(r);
   },
   async arrange(r) {
-    await start(r); await r.step(); await r.zoom(".tree", 1.35); await r.drag(row("github"), row("calendar"), 0.5, 0.15); r.poster(); await r.step(); await r.click(row("music"), 300); for (const b of ["earlier", "earlier", "later"]) await r.click(`[aria-label="Move ${b}"]`, 450);
-    await r.step(); await r.click('[aria-label="Duplicate"]', 700); await r.step(); await r.click('[aria-label="Delete"]', 900); await r.zoom(); await r.click(button("Undo", ".actions"), 700); await r.click(button("Undo", ".actions"), 500); await r.step(); await save(r);
+    await start(r); await r.step(); await r.zoom(".tree", 1.35); await r.drag(row("github"), row("calendar"), 0.5, 0.15); r.poster(); await r.step(); await r.click(row("music"), 300); for (const b of ["Earlier", "Earlier", "Later"]) await r.click(button(b, ".item-acts"), 450);
+    await r.step(); await r.click(button("Duplicate", ".item-acts"), 700); await r.step(); await r.click(button("Delete", ".item-acts"), 900); await r.zoom(); await r.click(button("Undo", ".actions"), 700); await r.click(button("Undo", ".actions"), 500); await r.step(); await save(r);
   },
   async "remote-desktop"(r) {
     await r.open("/scripts/howto/stage.html"); await r.js(`scene.files([["server1.rdp","",""]])`); await r.move([300, 480], 10); await r.begin(); await r.step(); await r.wait(500); await r.js(`await scene.computer(0,"server1")`); await r.js(`const d=document.querySelectorAll(".f div")[1];d.classList.add("hot");for(const c of "Administrator"){d.append(c);await new Promise(r=>setTimeout(r,45))}d.classList.remove("hot")`);
-    await r.step(); await r.open("/?view=settings", settings()); await r.js(`window.__mockPick="C:\\\\rdp\\\\server1.rdp"`); await r.click(button("Item", ".toolbar"), 400); await r.zoom(".details", 1.6); await r.fill(field("Label"), "Server 1");
+    await r.step(); await r.open("/?view=settings", settings()); await r.js(`window.__mockPick="C:\\\\rdp\\\\server1.rdp"`); await r.click(button("Item", ".toolbar"), 400); await r.zoom(".details", 1.6); await r.fill(field("Name"), "Server 1");
     await r.step(); await r.click(button("Remote desktop", ".kinds"), 600); await r.click(button("Browse…", ".details"), 800); r.poster(); await r.step(); await save(r);
   },
   async "rdp-accounts"(r) {
@@ -68,16 +68,16 @@ export const films = {
     await r.step(); await r.js(`await scene.write("192.168.1.50  office-admin\\n192.168.1.50  office-anna")`);
     await r.step(); await r.js(`scene.files([["admin.rdp","192.168.1.50:3390","Administrator"],["anna.rdp","192.168.1.50:3390","anna"]])`); await r.wait(900); await r.js(`await scene.computer(0,"office-admin:3390")`); await r.js(`await scene.computer(1,"office-anna:3390")`);
     await r.step(); await r.open("/?view=settings", settings((c) => { c.menu = [{ id: "office", label: "Office", icon: "Building", children: [] }, ...c.menu.slice(0, 3)]; }));
-    for (const [n, f] of [["Admin", "admin"], ["Anna", "anna"]]) { await r.click(row("office"), 200); await r.js(`window.__mockPick="C:\\\\rdp\\\\${f}.rdp"`); await r.click(button("Item", ".toolbar"), 250); await r.js("document.querySelector('.details').scrollTo(0,0)"); await r.fill(field("Label"), n); await r.click(button("Remote desktop", ".kinds"), 300); await r.click(button("Browse…", ".details"), 400); }
-    await r.click(button("Save", ".actions"), 500); await r.step(); await r.open("/scripts/howto/stage.html"); await r.js("scene.map()"); r.poster(); await r.wait(1200);
+    for (const [n, f] of [["Admin", "admin"], ["Anna", "anna"]]) { await r.click(row("office"), 200); await r.js(`window.__mockPick="C:\\\\rdp\\\\${f}.rdp"`); await r.click(button("Item", ".toolbar"), 250); await r.js("document.querySelector('.details').scrollTo(0,0)"); await r.fill(field("Name"), n); await r.click(button("Remote desktop", ".kinds"), 300); await r.click(button("Browse…", ".details"), 400); }
+    await r.click(button("Save", ".actions"), 500); await r.step(); await r.open("/scripts/howto/stage.html"); await r.js("scene.map()"); await r.wait(1200); r.poster(); await r.wait(300);
   },
   async "run-command"(r) {
-    await start(r); await r.step(); await r.click(button("Item", ".toolbar"), 400); await r.zoom(".details", 1.6); await r.fill(field("Label"), "Dev server"); await r.step(); await r.click(button("Program or command", ".kinds"), 500); await r.click(button("Terminal command", ".details"), 600);
+    await start(r); await r.step(); await r.click(button("Item", ".toolbar"), 400); await r.zoom(".details", 1.6); await r.fill(field("Name"), "Dev server"); await r.step(); await r.click(button("Program or command", ".kinds"), 500); await r.click(button("Terminal command", ".details"), 600);
     await r.step(); await r.fill(field("Command"), "npm run dev"); r.poster(); await r.step(); await r.fill(field("Working directory"), "C:\\Projects\\shop"); await r.step(); await save(r);
   },
   async icons(r) {
     await start(r); await r.step(); await r.click(row("music"), 500); await r.step(); await r.zoom(".details", 1.6); await r.click(`js:document.querySelector(".icon-picker .btn")`, 400); await r.type("guitar"); await r.wait(500); r.poster(); await r.click('.icon-cell[title="Guitar"]', 700);
-    await r.step(); await r.js(`const s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#12a594"/><path d="M26 44V20l20-4v24" fill="none" stroke="#fff" stroke-width="5"/><circle cx="21" cy="44" r="6" fill="#fff"/><circle cx="41" cy="40" r="6" fill="#fff"/></svg>';window.__mockPick="images/music.png";window.__mockImages={"images/music.png":"data:image/svg+xml;base64,"+btoa(s)}`); await r.click(`js:[...document.querySelectorAll(".field")].find(f=>f.querySelector(".field-label")?.textContent==="Image").querySelector(".btn")`, 900);
+    await r.step(); await r.js(`const s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#12a594"/><path d="M26 44V20l20-4v24" fill="none" stroke="#fff" stroke-width="5"/><circle cx="21" cy="44" r="6" fill="#fff"/><circle cx="41" cy="40" r="6" fill="#fff"/></svg>';window.__mockPick="images/music.png";window.__mockImages={"images/music.png":"data:image/svg+xml;base64,"+btoa(s)}`); await r.click(".extra > summary", 500); await r.click(`js:[...document.querySelectorAll(".field")].find(f=>f.querySelector(".field-label")?.textContent==="Image").querySelector(".btn")`, 900);
     await r.step(); await r.move(field("Slice colour")); await r.fill(field("Slice colour"), "#12a594"); await r.step(); await save(r);
   },
   async shortcut(r) {
@@ -105,7 +105,7 @@ export const films = {
     await r.step(); const s = await r.box(`.content input[type=range]`); await r.move([s[0] + s[2] * 0.6, s[1] + s[3] / 2], 500); await r.down(); await r.move([s[0] + s[2] * 0.42, s[1] + s[3] / 2], 500); await r.move([s[0] + s[2] * 0.72, s[1] + s[3] / 2], 900); await r.up(); await r.step(); await r.click(check("Move the ring"), 1000); await r.click(check("Move the ring"), 500); await r.step(); await save(r);
   },
   async undo(r) {
-    await start(r); await r.step(); await r.click(row("music"), 250); await r.click('[aria-label="Delete"]', 700); await r.click(button("Undo", ".actions"), 800); await r.step(); await r.click(row("mail"), 250); await r.click('[aria-label="Delete"]', 400); await r.click(row("calendar"), 200); await r.click('[aria-label="Delete"]', 500); await r.click(button("Revert", ".actions"), 800);
+    await start(r); await r.step(); await r.click(row("music"), 250); await r.click(button("Delete", ".item-acts"), 700); await r.click(button("Undo", ".actions"), 800); await r.step(); await r.click(row("mail"), 250); await r.click(button("Delete", ".item-acts"), 400); await r.click(row("calendar"), 200); await r.click(button("Delete", ".item-acts"), 500); await r.click(button("Revert", ".actions"), 800);
     for (const a of [["config", "reset", "--force"], ["theme", "detent"], ["add", "item", "News", "--url", "https://news.example.com"], ["remove", "web"]]) r.cli(...a);
     await r.step(); await r.open("/scripts/howto/stage.html"); await r.js("scene.terminal()"); await r.js(`await scene.run("${brand.command} undo",${JSON.stringify(r.cli("undo"))})`); await r.wait(900); r.poster();
     await r.step(); await r.js(`await scene.run("${brand.command} backup list",${JSON.stringify(r.cli("backup", "list").split("\n").slice(0, 5).join("\n"))})`); await r.wait(900); await r.js(`await scene.run("${brand.command} backup restore 3",${JSON.stringify(r.cli("backup", "restore", "3"))})`);

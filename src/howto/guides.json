@@ -26,7 +26,7 @@
   {
     "id": "arrange", "title": "Rearrange, copy and delete", "tab": "menu", "words": "order move sort duplicate remove position drag",
     "summary": "Put the things you use most where your hand goes first.",
-    "steps": ["Press and hold an item, then drag it between two others.", "Or select it and use the arrow buttons.", "The copy button makes a second one to change.", "The bin deletes it. Undo brings it back.", "Press Save."],
+    "steps": ["Press and hold an item, then drag it between two others.", "Or select it and press Earlier or Later.", "Duplicate makes a second one to change.", "Delete removes it. Undo brings it back.", "Press Save."],
     "commands": ["{{command}} move github --up", "{{command}} duplicate github", "{{command}} remove github"]
   },
   {
@@ -51,7 +51,7 @@
   {
     "id": "icons", "title": "Change the icon, picture or colour", "tab": "menu", "words": "image logo emoji color appearance symbol",
     "summary": "Make items easy to tell apart.",
-    "steps": ["In Menu, select the item.", "Next to Icon, press Browse and search by word. An emoji works too.", "Under Image you can pick a picture instead, such as a logo.", "Slice colour gives the item its own colour.", "Press Save."],
+    "steps": ["In Menu, select the item.", "Next to Icon, press Browse and search by word. An emoji works too.", "Open Picture, colour and id to use a picture instead, such as a logo.", "Slice colour, just below it, gives the item its own colour.", "Press Save."],
     "commands": ["{{command}} icons server", "{{command}} set github --icon Code --color \"#8250df\""]
   },
   {
@@ -82,7 +82,7 @@
   {
     "id": "behaviour", "title": "Choose by resting or clicking", "tab": "behavior", "words": "hover click dwell time cursor ring move slow fast behavior",
     "summary": "Decide how the ring reacts to your pointer.",
-    "steps": ["Go to Behaviour.", "With Mouse hover, resting on an item opens it. With Mouse click, only a click does.", "If items open too soon, make the hover time longer.", "The last switch lets the ring follow your pointer into folders. It normally stays where it is.", "Press Save."],
+    "steps": ["Go to Behaviour.", "With Mouse hover, resting on an item opens it. With Mouse click, only a click does.", "If items open too soon, make the hover time longer.", "Under Opening a folder, the second switch lets the ring follow your pointer into folders. It normally stays where it is.", "Press Save."],
     "commands": ["{{command}} behavior set --activation click", "{{command}} behavior set --dwell-ms 400", "{{command}} behavior set --move-ring true"]
   },
   {

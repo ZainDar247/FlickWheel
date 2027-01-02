@@ -92,9 +92,9 @@ Put the things you use most where your hand goes first.
 [![Watch: Rearrange, copy and delete](../public/howto/arrange.jpg)](../public/howto/arrange.webm)
 
 1. Press and hold an item, then drag it between two others.
-2. Or select it and use the arrow buttons.
-3. The copy button makes a second one to change.
-4. The bin deletes it. Undo brings it back.
+2. Or select it and press Earlier or Later.
+3. Duplicate makes a second one to change.
+4. Delete removes it. Undo brings it back.
 5. Press Save.
 
 With the command line:
@@ -170,8 +170,8 @@ Make items easy to tell apart.
 
 1. In Menu, select the item.
 2. Next to Icon, press Browse and search by word. An emoji works too.
-3. Under Image you can pick a picture instead, such as a logo.
-4. Slice colour gives the item its own colour.
+3. Open Picture, colour and id to use a picture instead, such as a logo.
+4. Slice colour, just below it, gives the item its own colour.
 5. Press Save.
 
 With the command line:
@@ -269,7 +269,7 @@ Decide how the ring reacts to your pointer.
 1. Go to Behaviour.
 2. With Mouse hover, resting on an item opens it. With Mouse click, only a click does.
 3. If items open too soon, make the hover time longer.
-4. The last switch lets the ring follow your pointer into folders. It normally stays where it is.
+4. Under Opening a folder, the second switch lets the ring follow your pointer into folders. It normally stays where it is.
 5. Press Save.
 
 With the command line:

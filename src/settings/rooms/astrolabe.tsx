@@ -2,13 +2,13 @@
 import { arc, cut, f1, lerp, pol, rnd, TAU } from "../../looks/kit";
 import { does, Ic, Icons, item, Keys, Kinds, label, MICE, MoreSheet, Name, Plain, plural, Saving, Sym, SWITCHES, Target, Todo, useDial, useDrag, useMenu, useOptions, usePlace, type Menu, type Options, type Place, type RoomProps } from "./kit";
 import { pathTo } from "../../lib/treeOps";
-import { chart, orbit } from "./starmap";
+import { apart, orbit, unfold } from "./starmap";
 
 const DUST = Array.from({ length: 150 }, (_, i) => ({ x: (rnd(i) - 0.5) * 980, y: (rnd(i + 500) - 0.5) * 620, r: 0.5 + rnd(i + 90), o: 0.2 + rnd(i + 30) * 0.5 }));
 const spark = (r: number) => `M0 ${f1(-r)}L${f1(r * 0.28)} ${f1(-r * 0.28)}L${f1(r)} 0L${f1(r * 0.28)} ${f1(r * 0.28)}L0 ${f1(r)}L${f1(-r * 0.28)} ${f1(r * 0.28)}L${f1(-r)} 0L${f1(-r * 0.28)} ${f1(-r * 0.28)}Z`;
 
 function Sky({ m }: { m: Menu }) {
-  const stars = chart(m.menu), n = m.node, way = new Set(n ? [...pathTo(m.menu, n.id), n.id] : []), ring = stars.filter((s) => s.d === 1);
+  const n = m.node, way = new Set(n ? [...pathTo(m.menu, n.id), n.id] : []), stars = unfold(m.menu, way), ring = stars.filter((s) => s.d === 1);
   const w = Math.max(300, ...stars.map((s) => Math.abs(s.x))) + 112, h = Math.max(190, ...stars.map((s) => Math.abs(s.y))) + 34;
   return (
     <svg className="sky" viewBox={`${f1(-w)} ${f1(-h)} ${f1(w * 2)} ${f1(h * 2)}`} role="group" aria-label="Your menu">
@@ -17,11 +17,11 @@ function Sky({ m }: { m: Menu }) {
       <g className="lns">{ring.length > 2 && <path className="rg" d={`M${ring.map((s) => `${f1(s.x)} ${f1(s.y)}`).join("L")}Z`} />}{stars.map((s) => s.par && <path key={s.n.id} className={way.has(s.n.id) ? "way" : ""} d={`M${f1(s.par.x)} ${f1(s.par.y)}L${f1(s.x)} ${f1(s.y)}`} />)}</g>
       <g className="sun" data-drop="root" data-axis="into"><circle r="26" /><text textAnchor="middle" y="5">Ring</text></g>
       {stars.map((s) => {
-        const x = s.n, full = ring.length > 12, low = full && s.d === 1 && ring.indexOf(s) % 2 ? 17 : 0, kids = !!x.children?.length, right = kids && s.d < 3 ? s.x < 0 : s.x >= 0, side = s.d > 1 || Math.abs(s.x) > 75, r = s.d === 1 ? 14 : 10.5;
+        const x = s.n, full = ring.length > 9, low = full && s.d === 1 && ring.indexOf(s) % 2 ? 17 : 0, kids = way.has(x.id) && !!x.children?.length, right = kids ? s.x < 0 : s.x >= 0, side = Math.abs(s.x) > 78 * s.d, above = kids ? s.y >= 0 : s.y < 0, r = s.d === 1 ? 14 : 10.5;
         return (
           <g key={x.id} {...item(m, x, "x")} className={"sta" + (x === n ? " on" : "") + (x.children ? " fo" : "")} tabIndex={0} role="button" aria-label={label(x)} transform={`translate(${f1(s.x)} ${f1(s.y)})`} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); m.pick(x.id); } }}>
             <circle r="17" className="ht2" />{x === n && <circle r={r + 4} className="sel" />}{x.children ? <path className="cr2" d={spark(r)} /> : <circle r={s.d === 1 ? 5 : 3.6} style={x.color ? { fill: x.color } : undefined} />}
-            <text x={side ? (right ? 1 : -1) * (x.children ? 21 : 14) : 0} y={side ? (x.children && s.d === 2 ? 20 : 5) : s.y < 0 ? -17 - low : 27 + low} textAnchor={side ? (right ? "start" : "end") : "middle"} style={{ fontSize: s.d === 1 ? 16 : 13.5 }}>{cut(label(x), side || !full ? 120 : 92, "400 16px Marcellus")}</text>
+            <text x={side ? (right ? 1 : -1) * (x.children ? 21 : 14) : 0} y={side ? 5 : above ? -19 - low : 30 + low} textAnchor={side ? (right ? "start" : "end") : "middle"} style={{ fontSize: s.d === 1 ? 16 : 13.5 }}>{cut(label(x), side ? 130 : Math.min(130, (low || (full && s.d === 1) ? 2 : 1) * orbit(m.menu, s.d) * 1.42 * apart(s.d, s.par?.n.children?.length ?? ring.length) - (x.children ? 26 : 12)), "400 16px Marcellus")}{x.children && !kids && <tspan className="cnt" dx="6">{x.children.length}</tspan>}</text>
           </g>
         );
       })}

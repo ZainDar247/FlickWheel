@@ -97,19 +97,14 @@ function Bands(p: ShellProps) {
     }
   };
   return (
-    <div className="settings bands" role="tablist" aria-orientation="vertical">
-      {TABS.map((t) => {
-        const on = t.id === p.tab;
-        return (
-          <section key={t.id} className={on ? "band on" : "band"} data-band={t.id}>
-            <h2>
-              <button type="button" role="tab" aria-selected={on} className="band-title" onClick={() => p.setTab(t.id)}>{t.label}</button>
-              {on ? <><Status status={p.status} /><Dot dirty={p.dirty} />{p.actions}</> : <em>{inShort(t.id)}</em>}
-            </h2>
-            {on && <div className="band-body">{p.banners}<main className="content" data-page={p.tab}>{p.children}</main></div>}
-          </section>
-        );
-      })}
+    <div className="settings bands">
+      <section className="band on" data-band={p.tab}>
+        <h2><span className="band-title">{TABS.find((t) => t.id === p.tab)!.label}</span><Status status={p.status} /><Dot dirty={p.dirty} />{p.actions}</h2>
+        <div className="band-body">{p.banners}<main className="content" data-page={p.tab}>{p.children}</main></div>
+      </section>
+      <div className="band-row" role="tablist">
+        {TABS.map((t) => <button key={t.id} type="button" role="tab" aria-selected={t.id === p.tab} className="band" data-band={t.id} onClick={() => p.setTab(t.id)}><b>{t.label}</b><em>{inShort(t.id)}</em></button>)}
+      </div>
     </div>
   );
 }

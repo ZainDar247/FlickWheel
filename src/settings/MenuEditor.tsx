@@ -4,14 +4,13 @@ import { addNode, canMoveTo, duplicateNode, findNode, indentNode, locate, mapNod
 import type { Config, NodeT, Theme } from "../lib/types";
 import { pathTo } from "../lib/treeOps";
 import { EditPreview } from "../looks/LookRing";
-import { Browser, type Dnd } from "./Browsers";
+import { Browser, Symbol, type Dnd } from "./Browsers";
 import { defaultAction, NodeForm, okToEmpty } from "./NodeForm";
 
 interface Props {
   cfg: Config;
   theme: Theme;
   setMenu: (m: NodeT[]) => void;
-  /** Shown below the menu by the look that has all its controls on one panel. */
 }
 
 export function MenuEditor({ cfg, theme, setMenu }: Props) {
@@ -119,22 +118,17 @@ export function MenuEditor({ cfg, theme, setMenu }: Props) {
     setSel(r.newId);
   };
 
-  const skin = theme.settingsLook, sideways = skin === "detent" || skin === "headline" || skin === "fan";
-  const tb = (title: string, onClick: () => void, icon: React.ReactNode, disabled = false) => (
-    <button type="button" className="icon-btn" title={title} aria-label={title} onClick={onClick} disabled={disabled}>{icon}</button>
+  const skin = theme.settingsLook, sideways = skin === "detent" || skin === "fan";
+  const level = loc ? (loc.parent ? findNode(menu, loc.parent)!.children! : menu) : [], at = level.findIndex((n) => n.id === sel), before = at > 0 && Array.isArray(level[at - 1].children) ? level[at - 1] : null;
+  const act = (text: string, onClick: () => void, icon: React.ReactNode, disabled = false, title = text) => (
+    <button type="button" className="act-btn" title={title} onClick={onClick} disabled={disabled}>{icon}{text}</button>
   );
+  const inside = node?.children?.length ?? 0;
 
   const toolbar = (
     <div className="toolbar">
       <button type="button" className="btn primary" onClick={() => add(false)}><Plus size={14} /> Item</button>
       <button type="button" className="btn" onClick={() => add(true)}><FolderPlus size={14} /> Folder</button>
-      <span className="spacer" />
-      {tb("Move earlier", () => sel && setMenu(moveNode(menu, sel, -1)), sideways ? <ArrowLeft size={16} /> : <ArrowUp size={16} />, !sel)}
-      {tb("Move later", () => sel && setMenu(moveNode(menu, sel, 1)), sideways ? <ArrowRight size={16} /> : <ArrowDown size={16} />, !sel)}
-      {tb("Move out of folder", () => sel && setMenu(outdentNode(menu, sel)), <CornerLeftUp size={16} />, !loc?.parent)}
-      {tb("Move into the folder before it", () => sel && setMenu(indentNode(menu, sel)), <CornerRightDown size={16} />, !sel)}
-      {tb("Duplicate", dup, <Copy size={16} />, !sel)}
-      {tb("Delete", remove, <Trash2 size={16} />, !sel)}
     </div>
   );
   const browser = (
@@ -142,12 +136,26 @@ export function MenuEditor({ cfg, theme, setMenu }: Props) {
       {toolbar}
       <div className="tree-list" ref={listRef}>
         <Browser skin={skin} menu={menu} sel={sel} onSel={setSel} dnd={dnd} collapsed={collapsed} onToggle={toggle} dark={theme.settingsMode === "dark"} />
-        {menu.length > 0 && !sideways && <p className="muted small pad">Tip: press and hold an item, then drag it. Drop it on the middle of a folder to move it inside.</p>}
+        {menu.length > 0 && skin !== "headline" && !sideways && <p className="muted small pad">Tip: press and hold an item, then drag it. Drop it on the middle of a folder to move it inside.</p>}
       </div>
     </section>
   );
   const details = (
     <section className="pane details">
+      {node && sel && (
+        <div className="item-head">
+          <span className="item-sym"><Symbol n={node} size={22} /></span>
+          <span className="item-name"><b>{node.label ?? node.id}</b><small>{Array.isArray(node.children) ? `Folder, ${inside} item${inside === 1 ? "" : "s"} inside` : loc?.parent ? `Item in ${findNode(menu, loc.parent)?.label ?? loc.parent}` : "Item on the ring"}</small></span>
+          <div className="item-acts">
+            {act("Earlier", () => setMenu(moveNode(menu, sel, -1)), sideways ? <ArrowLeft size={15} /> : <ArrowUp size={15} />, at <= 0)}
+            {act("Later", () => setMenu(moveNode(menu, sel, 1)), sideways ? <ArrowRight size={15} /> : <ArrowDown size={15} />, at === level.length - 1)}
+            {loc?.parent && act("Move out", () => setMenu(outdentNode(menu, sel)), <CornerLeftUp size={15} />, false, "Move out of the folder")}
+            {before && act(`Into ${before.label ?? before.id}`, () => setMenu(indentNode(menu, sel)), <CornerRightDown size={15} />)}
+            {act("Duplicate", dup, <Copy size={15} />)}
+            {act("Delete", remove, <Trash2 size={15} />)}
+          </div>
+        </div>
+      )}
       {node ? <NodeForm key={node.id} node={node} onChange={(n) => setMenu(mapNode(menu, node.id, () => n))} />
             : <p className="muted pad">Select an item to edit it.</p>}
     </section>

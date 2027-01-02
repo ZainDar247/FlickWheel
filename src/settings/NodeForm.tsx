@@ -109,7 +109,7 @@ export function NodeForm({ node, onChange }: { node: NodeT; onChange: (n: NodeT)
   return (
     <div className="form">
       {todo && <p className="field-hint warn">Not finished yet: {todo}.</p>}
-      <Field label="Label"><input value={node.label ?? ""} onChange={(e) => set({ label: e.target.value || undefined })} /></Field>
+      <Field label="Name"><input value={node.label ?? ""} onChange={(e) => set({ label: e.target.value || undefined })} /></Field>
 
       <Field group label="What does this slice do?">
         <span className="seg">
@@ -124,15 +124,17 @@ export function NodeForm({ node, onChange }: { node: NodeT; onChange: (n: NodeT)
       {isFolder && <p className="muted">Add items to this sub-menu with <b>+ Item</b> while it is selected. To go back, people click the centre of the ring.</p>}
 
       <div className="head"><h4>Appearance</h4><HowTo id="icons" /></div>
+      <Field group label="Icon"><IconPicker value={node.icon} onChange={(icon) => set({ icon })} /></Field>
       <Field label="Show">
         <select value={display} onChange={(e) => set({ display: e.target.value as NodeT["display"] })}>
           {DISPLAY_MODES.map((m) => <option key={m} value={m}>{DISPLAY_LABEL[m]}</option>)}
         </select>
       </Field>
-      <Field group label="Icon"><IconPicker value={node.icon} onChange={(icon) => set({ icon })} /></Field>
-      <Field label="Image"><ImageInput value={node.image} onChange={(image) => set({ image })} /></Field>
+      <details className="extra" open={!!node.image || !!node.color || undefined}><summary>Picture, colour and id</summary>
+        <Field label="Image"><ImageInput value={node.image} onChange={(image) => set({ image })} /></Field>
       <Field label="Slice colour"><ColorInput value={node.color} fallback="#1d2030" onChange={(color) => set({ color })} /></Field>
       <p className="muted small">id: <code>{node.id}</code></p>
+      </details>
     </div>
   );
 }

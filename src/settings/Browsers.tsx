@@ -97,11 +97,11 @@ function Words(p: BrowserProps) {
   const chain: NodeT[] = (p.sel ? [...pathTo(p.menu, p.sel), p.sel] : []).map((id) => findNode(p.menu, id)!).filter((n) => n && isFolder(n));
   const word = (n: NodeT) => {
     const [bg, ink] = n.color ? [n.color, inkOn(plain(n.color))] : colourOf(p.menu, n.id);
-    return <button type="button" key={n.id} {...handle(p, n, "x", "word")} style={{ ["--c" as string]: bg, ["--i" as string]: ink }}>{name(n)}{isFolder(n) && <sup>{n.children!.length}</sup>}<Todo n={n} /></button>;
+    return <button type="button" key={n.id} {...handle(p, n, "y", "word" + (chain.includes(n) && p.sel !== n.id ? " way" : ""))} style={{ ["--c" as string]: bg, ["--i" as string]: ink }}><span>{name(n)}</span><Todo n={n} />{isFolder(n) && <em>{n.children!.length}<ChevronRight size={18} strokeWidth={2.6} /></em>}</button>;
   };
   return (
     <div className="words">
-      <div className="word-row main">{p.menu.map(word)}</div>
+      <div className="word-row main"><small>On the ring</small>{p.menu.map(word)}</div>
       {chain.map((f) => <div key={f.id} className="word-row"><small>In {name(f)}</small>{f.children!.length ? f.children!.map(word) : <span className="muted">Nothing yet</span>}</div>)}
     </div>
   );
@@ -109,20 +109,36 @@ function Words(p: BrowserProps) {
 
 // ---------------- Fan: a rack of paint cards ----------------
 function Rack(p: BrowserProps) {
-  const card = (n: NodeT, place: number, step: number, depth: number, tint?: string): ReactNode => {
+  const open = p.sel ? pathTo(p.menu, p.sel)[0] ?? p.sel : null;
+  const strip = (n: NodeT, place: number, step: number, tint?: string): ReactNode => {
     const on = p.sel === n.id, own = n.color ?? tint;
     return (
-      <div key={n.id} className="card-group">
-        <button type="button" {...handle(p, n, "y", "card" + (depth ? " strip" : " head"))} data-axis={depth ? "y" : "x"}
-          style={{ background: own ?? cardFill(place, step, on, p.dark), color: own ? inkOn(plain(own)) : undefined, paddingLeft: depth ? 12 + (depth - 1) * 16 : undefined }}>
-          <Symbol n={n} size={depth ? 16 : 24} /><span>{name(n)}</span><Todo n={n} />
+      <div key={n.id} className={"card-group" + (isFolder(n) ? " sub" : "")}>
+        <button type="button" {...handle(p, n, "y", "card strip")} style={{ background: own ?? cardFill(place, step, on, p.dark), color: own ? inkOn(plain(own)) : undefined }}>
+          <Symbol n={n} size={16} /><span>{name(n)}</span><Todo n={n} />
         </button>
-        {n.children?.map((c, i) => card(c, place, Math.min(5, step + 1 + i * 0.6), depth + 1, own))}
-        {depth === 0 && isFolder(n) && !n.children!.length && <span className="card-empty">Empty folder</span>}
+        {n.children?.map((c, i) => strip(c, place, Math.min(5, step + 1 + i * 0.6), own))}
       </div>
     );
   };
-  return <div className="rack">{p.menu.map((n, i) => <div className="rack-col" key={n.id}>{card(n, i, 0, 0)}</div>)}</div>;
+  return (
+    <div className="rack">
+      {p.menu.map((n, i) => {
+        const on = p.sel === n.id;
+        return [
+          <button key={n.id} type="button" {...handle(p, n, "x", "card head" + (open === n.id && isFolder(n) ? " open" : ""))} style={{ background: n.color ?? cardFill(i, 0, on, p.dark), color: n.color ? inkOn(plain(n.color)) : undefined }}>
+            <Symbol n={n} size={22} /><span>{name(n)}</span><Todo n={n} />{isFolder(n) && <em>{n.children!.length}</em>}
+          </button>,
+          open === n.id && isFolder(n) && (
+            <div key={n.id + "/"} className="tray" style={{ background: n.color ?? cardFill(i, 3, false, p.dark), color: n.color ? inkOn(plain(n.color)) : undefined }}>
+              <small>Inside {name(n)}</small>
+              <div>{n.children!.map((c, k) => strip(c, i, Math.min(5, 1 + k * 0.6), n.color))}{!n.children!.length && <span className="card-empty">Empty folder</span>}</div>
+            </div>
+          ),
+        ];
+      })}
+    </div>
+  );
 }
 
 export function Browser({ skin, ...p }: BrowserProps & { skin: LookId }) {

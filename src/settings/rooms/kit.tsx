@@ -131,10 +131,10 @@ export function useDrag(m: Menu) {
       setGhost({ n, x: ev.clientX, y: ev.clientY });
       const scroll = (document.elementFromPoint(ev.clientX, ev.clientY) as Element | null)?.closest("[data-scroll]");
       if (scroll) { const r = scroll.getBoundingClientRect(); if (ev.clientY < r.top + 30) scroll.scrollTop -= 14; else if (ev.clientY > r.bottom - 30) scroll.scrollTop += 14; }
-      const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement | SVGElement>("[data-drop]") ?? null, to = over?.dataset.drop;
+      const at = document.elementFromPoint(ev.clientX, ev.clientY), over = at?.closest<HTMLElement | SVGElement>("[data-drop]") ?? null, to = over?.dataset.drop;
       target = null;
       if (over && to && ref.current?.contains(over)) {
-        const r = over.getBoundingClientRect(), k = over.dataset.axis === "x" ? (ev.clientX - r.left) / r.width : (ev.clientY - r.top) / r.height;
+        const star = over.querySelector(".ht2"), r = (star ?? over).getBoundingClientRect(), k = star && at!.closest("text") ? 0.5 : over.dataset.axis === "x" ? (ev.clientX - r.left) / r.width : (ev.clientY - r.top) / r.height;
         const pos: DropPos = over.dataset.axis === "into" ? "into" : over.dataset.folder !== undefined && k > 0.27 && k < 0.73 ? "into" : k < 0.5 ? "before" : "after";
         if (to === "root" || canMoveTo(menu.current.menu, id, to, pos)) target = { id: to, pos };
       }

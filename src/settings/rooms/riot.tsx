@@ -11,7 +11,6 @@ function Cut({ text, size, salt = 0, max = 16 }: { text: string; size: number; s
     </span>
   );
 }
-const WIDTHS = ["112%", "70%", "125%", "84%", "62%"];
 const ACTS: Record<string, string> = { open: "an app, file or folder", url: "a website", rdp: "a remote PC", run: "a program or command", settings: "this window" };
 
 function Bill({ m }: { m: Menu }) {
@@ -23,8 +22,8 @@ function Bill({ m }: { m: Menu }) {
         <header>{here && <button type="button" className="bk2" onClick={m.up} {...box(m.path[m.path.length - 2] ?? null)}>Back to the {m.path.length > 1 ? label(m.path[m.path.length - 2]) : "main"} stage</button>}<h2><Cut text={here ? label(here) : "Tonight"} size={46} salt={2} max={12} /></h2><p>{here ? "On the side stage" : "Live around your pointer"}</p></header>
         <div className="bill" data-scroll="" {...box(here)}>
           {level.map((x, i) => (
-            <button type="button" key={x.id} {...item(m, x, "x")} className={`act a${i % 4}${x === n ? " on" : ""}`} style={{ fontSize: long ? Math.max(20, 34 - i) : i === 0 ? 58 : i < 3 ? 42 : i < 6 ? 31 : 24, fontStretch: WIDTHS[i % 5] }} onDoubleClick={() => x.children && m.into(x.id)}>
-              <span>{label(x)}</span>{x.children && <small>{x.children.length ? "with " + x.children.slice(0, 3).map(label).join(", ") + (x.children.length > 3 ? " and more" : "") : "with nobody yet"}</small>}
+            <button type="button" key={x.id} {...item(m, x, "x")} className={`act a${i % 4}${x === n ? " on" : ""}`} style={{ fontSize: long ? 23 : 30, fontStretch: "84%" }} onDoubleClick={() => x.children && m.into(x.id)}>
+              <u>{i + 1}</u><span>{label(x)}</span>{x.children && <small>{x.children.length ? "with " + x.children.slice(0, 3).map(label).join(", ") + (x.children.length > 3 ? " and more" : "") : "with nobody yet"}</small>}
             </button>
           ))}
           {!level.length && <p>Nobody booked yet.</p>}
@@ -41,8 +40,8 @@ function Bill({ m }: { m: Menu }) {
               {n.children ? <><p>A stage of its own. {plural(n.children.length, "act")} on the bill.</p>{n !== here && <button type="button" className="hot" onClick={() => m.into(n.id)}>Go backstage</button>}</>
                 : <><div className="wh" role="radiogroup" aria-label="What it opens">It opens <Kinds m={m}>{(k) => ACTS[k.type]}</Kinds></div>{n.action?.type !== "settings" && <div className="wr2">Where<Target m={m} /></div>}</>}
             </div>
-            <div className="stk"><h4>Stickers</h4><div role="group" aria-label="Icon"><Icons m={m} size={22} /></div></div>
             <div className="sc2"><button type="button" onClick={() => m.move(-1)}>Higher up</button><button type="button" onClick={() => m.move(1)}>Lower down</button><button type="button" onClick={m.copy}>Photocopy</button>{m.parent && <button type="button" onClick={m.out}>Off this stage</button>}<button type="button" onClick={() => m.setMore(true)}>All options</button><button type="button" className="rip" onClick={m.remove}>Rip out</button></div>
+            <div className="stk"><h4>Stickers</h4><div role="group" aria-label="Icon"><Icons m={m} size={22} /></div></div>
           </>
         ) : <p>Pick a name from the poster.</p>}
       </article>

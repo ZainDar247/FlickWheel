@@ -26,24 +26,22 @@ function RoseWindow({ m, day }: { m: Menu; day: boolean }) {
     </svg>
   );
 }
-function folders(menu: NodeT[], parent: NodeT | null = null): { f: NodeT; parent: NodeT | null }[] { return menu.flatMap((n) => (n.children ? [{ f: n, parent }, ...folders(n.children, n)] : [])); }
 
 function Wall({ m, o }: { m: Menu; o: Options }) {
-  const drag = useDrag(m), day = o.mode === "light", n = m.node, all = folders(m.menu);
+  const drag = useDrag(m), day = o.mode === "light", n = m.node, all = m.menu.filter((x) => x.children), pane = (x: NodeT) => <button type="button" key={x.id} {...item(m, x)} className={"pn" + (x === n ? " on" : "") + (x.children ? " dir" : "")} style={{ background: x.children && x !== n ? undefined : glass(m, x, x === n, day) }}><Sym n={x} size={16} sw={2} /><span>{label(x)}</span>{x.children && <sup>{x.children.length}</sup>}</button>,
+    panes = (f: NodeT) => <>{f.children!.map((x) => x.children ? <div key={x.id} className="grp">{pane(x)}<div className="in">{panes(x)}</div></div> : pane(x))}<button type="button" className="pl" aria-label={`Add to ${label(f)}`} title={`Add to ${label(f)}`} onClick={() => m.add(false, f.id)}><Ic name="Plus" size={14} sw={2.4} /></button></>;
   return (
     <div className="wall" ref={drag.ref} onPointerDown={drag.onPointerDown}>
       <div className="front" data-scroll="">
-        <div className="crown"><RoseWindow m={m} day={day} /><div className="sd"><button type="button" onClick={() => m.add(false, null)}><Ic name="Plus" size={16} />Pane</button><button type="button" onClick={() => m.add(true, null)}><Ic name="Plus" size={16} />Window</button></div></div>
+        <div className="sd"><button type="button" onClick={() => m.add(false, null)}><Ic name="Plus" size={16} />Pane</button><button type="button" onClick={() => m.add(true, null)}><Ic name="Plus" size={16} />Window</button><small>Drag a pane to sort it, or into a window.</small></div>
+        <div className="crown"><RoseWindow m={m} day={day} /></div>
         <div className="lans">
-          {all.map(({ f, parent }) => (
+          {all.map((f) => (
             <div key={f.id} className={"lan" + (f === n ? " on" : "")} {...box(f)}>
-              <button type="button" className="tip" aria-label={label(f)} onClick={() => m.pick(f.id)}><Sym n={f} size={20} /></button>
+              <button type="button" className="tip" aria-label={label(f)} onClick={() => m.pick(f.id)}><Sym n={f} size={20} /><b>{label(f)}</b></button>
               <div className="panes">
-                {f.children!.map((x) => <button type="button" key={x.id} {...item(m, x)} className={"pn" + (x === n ? " on" : "")} style={{ background: glass(m, x, x === n, day) }}><Sym n={x} size={16} sw={2} /><span>{label(x)}</span>{x.children && <sup>+</sup>}</button>)}
-                {!f.children!.length && <p>No glass yet</p>}
-                <button type="button" className="pl" aria-label={`Add to ${label(f)}`} title={`Add to ${label(f)}`} onClick={() => m.add(false, f.id)}><Ic name="Plus" size={15} sw={2.4} /></button>
+                {panes(f)}
               </div>
-              <button type="button" className="nm" onClick={() => m.pick(f.id)}>{parent && <small>{label(parent)}</small>}{label(f)}</button>
             </div>
           ))}
           {!all.length && <p className="none">Every folder becomes a window here.</p>}

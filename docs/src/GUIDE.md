@@ -176,7 +176,7 @@ changes it tells you instead: **Revert** loads the outside version, **Save** rep
 | See the menu | `{{command}} list` |
 | + Item, + Folder | `{{command}} add item`, `{{command}} add folder` |
 | Edit an item | `{{command}} set <id>` |
-| Drag, or the arrow buttons | `{{command}} move <id>` |
+| Drag, or Earlier and Later | `{{command}} move <id>` |
 | Duplicate, Delete | `{{command}} duplicate <id>`, `{{command}} remove <id>` |
 | Browse icons | `{{command}} icons <word>` |
 | Pick an image | `--image <file>` (copied into the config folder, as in the window) |
@@ -339,11 +339,11 @@ their own:
 | Look | Its Settings window |
 |---|---|
 | `pebble` | The menu hangs on a big pebble. How it works is one text, and the underlined words can be changed |
-| `rose` | The ring is a rose window, and every folder is a tall window below it. The shortcut is a bell, the time to rest a candle |
+| `rose` | The ring is a rose window, and every folder on it is a tall window below, with the folders inside it in the same window. The shortcut is a bell, the time to rest a candle |
 | `departures` | A departures board; choosing a row prints its ticket. The time to rest is the hand of the station clock |
 | `quest` | An inventory with chests for folders. The arrow keys work, and **Save** lists earlier versions you can load |
-| `riot` | A poster with the top of the bill first on the ring, and rules where the wrong answers are crossed out |
-| `astrolabe` | Everything on one screen: the whole menu as a star map, and the options as dials below it |
+| `riot` | A poster with the menu as a numbered bill, and rules where the wrong answers are crossed out |
+| `astrolabe` | Everything on one screen: the menu as a star map that unfolds the folder you choose, and the options as dials below it |
 
 In all of them you drag items to sort them or to put them in a folder, **All options** shows everything about an item, and
 the looks and `config.json` have a place of their own. Every other option is behind **Show every option** (or a link like it).
