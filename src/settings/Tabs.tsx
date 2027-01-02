@@ -236,7 +236,7 @@ export function BehaviorTab({ cfg, setCfg, update }: P & { update: UpdateState |
         Show whether the server answers
       </label>
       <p className="lights muted small"><i data-is="green" /> answers <i data-is="yellow" /> some packets get lost <i data-is="red" /> no answer <i data-is="grey" /> still checking</p>
-      <p className="muted small">Only servers you can see in the open ring are checked: one connection and four pings, then not again for 5 minutes (1 minute if it didn’t answer well). Nobody is signed in. Leave it off on a network where such checks aren’t welcome.</p>
+      <p className="muted small">Only servers you can see in the open ring get 5 pings, then none for 5 minutes (1 minute if some got lost). A server that ignores pings is red even when it is on. Leave it off on a network where such checks aren’t welcome.</p>
       </section>
       <section className="pane"><UpdateSettings state={update} on={b.checkForUpdates} setOn={(checkForUpdates) => set({ checkForUpdates })} />
       </section>

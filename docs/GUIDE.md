@@ -650,18 +650,18 @@ remote desktop in the ring has a light:
 
 | Light | Means |
 |---|---|
-| Green | The server answers |
-| Yellow | It answers, but some packets got lost on the way |
-| Red | No answer. Choosing it says so first; choose it again to try anyway |
+| Green | All 5 pings came back |
+| Yellow | Some came back, some got lost on the way |
+| Red | None came back. Choosing it says so first; choose it again to try anyway |
 | Grey | Still checking |
 
-The check is one connection to the remote desktop port and, if that works, four pings. A server that gives no answer gets
-a second try and no pings. Nobody is signed in. Only servers whose lights you can see are checked, four at a time at most,
-and only opening the ring starts a check. After a check a server is left alone for 5 minutes if it was green and for 1
-minute otherwise, however often you open the ring. It is off until you switch it on, because some company
-networks don't welcome such checks. A server that never answers pings but accepts the connection is green. Behind a VPN, a
-server is red until you are connected. Connections through a remote desktop gateway have no light, because only Remote
-Desktop itself gets through there.
+The check is 5 pings and nothing else: no connection is made and nobody is signed in. Only servers whose lights you can see
+are checked, four at a time at most, and only opening the ring starts a check. After that a server is left alone for 5
+minutes if it was green and for 1 minute otherwise, however often you open the ring. It is off until you switch it on.
+
+Some servers and firewalls ignore pings. Such a server is always red, even when it is on and you can connect; `ping <server>`
+in a terminal shows whether yours answers. Green means that the computer is on, not that remote desktop works on it. Behind a
+VPN, a server is red until you are connected. Connections through a remote desktop gateway have no light.
 
 ## 7. Variables and secrets
 

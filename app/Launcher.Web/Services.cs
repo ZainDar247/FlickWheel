@@ -17,7 +17,7 @@ public sealed record LauncherWebOptions(
     /// <summary>Where new versions come from; tests pass their own.</summary>
     Updater? Updater = null,
     /// <summary>How a server is looked at; tests pass their own.</summary>
-    Func<RdpAddress, CancellationToken, Task<Light>>? Look = null)
+    Func<string, CancellationToken, Task<Light>>? Look = null)
 {
     public static string NewToken() => Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
 }

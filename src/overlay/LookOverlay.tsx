@@ -33,7 +33,7 @@ export function LookOverlay({ look, cfg, cfgError }: { look: LookId; cfg: Config
       },
       onRun: (n) => {
         // a server that doesn't answer: say so before Windows makes you wait for its own message; the second time it goes ahead
-        if (r.engine.lights[n.id] === "red" && warned !== n.id) { warned = n.id; window.setTimeout(() => r.engine.fail("The server doesn’t answer. Is it on, and is your VPN connected? Choose it again to try anyway.", n), 60); return; }
+        if (r.engine.lights[n.id] === "red" && warned !== n.id) { warned = n.id; window.setTimeout(() => r.engine.fail("The server doesn’t answer pings. Is it on, and is your VPN connected? Choose it again to try anyway.", n), 60); return; }
         bridge.runNode(n.id, r.engine.linger).catch((e) => r.engine.fail(e instanceof Error ? e.message : String(e), n));
       },
       onSettings: () => { bridge.openSettings().catch(() => {}); },

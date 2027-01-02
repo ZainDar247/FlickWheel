@@ -323,7 +323,7 @@ public class WebApiTests : IClassFixture<WebFixture>
         using var sub = bus.Subscribe();
         var clock = new Clock();
         var light = Light.Green;
-        var watch = new ServerWatch(store, bus, (a, _) => { Interlocked.Increment(ref asked); Assert.Equal("srv1", a.Host); return Task.FromResult(light); }, clock);
+        var watch = new ServerWatch(store, bus, (a, _) => { Interlocked.Increment(ref asked); Assert.Equal("srv1", a); return Task.FromResult(light); }, clock);
         store.Save(Json(false));
         Assert.Empty(watch.Look(["one"]));
         store.Save(Json(true));
