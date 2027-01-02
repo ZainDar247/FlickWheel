@@ -37,6 +37,8 @@ Everything can be set up in the Settings window, or from the command line with `
 - **Layers:** a folder slice opens the next ring and re-centres the cursor. The centre (or `Backspace`) goes back.
 - **Close:** click the centre of the first ring, press `Esc`, or let an action finish — the menu closes itself.
 - **Flick:** keep the trigger down, move to an item and let go.
+- **A ring per program:** a folder can belong to a program; the ring opens in it while that program is in front.
+- **Server lights:** each remote desktop can show whether its server answers (off by default).
 - **Keyboard:** type to search the whole menu; `←`/`↑` `→`/`↓`/`Tab` move around the ring, `Enter` selects, `Backspace` goes back.
 - **No limits:** unlimited items and depth. A crowded ring paginates itself with a "More" slice.
 - **Per-slice look:** icon, emoji, image, text, or icon/image + text; optional colour per slice.
@@ -130,6 +132,9 @@ aborts the action with a clear error instead of launching something half-formed.
 { "type": "open",     "path": "${USERPROFILE}\\Downloads" }                          // default handler
 { "type": "run",      "command": "wt.exe", "args": [], "cwd": "...", "hidden": false }
 { "type": "url",      "url": "https://github.com" }
+{ "type": "several",  "steps": [{ "label": "Mail", "action": { "type": "url", "url": "https://mail.example.com" } }] }
+{ "type": "keys",     "keys": "Ctrl+Shift+N" }                                       // pressed in the program you came from
+{ "type": "paste",    "text": "Kind regards", "images": ["images/logo.png"] }         // pasted there; not for passwords
 { "type": "settings" }
 { "type": "close-stuck" }                                                            // asks before it ends a frozen program
 ```

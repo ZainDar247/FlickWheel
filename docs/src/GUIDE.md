@@ -67,6 +67,9 @@ one, and when you have taken all letters away you are back where you were.
 | `open` | Opens a file, folder or app the way double-clicking does | `C:\Projects` |
 | `run` | Starts a program, or runs a command in a terminal window | `notepad.exe`, `npm run dev` |
 | `url` | Opens a website in your browser | `https://github.com` |
+| `several` | Opens several things, one after the other | your mail, calendar and chat |
+| `keys` | Presses a shortcut in the program you are working in | `Ctrl+Shift+N` |
+| `paste` | Pastes a text, pictures, or both there | your signature |
 | `settings` | Opens the Settings window | |
 | `close-stuck` | Finds programs that stopped responding and asks whether to close them | |
 
@@ -243,6 +246,9 @@ Two things only exist in the window: the live preview, because it is a picture, 
 {{command}} add item --label "GitHub" --url https://github.com
 {{command}} add item --label "Notes" --command notepad.exe --arg C:\notes.txt
 {{command}} add item --label "Dev server" --command "npm run dev" --terminal true --cwd C:\Projects\shop
+{{command}} add item --label "Morning" --opens mail,calendar,chat
+{{command}} add item --label "Private window" --keys "Ctrl+Shift+N"
+{{command}} add item --label "Signature" --text "Kind regards, Sam" --picture C:\Pictures\logo.png
 {{command}} add item --label "Settings" --type settings
 {{command}} add item --label "Close stuck program" --type close-stuck --icon OctagonX
 ```
@@ -260,10 +266,35 @@ Two things only exist in the window: the live preview, because it is a picture, 
 | `--terminal true` | run | Run the command in a visible terminal window |
 | `--shell` | run in a terminal | `powershell` (default), `pwsh` or `cmd` |
 | `--keep-open false` | run in a terminal | Close the window when the command finishes |
-| `--type` | all | Name the kind yourself: `rdp`, `open`, `run`, `url`, `settings`, `close-stuck` |
+| `--opens` | several | The ids of the items to open, with commas between them, in this order. They are copied: changing one later doesn't change the list |
+| `--keys` | keys | The shortcut to press. Several after each other have a space between them: `"Ctrl+K Ctrl+S"` |
+| `--text` | paste | The text to paste |
+| `--picture` | paste | A PNG, JPG, GIF or BMP file to paste; repeat it for more. It is copied, so the original may move |
+| `--type` | all | Name the kind yourself: `rdp`, `open`, `run`, `url`, `several`, `keys`, `paste`, `settings`, `close-stuck` |
 
 Where it goes: at the end of the top level, unless you add `--parent <folder-id>`, `--before <id>` or `--after <id>`.
 The id is made from the label; choose your own with `--id`.
+
+**Shortcuts and texts** go to the program you were in when you opened the ring. If another window comes to the front
+meanwhile, nothing is typed. A text is pasted first, then each picture, and what you had copied before is back on the
+clipboard afterwards. Don't use this for passwords: the text is stored in `config.json`, where it can be read. Ctrl+Alt+Delete
+and Win+L can only be pressed by you, and programs that run as administrator don't accept keys from normal apps.
+
+**A ring for a program.** A folder can belong to one or more programs. While one of them is in front, the ring opens with
+what is in that folder, and its centre leads to your normal ring:
+
+```powershell
+{{command}} add folder "Excel" --programs "excel.exe" --only-there true
+{{command}} add item "Paste values" --keys "Ctrl+Shift+V" --parent excel
+```
+
+| Option | Meaning |
+|---|---|
+| `--programs` | File names of the programs, with commas between them. `{{command}} set <id> --clear programs` undoes it |
+| `--only-there true` | The folder is hidden in all other programs |
+
+In Settings, select the folder and use **A ring for a program** (in some designs under **All options**); it lists the
+programs that are open. An empty folder is skipped, and if two folders name the same program, the first one counts.
 
 **Looks**, for items and folders:
 
@@ -456,6 +487,7 @@ neon, contrast, paper and rose (`theme rose` is the look, `theme colours rose` t
 {{command}} behavior set --warp-cursor false
 {{command}} behavior set --move-ring true
 {{command}} behavior set --save-memory true
+{{command}} behavior set --server-lights true
 {{command}} startup on
 ```
 
@@ -611,6 +643,24 @@ cmdkey /list | Select-String TERMSRV -Context 0,3
 - An edition of Windows without Remote Desktop Services allows only one person at a time, so signing in as Anna can
   disconnect the administrator. Separate logins don't change that.
 
+### Is the server on?
+
+With `{{command}} behavior set --server-lights true` (or **Show whether the server answers** in Settings > Behaviour) every
+remote desktop in the ring has a light:
+
+| Light | Means |
+|---|---|
+| Green | The server answers |
+| Yellow | It answers, but some packets got lost on the way |
+| Red | No answer. Choosing it says so first; choose it again to try anyway |
+| Grey | Still checking |
+
+The check is one connection to the remote desktop port and four pings. Nobody is signed in. It only happens while the ring
+is open, and not again for the same server within half a minute. It is off until you switch it on, because some company
+networks don't welcome such checks. A server that never answers pings but accepts the connection is green. Behind a VPN, a
+server is red until you are connected. Connections through a remote desktop gateway have no light, because only Remote
+Desktop itself gets through there.
+
 ## 7. Variables and secrets
 
 Write `${NAME}` anywhere in a path, address, command or argument and the app fills in the value when you use the item.
@@ -708,6 +758,8 @@ Backslashes are doubled in JSON.
 | `id` | Required and unique in the whole menu |
 | `label`, `icon`, `image`, `color`, `display` | How it looks, all optional |
 | `children` | A list of items; makes it a folder |
+| `programs` | For a folder: the ring opens in it while one of these is in front, such as `["excel.exe"]` |
+| `onlyThere` | `true` hides that folder in all other programs |
 | `action` | What it does, if it isn't a folder |
 
 **Action**
@@ -719,10 +771,13 @@ Backslashes are doubled in JSON.
 | `url` | `url` | |
 | `run`, a program | `command` | `args`, `cwd`, `hidden` |
 | `run`, in a terminal | `command`, `"terminal": true` | `shell`, `keepOpen`, `cwd` |
-| `settings` | | |
+| `several` | `steps`: a list of `{ "label", "action" }`; each action is `rdp`, `open`, `url` or `run` | |
+| `keys` | `keys` | |
+| `paste` | `text`, `images`, or both | |
+| `settings`, `close-stuck` | | |
 
-**Behaviour:** `activation` (`hover` or `click`), `dwellMs`, `warpCursor`, `moveRing`, `checkForUpdates`, `saveMemory`
-(the last four are `true` or `false`).
+**Behaviour:** `activation` (`hover` or `click`), `dwellMs`, `warpCursor`, `moveRing`, `checkForUpdates`, `saveMemory`, `serverLights`
+(the last five are `true` or `false`).
 
 **Theme:** `look`, `settingsLook` (leave it out to follow the ring), `mode`, `scale` (1 is 100 percent), `animation`, and `custom`:
 what you changed about each look, such as `"custom": { "quiet": { "corner": 14, "ring": "#203040" } }`. The options are in

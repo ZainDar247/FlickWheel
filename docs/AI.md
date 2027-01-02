@@ -78,6 +78,10 @@ trying things out. Parallel commands are safe; they wait for each other.
 | Website | `flick add item --label "Mail" --url https://mail.example.com` |
 | Program | `flick add item --label "Notes" --command notepad.exe --arg C:\n.txt` |
 | Installed app | `flick add item --label "Slack" --path 'shell:AppsFolder\<AppID>'` (ids: `Get-StartApps` in PowerShell); it survives updates |
+| Open several things | `flick add item --label "Morning" --opens <id>,<id>` (copies of items that exist) |
+| Press a shortcut in the program in front | `flick add item --label "Private window" --keys "Ctrl+Shift+N"` |
+| Paste text or pictures there | `flick add item --label "Signature" --text "Kind regards" --picture C:\logo.png` (never a password: it is stored readable) |
+| A ring for a program | `flick add folder "Excel" --programs "excel.exe" --only-there true`, then add items with `--parent excel` |
 | Close a frozen program (asks first) | `flick add item --label "Close stuck program" --type close-stuck --icon OctagonX` |
 | Terminal command | `flick add item --label "Dev" --command "npm run dev" --terminal true --cwd C:\proj` |
 | Choose the place | add `--parent <folder>`, `--before <id>` or `--after <id>` |
@@ -94,6 +98,7 @@ trying things out. Parallel commands are safe; they wait for each other.
 | Hover or click | `flick behavior set --activation click` |
 | Ring follows the pointer into folders | `flick behavior set --move-ring true` (off by default) |
 | Use less memory when idle | `flick behavior set --save-memory true` (off by default: the next opening takes about half a second) |
+| Light on remote desktops: does the server answer | `flick behavior set --server-lights true` (off by default) |
 | Start with Windows | `flick startup status`, `on`, `off` |
 | Updates | `flick update`, `flick update install` |
 | `flick` in any terminal | `flick path status`, `on`, `off` |
