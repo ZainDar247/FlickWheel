@@ -132,6 +132,7 @@ export const fan: Look = (E) => {
 
   const D: Drawing = {
     inner: HUB, get extent() { return bands[bands.length - 1][1]; },
+    get rim() { return bands[0][1]; },
     get core() { return bandsFor(depthOf(E.menu), 0, MAIN).at(-1)![1]; }, closeMs: 120, fireMs: 210,
     open(t) {
       bands = bandsFor(depthOf(E.menu), E.room, MAIN);

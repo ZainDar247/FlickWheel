@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findApps, withApp } from "./apps";
-import { searchMenu } from "./search";
+import { searchMenu, tellApart } from "./search";
 import type { NodeT } from "./types";
 
 const menu: NodeT[] = [
@@ -21,6 +21,22 @@ describe("searching the menu", () => {
     expect(ids("name")).toEqual(["nameless"]);
     expect(ids("  ")).toEqual([]);
     expect(ids("(")).toEqual([]);
+  });
+});
+
+describe("results with the same name", () => {
+  const it2 = (label: string, file = "x"): NodeT => ({ id: label + file, label, action: { type: "rdp", file } }), dir = (label: string, ...children: NodeT[]): NodeT => ({ id: label + children[0]?.id, label, children });
+  const tags = (menu: NodeT[], q: string) => tellApart(searchMenu(menu, q));
+  it("get the folder they are in, and the others nothing", () => {
+    expect(tags([dir("North", it2("Dev 1")), dir("South", it2("dev 1", "y"), it2("Dev 2")), it2("Dév 1", "z")], "dev")).toEqual(["North", "South", null, "On the ring"]);
+  });
+  it("get as many folders as it takes", () => {
+    expect(tags([dir("A", dir("Test", it2("Web"))), dir("B", dir("Test", it2("Web", "y")))], "web")).toEqual(["A › Test", "B › Test"]);
+    expect(tags([dir("A", dir("Test", it2("Web"))), dir("Live", it2("Web", "y"))], "web")).toEqual(["Test", "Live"]);
+  });
+  it("say what they open if they are in the same folder", () => {
+    expect(tags([dir("A", it2("Web", "C:\\one\\w.rdp"), it2("Web", "C:\\two\\w.rdp"))], "web")).toEqual(["one", "two"]);
+    expect(tags([{ id: "1", label: "Mail", action: { type: "url", url: "https://www.a.com/" } }, { id: "2", label: "Mail", action: { type: "url", url: "https://b.com/x" } }], "mail")).toEqual(["a.com", "b.com/x"]);
   });
 });
 

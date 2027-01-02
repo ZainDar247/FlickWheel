@@ -21,3 +21,27 @@ export function searchMenu(menu: NodeT[], query: string, most = Infinity): Found
   walk(menu, []);
   return out.sort((a, b) => a.k - b.k).slice(0, most).map(({ node, where }) => ({ node, where }));
 }
+
+/** What an item opens, for two of the same name in the same folder. */
+function target(n: NodeT): string {
+  const a = n.action, up = (p: string) => p.split(/[\\/]/).slice(-2, -1)[0] || p;
+  switch (a?.type) {
+    case "rdp": return up(a.file);
+    case "open": return /^shell:/i.test(a.path) ? "App" : up(a.path);
+    case "url": return a.url.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
+    case "run": return [a.command, ...(a.args ?? [])].join(" ");
+    default: return n.children ? "Folder" : "";
+  }
+}
+/** For everything that shares its name with something else here: a few words that only fit this one, its folder if that is enough. Null for names that occur once. */
+export function tellApart(found: Found[]): (string | null)[] {
+  const name = (f: Found) => plain(f.node.label?.trim() || f.node.id);
+  return found.map((f) => {
+    const twins = found.filter((x) => x !== f && name(x) === name(f));
+    if (!twins.length) return null;
+    const at = (x: Found, k: number) => x.where.slice(-k).join(" › ") || "On the ring";
+    for (let k = 1; k <= Math.max(1, ...[f, ...twins].map((x) => x.where.length)); k++) if (twins.every((x) => at(x, k) !== at(f, k))) return at(f, k);
+    const what = target(f.node);
+    return what && twins.some((x) => target(x.node) !== what) ? what : at(f, 1);
+  });
+}

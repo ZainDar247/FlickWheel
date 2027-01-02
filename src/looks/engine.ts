@@ -8,7 +8,7 @@
 import { isFolder } from "../lib/menuState";
 import type { Behavior, NodeT } from "../lib/types";
 import type { LookId } from "../lib/looks";
-import { searchMenu, type Found } from "../lib/search";
+import { searchMenu, tellApart, type Found } from "../lib/search";
 import { clamp, el, f1, lerp, angOf, Spring, TAU, motion } from "./kit";
 import { ADD, BACK, more, toItem, type Images, type RingItem } from "./items";
 import { FAMILIES, type Custom } from "./options";
@@ -21,6 +21,8 @@ export interface Drawing {
   inner: number;
   /** Radius of everything it draws. */
   readonly extent: number;
+  /** Where its items end, if it draws something outside them. */
+  readonly rim?: number;
   /** The part of it that has to fit in any case, if the look can make do with less room; the size is only limited by this. */
   readonly core?: number;
   closeMs: number;
@@ -46,6 +48,8 @@ export interface Drawing {
   show?(path: number[], index: number | null): void;
 }
 export type Look = (e: Engine) => Drawing;
+/** `name`: for looks that show no names, or with too many items for them. */
+export interface Tag { text: string; name: string; angle: number; on: boolean }
 
 export interface EngineOptions {
   /** A fixed place in the middle of its box, for Settings. */
@@ -60,8 +64,8 @@ export interface EngineOptions {
   onPick?(node: NodeT): void;
   /** Move the real pointer to the middle of the ring; false if it stays where it is. */
   warp?(x: number, y: number): boolean;
-  /** The user is searching (or no longer is): what was typed, how much was found, and the folders the marked item is in. */
-  onSearch?(s: { text: string; count: number; where: string[] } | null): void;
+  /** The user is searching (or no longer is): what was typed, how much was found, and the folders the marked item is in. `tags`: what tells results with the same name apart, and in which direction they are. */
+  onSearch?(s: { text: string; count: number; where: string[]; tags: Tag[] } | null): void;
   /** Something didn't open (the reason), or that is over (null). */
   onProblem?(text: string | null): void;
   images?: Images;
@@ -364,16 +368,29 @@ export class Engine {
       this.D.open(this.now() - 1e4);
       if (text) { this.hl = 0; this.D.highlight(0, null); }
       this.say();
+      if (tellApart(found).some(Boolean)) this.makeRoom();
     }
     this.nothing = !!text && !found.length;
     this.tellSearch();
+  }
+  /** Near an edge of the screen: move inwards, so that there is a place for the tags next to the items. */
+  private makeRoom() {
+    if (this.embed) return;
+    const mx = (this.D.rim ?? this.D.extent) * this.scale + 165, my = this.D.extent * this.scale + 92, { W, H } = this;
+    const x = W < 2 * mx ? this.cx : clamp(this.cx, mx, W - mx), y = H < 2 * my ? this.cy : clamp(this.cy, my, H - my);
+    if (x === this.cx && y === this.cy) return;
+    this.cx = x; this.cy = y;
+    this.px.to(x); this.py.to(y);
+    this.ox = this.oy = 0;
+    if (this.warp()) this.armed = false; // the pointer goes along; it counts again once it is seen in the middle
   }
   /** Nothing has the text in its name; the ring still shows the last things that were found. */
   private nothing = false;
   private tellSearch() {
     if (!this.query) return this.o.onSearch?.(null);
     const id = this.hl === null ? undefined : this.items[this.hl]?.node?.id;
-    this.o.onSearch?.({ text: this.query, count: this.nothing ? 0 : this.found.length, where: this.path.length ? [] : this.found.find((f) => f.node.id === id)?.where ?? [] });
+    const tags = this.path.length || this.nothing ? [] : tellApart(this.found).flatMap((text, i) => (text ? [{ text, name: this.items[i].label, angle: this.ang(i), on: i === this.hl }] : []));
+    this.o.onSearch?.({ tags, text: this.query, count: this.nothing ? 0 : this.found.length, where: this.path.length ? [] : this.found.find((f) => f.node.id === id)?.where ?? [] });
   }
 
   private press(x: number, y: number) {

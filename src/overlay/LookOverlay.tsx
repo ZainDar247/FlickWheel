@@ -5,14 +5,18 @@ import { clamp } from "../lib/geometry";
 import { resolveBehavior, type Config } from "../lib/types";
 import type { LookId } from "../lib/looks";
 import { CAPACITY } from "../looks/engine";
+import { pol, textW } from "../looks/kit";
 import { dress, mount, type Ring } from "../looks/LookRing";
+
+/** The widest a tag may be. */
+const TAG = 190;
 
 /** The full-screen window with one of the drawn looks in it. */
 export function LookOverlay({ look, cfg, cfgError }: { look: LookId; cfg: Config; cfgError: string | null }) {
   const stage = useRef<HTMLDivElement>(null), ring = useRef<Ring>(undefined), latest = useRef(cfg);
   latest.current = cfg;
   const [problem, setProblem] = useState<{ text: string; x: number; y: number; below: boolean } | null>(null);
-  const [search, setSearch] = useState<{ text: string; count: number; where: string[]; x: number; y: number } | null>(null);
+  const [search, setSearch] = useState<{ text: string; count: number; where: string[]; x: number; y: number; tags: { text: string; name?: string; on: boolean; x: number; y: number }[] } | null>(null);
   const [shown, setShown] = useState(!bridge.native);
 
   useEffect(() => {
@@ -29,7 +33,16 @@ export function LookOverlay({ look, cfg, cfgError }: { look: LookId; cfg: Config
       onSearch: (s) => {
         if (!s) return setSearch(null);
         const { cx, cy, scale, D } = r.engine, out = (D.extent + (look === "pebble" ? 58 : 0)) * scale + 12, h = root.clientHeight; // the name grows out of the pebble
-        setSearch({ ...s, x: clamp(cx, 190, Math.max(190, root.clientWidth - 190)), y: cy - out - 46 > 6 ? cy - out - 46 : Math.min(h - 52, cy + out) });
+        // next to each item that isn't the only one with its name, just outside the ring, and always on the screen
+        const nameless = look === "headline" || look === "pebble" || s.count > 9, r0 = (D.rim ?? D.extent) * scale + (look === "pebble" && s.count > 6 ? 66 : 8), // around the name that grows out of the pebble
+           font = '600 12.5px "Segoe UI"';
+        const tags = s.tags.filter((t) => !(look === "pebble" && t.on)).map((t) => { // the marked one's name has grown out of the pebble there
+          const name = nameless ? t.name : undefined, wide = Math.min(TAG, textW(t.text, font) + (name ? textW(name, font) + 8 : 0) + 20), [dx, dy] = pol(1, t.angle);
+          const x = cx + dx * r0 + (dx * wide) / 2, y = cy + dy * r0 + dy * 13;
+          return { text: t.text, name, on: t.on, x: clamp(x, wide / 2 + 6, Math.max(wide / 2 + 6, root.clientWidth - wide / 2 - 6)), y: clamp(y, 18, h - 18) };
+        });
+        const above = cy - out - 46 - (tags.length ? 30 : 0);
+        setSearch({ ...s, tags, x: clamp(cx, 190, Math.max(190, root.clientWidth - 190)), y: above > 6 ? above : Math.min(h - 52, cy + out + (tags.length ? 30 : 0)) });
       },
       onProblem: (text) => {
         if (!text) return setProblem(null);
@@ -89,6 +102,7 @@ export function LookOverlay({ look, cfg, cfgError }: { look: LookId; cfg: Config
           <Search size={15} aria-hidden="true" /><b>{search.text}</b><span>{!search.count ? "Nothing found" : search.where.length ? `in ${search.where.join(" › ")}` : search.count === 1 ? "1 found" : `${search.count === CAPACITY ? "first " : ""}${search.count} found`}</span>
         </div>
       )}
+      {search?.tags.map((t, i) => <div key={i} className="overlay-tag" aria-hidden="true" data-on={t.on || undefined} style={{ left: t.x, top: t.y, maxWidth: TAG }}>{t.name && <b>{t.name}</b>}<span>{t.text}</span></div>)}
       {problem && <div className="overlay-problem" role="alert" style={{ left: problem.x, ...(problem.below ? { top: problem.y } : { bottom: problem.y }) }}>{problem.text}</div>}
       {shown && cfgError && <div className="overlay-warn">Config problem: {cfgError}</div>}
     </div>
