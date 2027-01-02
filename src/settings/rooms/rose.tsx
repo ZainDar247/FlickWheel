@@ -3,6 +3,7 @@ import type { NodeT } from "../../lib/types";
 import { clamp, cut, f1, pol, TAU } from "../../looks/kit";
 import { GLASS, glassOf } from "../../looks/palette";
 import { box, does, Ic, Icons, item, Keys, Kinds, label, MICE, MoreSheet, Name, part, Plain, plural, Saving, SvgSym, Sym, SWITCHES, Target, Todo, useDial, useDrag, useMenu, useOptions, usePlace, type Menu, type Options, type Place, type RoomProps } from "./kit";
+import { needsTarget } from "../../lib/checks";
 
 const at = (r: number, a: number) => pol(r, a).map(f1).join(" ");
 const glass = (m: Menu, n: NodeT, on: boolean, day: boolean) => { const g = n.color && CSS.supports("color", n.color) ? n.color : glassOf(m.menu, n.id); return on ? `oklch(from ${g} .83 c h)` : day ? `oklch(from ${g} .68 calc(c * .6) h)` : `oklch(from ${g} .37 calc(c * .72) h)`; };
@@ -53,7 +54,7 @@ function Wall({ m, o }: { m: Menu; o: Options }) {
             <svg className="shard" viewBox="0 0 100 78" key={n.id} aria-hidden="true"><path className="gl" fill={glass(m, n, true, day)} d="M6 30L34 4L78 10L96 44L70 74L22 68Z" /><path className="cm" d="M34 4L44 40L96 44M44 40L22 68M44 40L70 74" /><g transform="translate(50 39)"><SvgSym n={n} size={32} sw={2} /></g></svg>
             <label className="fl">Name<Name m={m} /></label><Todo m={m} />
             {n.children ? <p>{n.children.length ? `A window of its own with ${plural(n.children.length, "pane")}.` : "A new window. Drop panes into it, or add one."}</p>
-              : <><div className="kds" role="radiogroup" aria-label="What it opens"><Kinds m={m}>{(k) => <Ic name={k.icon} />}</Kinds></div>{n.action?.type !== "settings" && <div className="fl">{does(n)}<Target m={m} /></div>}</>}
+              : <><div className="kds" role="radiogroup" aria-label="What it opens"><Kinds m={m}>{(k) => <Ic name={k.icon} />}</Kinds></div>{needsTarget(n) && <div className="fl">{does(n)}<Target m={m} /></div>}</>}
             <div className="pal" role="group" aria-label="Glass">{GLASS.map(([h, c], i) => { const hex = HEX[i]; return <button type="button" key={i} aria-label={`Glass ${i + 1}`} aria-pressed={n.color === hex} style={{ background: `linear-gradient(135deg, oklch(.84 ${c} ${h}) 48%, oklch(.66 ${c} ${h}) 52%)` }} onClick={() => m.patch({ color: n.color === hex ? undefined : hex })} />; })}</div>
             <div className="icos" role="group" aria-label="Icon"><Icons m={m} size={18} /></div>
             <div className="ac"><button type="button" onClick={() => m.move(-1)}>Earlier</button><button type="button" onClick={() => m.move(1)}>Later</button><button type="button" onClick={m.copy}>Copy</button>{m.parent && <button type="button" onClick={m.out}>Move out</button>}<button type="button" onClick={m.remove}>Delete</button><button type="button" onClick={() => m.setMore(true)}>All options</button></div>

@@ -24,6 +24,21 @@ public static class ImageLoader
         return $"data:{mime};base64,{Convert.ToBase64String(File.ReadAllBytes(path))}";
     }
 
+    /// <summary>Store a PNG that was made, not picked, like <see cref="Import"/> does.</summary>
+    public static string Keep(byte[] png, string name, string configDir)
+    {
+        var bad = Path.GetInvalidFileNameChars();
+        var stem = new string([.. name.Where(c => !bad.Contains(c)).Take(60)]).Trim(' ', '.');
+        var dir = Directory.CreateTempSubdirectory("launcher-icon-").FullName;
+        try
+        {
+            var file = Path.Combine(dir, (stem.Length == 0 ? "app" : "app-" + stem) + ".png");
+            File.WriteAllBytes(file, png);
+            return Import(file, configDir);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
     /// <summary>A config value may be an absolute path or one relative to the config folder (e.g. "images/ssms.png").</summary>
     public static string Resolve(string path, string configDir) => Path.GetFullPath(path, configDir);
 

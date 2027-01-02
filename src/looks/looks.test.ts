@@ -9,7 +9,7 @@ import { cutBy, esc, iconShapes, near, sector, TAU, wrapBy } from "./kit";
 import css from "./looks.css?raw";
 import skins from "../settings/skins.css?raw";
 import { defaultFor, GROUPS, OPTIONS, optionsFor, resolveCustom } from "./options";
-import { colourOf, feltOf, inkOn, paintOf } from "./palette";
+import { colourOf, inkOn, paintOf } from "./palette";
 import { hull, thru, wrapPoints } from "./kit";
 
 const url = (id: string, u = "https://www.example.com/x"): NodeT => ({ id, action: { type: "url", url: u } });
@@ -18,7 +18,7 @@ describe("choosing a look", () => {
   it("is quiet unless the user picked another one that exists", () => {
     expect(LOOKS[0].id).toBe("quiet");
     expect(buildTheme().look).toBe("quiet");
-    expect(buildTheme({ look: "classic" as never }).look).toBe("quiet"); // it is gone; whoever used it gets the default
+    for (const gone of ["classic", "pond", "draft", "stitch"]) expect(buildTheme({ look: gone, settingsLook: gone } as never)).toMatchObject({ look: "quiet", settingsLook: "quiet" }); // whoever used one gets the default
     expect(getLook("nope").id).toBe("quiet");
     expect(getLook("Fan").id).toBe("fan");
   });
@@ -130,8 +130,8 @@ describe("shapes of the newer looks", () => {
     expect(wrapPoints([[0, 0], [10, 0], [10, 10], [0, 10], [5, 5]]).match(/[ML]/g)).toHaveLength(4); // what is inside doesn't count
     expect(thru([[0, 0], [10, 5], [20, 0]])).toMatch(/20\.00 0\.00$/);
   });
-  it("neighbours in a level never have the same paint or felt", () => {
+  it("neighbours in a level never have the same paint", () => {
     const menu = Array.from({ length: 12 }, (_, i) => url("n" + i));
-    for (let i = 1; i < 12; i++) { expect(paintOf(menu, "n" + i)).not.toBe(paintOf(menu, "n" + (i - 1))); expect(feltOf(menu, "n" + i)).not.toBe(feltOf(menu, "n" + (i - 1))); }
+    for (let i = 1; i < 12; i++) { expect(paintOf(menu, "n" + i)).not.toBe(paintOf(menu, "n" + (i - 1))); }
   });
 });

@@ -12,7 +12,7 @@ No digging through the Start menu, the desktop or folders in folders.
 
 - **Everything in one place:** apps, files, folders, websites, remote desktops and commands
 - **Folders inside the ring,** as many and as deep as you like
-- **Seventeen looks,** each with its own colours, sizes, text and effects to change
+- **Fourteen looks,** each with its own colours, sizes, text and effects to change
 - **Your menu stays on your PC.** It is an ordinary file, and the last 100 versions you saved can be brought back
 
 **New here?** Install it, press **Ctrl+Shift+Z**, and point. The [short guides with videos](docs/HOWTO.md) show the rest; they are also
@@ -33,10 +33,11 @@ Everything can be set up in the Settings window, or from the command line with `
   so the app underneath never receives your `Ctrl+Shift+Z` (or your middle-click).
 - **Hover = select.** A slice fires after a short, configurable dwell (default 300 ms). Clicking a slice fires it instantly.
 - **The pointer can't leave the menu:** selection depends on the *angle* from the centre, so every direction maps to a slice.
-- **Looks:** Quiet (the default), Detent, Headline, Fan, Ferro, Pebble, Rose, Departures, Quest, Riot, Astrolabe, Umbra, Patch, Pond, Draft, Mobile or Stitch. Switch any time in Settings > Appearance, and change the colours, sizes, text and effects of each.
+- **Looks:** Quiet (the default), Detent, Headline, Fan, Ferro, Pebble, Rose, Departures, Quest, Riot, Astrolabe, Umbra, Patch or Mobile. Switch any time in Settings > Appearance, and change the colours, sizes, text and effects of each.
 - **Layers:** a folder slice opens the next ring and re-centres the cursor. The centre (or `Backspace`) goes back.
 - **Close:** click the centre of the first ring, press `Esc`, or let an action finish — the menu closes itself.
-- **Keyboard:** `←`/`↑` `→`/`↓`/`Tab` move around the ring, `Enter` selects, `Backspace` goes back.
+- **Flick:** keep the trigger down, move to an item and let go.
+- **Keyboard:** type to search the whole menu; `←`/`↑` `→`/`↓`/`Tab` move around the ring, `Enter` selects, `Backspace` goes back.
 - **No limits:** unlimited items and depth. A crowded ring paginates itself with a "More" slice.
 - **Per-slice look:** icon, emoji, image, text, or icon/image + text; optional colour per slice.
 - **See-through:** the ring floats over your live desktop, and clicks can't leak through to the apps underneath.
@@ -91,7 +92,8 @@ Installed copies offer the newest [release](https://github.com/ZainDar247/FlickW
 release tagged `v` plus the version (`v0.2.0`) with `FlickWheel-setup.exe` from `dist` attached. To change the app's name, command or icon, see [brand/README.md](brand/README.md).
 For a silent install use `/VERYSILENT`, with `/DIR="folder"` and `/TASKS="desktopicon,startup"` if you want them.
 
-On first launch a starter menu is written and the Settings window opens. The app then lives in the tray.
+On first launch three short steps make a ring from the apps, folders, websites and remote desktops of that PC; skipping them gives a
+small starter menu. Nobody who already has a menu sees them. The app then lives in the tray.
 If the foreground window is an *elevated* (run-as-administrator) program, Windows doesn't let a normal app's hooks
 see its keys — run FlickWheel as administrator if you need the trigger to work over those.
 
@@ -129,6 +131,7 @@ aborts the action with a clear error instead of launching something half-formed.
 { "type": "run",      "command": "wt.exe", "args": [], "cwd": "...", "hidden": false }
 { "type": "url",      "url": "https://github.com" }
 { "type": "settings" }
+{ "type": "close-stuck" }                                                            // asks before it ends a frozen program
 ```
 
 A node with `children` is a sub-menu; a node with an `action` runs it. See [`config.example.json`](config.example.json); new users start with

@@ -1,6 +1,7 @@
 /** Astrolabe: one screen. The whole menu is a star map, every folder its own constellation, and the options are dials below it. */
 import { arc, cut, f1, lerp, pol, rnd, TAU } from "../../looks/kit";
 import { does, Ic, Icons, item, Keys, Kinds, label, MICE, MoreSheet, Name, Plain, plural, Saving, Sym, SWITCHES, Target, Todo, useDial, useDrag, useMenu, useOptions, usePlace, type Menu, type Options, type Place, type RoomProps } from "./kit";
+import { needsTarget } from "../../lib/checks";
 import { pathTo } from "../../lib/treeOps";
 import { apart, orbit, unfold } from "./starmap";
 
@@ -36,7 +37,7 @@ function Plate({ m }: { m: Menu }) {
         <>
           <div className="med"><Sym n={n} size={30} sw={1.5} /></div><Name m={m} /><Todo m={m} />
           {n.children ? <><p>A constellation of {plural(n.children.length, "star")}.</p><button type="button" className="ad2" onClick={() => m.add(false, n.id)}>Add a star to it</button></>
-            : <><div className="kds" role="radiogroup" aria-label="What it opens"><Kinds m={m}>{(k) => <Ic name={k.icon} sw={1.6} />}</Kinds></div>{n.action?.type !== "settings" && <div className="tg">{does(n)}<Target m={m} /></div>}</>}
+            : <><div className="kds" role="radiogroup" aria-label="What it opens"><Kinds m={m}>{(k) => <Ic name={k.icon} sw={1.6} />}</Kinds></div>{needsTarget(n) && <div className="tg">{does(n)}<Target m={m} /></div>}</>}
           <div className="icos" role="group" aria-label="Icon"><Icons m={m} size={18} /></div>
           <div className="ac"><button type="button" title="One place earlier" onClick={() => m.move(-1)}><Ic name="RotateCcw" size={15} sw={2} />Back</button><button type="button" title="One place later" onClick={() => m.move(1)}>On<Ic name="RotateCw" size={15} sw={2} /></button><button type="button" onClick={m.copy}>Copy</button>{m.parent && <button type="button" onClick={m.out}>Move out</button>}<button type="button" onClick={m.remove}>Delete</button><button type="button" onClick={() => m.setMore(true)}>All options</button></div>
         </>

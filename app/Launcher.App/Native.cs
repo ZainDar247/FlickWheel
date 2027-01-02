@@ -35,6 +35,13 @@ internal static class Native
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(nint hWnd, out uint pid);
     [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool attach);
 
+    private const uint WM_NULL = 0, SMTO_ABORTIFHUNG = 2;
+    [DllImport("user32.dll")] private static extern nint SendMessageTimeout(nint hWnd, uint msg, nint w, nint l, uint flags, uint ms, out nint result);
+
+    /// <summary>INPUT with a KEYBDINPUT in it, as 64-bit Windows lays it out.</summary>
+    [StructLayout(LayoutKind.Explicit, Size = 40)] private struct KeyInput { [FieldOffset(0)] public uint Type; [FieldOffset(8)] public ushort Vk; [FieldOffset(12)] public uint Flags; }
+    [DllImport("user32.dll")] private static extern uint SendInput(uint count, KeyInput[] inputs, int size);
+
     [DllImport("user32.dll")] public static extern nint MonitorFromPoint(POINT pt, uint flags);
     [DllImport("shcore.dll")] public static extern int GetDpiForMonitor(nint monitor, int dpiType, out uint dpiX, out uint dpiY);
 
@@ -87,7 +94,9 @@ internal static class Native
 
     /// <summary>
     /// A background process may not take the foreground; attaching to the current foreground
-    /// thread's input queue is the standard way to get the menu focused for keyboard control.
+    /// thread's input queue is the standard way to get the menu focused for keyboard control. A program that has
+    /// frozen would make us wait until it recovers, so it is asked for a sign of life first. Without one we press a key
+    /// that means nothing (0xE8 is unassigned): whoever made the last input may take the foreground.
     /// </summary>
     public static void ForceForeground(nint hwnd)
     {
@@ -95,6 +104,12 @@ internal static class Native
         var fgThread = fg == 0 ? 0 : GetWindowThreadProcessId(fg, out _);
         var me = GetCurrentThreadId();
         var attach = fgThread != 0 && fgThread != me;
+        if (attach && SendMessageTimeout(fg, WM_NULL, 0, 0, SMTO_ABORTIFHUNG, 80, out _) == 0)
+        {
+            attach = false;
+            KeyInput[] nothing = [new() { Type = 1, Vk = 0xE8 }, new() { Type = 1, Vk = 0xE8, Flags = 2 }];
+            SendInput(2, nothing, Marshal.SizeOf<KeyInput>());
+        }
         if (attach) AttachThreadInput(me, fgThread, true);
         SetForegroundWindow(hwnd);
         BringWindowToTop(hwnd);

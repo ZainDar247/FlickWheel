@@ -52,6 +52,6 @@ export function resolveCustom(theme: Partial<ThemeConfig> | undefined, look: Loo
 export const FAMILIES: Record<string, string> = {
   segoe: "'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif", barlow: "'Barlow Semi',sans-serif", archivo: "Archivo,sans-serif",
   bricolage: "Bricolage,sans-serif", rubik: "Rubik,sans-serif", georgia: "Georgia,serif", consolas: "Consolas,monospace",
-  grenze: "Grenze,serif", jersey: "Jersey,monospace", marcellus: "Marcellus,serif", redhat: "'Red Hat',sans-serif", b612: "B612,sans-serif", kaisei: "Kaisei,serif",
-  sharetech: "'Share Tech',monospace", jost: "Jost,sans-serif", grandstander: "Grandstander,sans-serif",
+  grenze: "Grenze,serif", jersey: "Jersey,monospace", marcellus: "Marcellus,serif", redhat: "'Red Hat',sans-serif", b612: "B612,sans-serif",
+  jost: "Jost,sans-serif",
 };

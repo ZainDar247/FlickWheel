@@ -10,6 +10,7 @@ internal sealed class WindowsDesktop(
     Func<TriggerService> triggers,
     Func<OverlayController> overlay,
     Func<SettingsController> settings,
+    Action<string> say,
     Action restart,
     Action quit) : IDesktop
 {
@@ -18,6 +19,8 @@ internal sealed class WindowsDesktop(
     public Task RunAsync(Prepared action) => Task.Run(() => ActionRunner.Run(action));
 
     public Task OpenSettingsAsync() => OnUi(() => { overlay().Close(publish: false); settings().Open(); });
+
+    public Task CloseStuckAsync() => OnUi(() => _ = StuckPrograms.AskAsync(say));
 
     public Task CloseOverlayAsync() => OnUi(() => overlay().Close(publish: false)); // the API layer publishes menu:close
 
@@ -28,6 +31,12 @@ internal sealed class WindowsDesktop(
     public Task WarpCursorAsync(double x, double y) => OnUi(() => overlay().Warp(x, y));
 
     public Task OpenConfigDirAsync() => Task.Run(() => ActionRunner.Run(new OpenPrepared(store.Dir)));
+
+    public Task<IReadOnlyList<InstalledApp>> InstalledAppsAsync() => InstalledApps.ListAsync();
+
+    public Task<IReadOnlyList<string>> DefaultAppsAsync() => InstalledApps.DefaultsAsync();
+
+    public Task<byte[]?> AppIconAsync(string path) => InstalledApps.IconAsync(path);
 
     public Task<bool> GetAutostartAsync() => Task.Run(() => Autostart.IsEnabled(Environment.ProcessPath!));
 
@@ -52,6 +61,23 @@ internal sealed class WindowsDesktop(
                 var owner = settings().Form;
                 var result = owner is { IsDisposed: false } ? dlg.ShowDialog(owner) : dlg.ShowDialog();
                 tcs.SetResult(result == DialogResult.OK ? dlg.FileName : null);
+            }
+            catch (Exception e) { tcs.SetException(e); }
+        });
+        return tcs.Task;
+    }
+
+    public Task<string?> PickFolderAsync(string title)
+    {
+        var tcs = new TaskCompletionSource<string?>();
+        ui.BeginInvoke(() =>
+        {
+            try
+            {
+                using var dlg = new FolderBrowserDialog { Description = title, UseDescriptionForTitle = true, ShowNewFolderButton = false };
+                var owner = settings().Form;
+                var result = owner is { IsDisposed: false } ? dlg.ShowDialog(owner) : dlg.ShowDialog();
+                tcs.SetResult(result == DialogResult.OK ? dlg.SelectedPath : null);
             }
             catch (Exception e) { tcs.SetException(e); }
         });

@@ -21,6 +21,7 @@ html[data-view="overlay"][data-mock] body { background: linear-gradient(135deg, 
 .overlay-error, .overlay-warn { position: fixed; left: 50%; transform: translateX(-50%); padding: 8px 14px; border-radius: 8px; font-size: 13px; }
 .overlay-error { top: 20px; background: #3b1219; color: #ffb3b3; }
 .overlay-problem { position: fixed; transform: translateX(-50%); width: max-content; max-width: min(440px, 90vw); padding: 10px 14px; border-radius: 8px; background: #3b1219; color: #ffd0d0; font-size: 13.5px; line-height: 1.4; box-shadow: 0 6px 20px rgba(0,0,0,.4); overflow-wrap: anywhere; }
+.overlay-search { pointer-events: none; position: fixed; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; max-width: 370px; height: 38px; padding: 0 15px 0 12px; border-radius: 99px; background: #1b1d22; color: #fff; font-size: 14px; white-space: nowrap; box-shadow: 0 0 0 1px #ffffff26, 0 6px 20px rgba(0,0,0,.4); } .overlay-search b { font-weight: 600; white-space: pre; overflow: hidden; text-overflow: ellipsis; } .overlay-search span { color: #b9bdc6; font-size: 13px; overflow: hidden; text-overflow: ellipsis; } .overlay-search svg { flex: none; color: #b9bdc6; } .overlay-search[data-none] span { color: #ffb3a8; }
 .overlay-warn { bottom: 20px; background: #3b2c12; color: #ffd9a0; }
 
 /* ring motion (ported from the PSW wheel): eased open, hovered slice slides outward, dwell fill sweeps out */
@@ -120,3 +121,9 @@ body.dragging-row, body.dragging-row * { cursor: grabbing !important; user-selec
 .tree-row.drop-before::after { top: -1px; } .tree-row.drop-after::after { bottom: -1px; }
 .tree-row.drop-into { background: color-mix(in srgb, var(--accent) 22%, transparent); outline: 2px solid var(--accent); outline-offset: -2px; }
 .row.between { justify-content: space-between; } .trigger-card { margin-bottom: 12px; } .trigger-card h4 { margin: 0 0 8px; }
+
+/* ---------- installed apps ---------- */
+.help.apps { width: min(470px, calc(100vw - 48px)); height: min(600px, calc(100vh - 40px)); } .help.apps .guide-search { flex: none; max-width: none; margin: 0 18px 10px; } .help.apps .guide-search input { width: 100%; }
+.app-list { flex: 1; min-height: 0; overflow: auto; padding: 0 10px 12px; } .app-list p { margin: 10px 8px; }
+.app-list button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 6px 10px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; } .app-list button:hover { background: var(--panel2); } .app-list button[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+.app-icon { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 6px; color: var(--muted); font-weight: 600; } .app-icon img { width: 30px; height: 30px; object-fit: contain; }

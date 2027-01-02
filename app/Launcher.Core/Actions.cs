@@ -14,6 +14,8 @@ public sealed record TerminalPrepared(string CommandLine, string Shell, bool Kee
 
 public sealed record SettingsPrepared : Prepared;
 
+public sealed record CloseStuckPrepared : Prepared;
+
 public static class ActionPreparer
 {
     public static Prepared Prepare(MenuAction action, Func<string, string?> env)
@@ -27,6 +29,7 @@ public static class ActionPreparer
             RunAction { Terminal: true } a => new TerminalPrepared(Ex(a.Command), a.Shell, a.KeepOpen, a.Cwd is null ? null : Ex(a.Cwd)),
             RunAction a => new SpawnPrepared(Ex(a.Command), a.Args.Select(Ex).ToList(), a.Cwd is null ? null : Ex(a.Cwd), a.Hidden),
             SettingsAction => new SettingsPrepared(),
+            CloseStuckAction => new CloseStuckPrepared(),
             _ => throw new LauncherException($"unsupported action {action.GetType().Name}"),
         };
     }
@@ -54,13 +57,14 @@ public static class ActionRunner
         return psi;
     }
 
-    /// <summary>Perform the side effect. <see cref="SettingsPrepared"/> is the host's job, not ours.</summary>
+    /// <summary>Perform the side effect. <see cref="SettingsPrepared"/> and <see cref="CloseStuckPrepared"/> are the host's job, not ours.</summary>
     public static void Run(Prepared p)
     {
         switch (p)
         {
             case OpenPrepared o:
                 if (string.IsNullOrWhiteSpace(o.Target)) throw new LauncherException("nothing to open (empty path)");
+                o = o with { Target = MovedPath.Find(o.Target) };
                 try
                 {
                     // an .exe is started detached (no console, own process group) so closing a terminal never kills it
@@ -72,7 +76,7 @@ public static class ActionRunner
 
             case SpawnPrepared s:
                 if (string.IsNullOrWhiteSpace(s.Program)) throw new LauncherException("no program to run (empty command)");
-                var psi = new ProcessStartInfo(s.Program)
+                var psi = new ProcessStartInfo(MovedPath.Find(s.Program))
                 {
                     UseShellExecute = false,
                     CreateNoWindow = s.Hidden,
@@ -90,7 +94,7 @@ public static class ActionRunner
                 catch (Exception e) { throw new LauncherException($"could not open {tpsi.FileName}: {e.Message}"); }
                 break;
 
-            case SettingsPrepared:
+            case SettingsPrepared or CloseStuckPrepared:
                 break;
         }
     }

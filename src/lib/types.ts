@@ -10,7 +10,8 @@ export type ActionT =
   | { type: "rdp"; file: string; args?: string[] }
   | { type: "run"; command: string; args?: string[]; cwd?: string; hidden?: boolean; terminal?: boolean; shell?: Shell; keepOpen?: boolean }
   | { type: "url"; url: string }
-  | { type: "settings" };
+  | { type: "settings" }
+  | { type: "close-stuck" };
 export type ActionType = ActionT["type"];
 export type Shell = "powershell" | "pwsh" | "cmd";
 export const ACTION_TYPES: { type: ActionType; label: string; hint: string }[] = [
@@ -19,6 +20,7 @@ export const ACTION_TYPES: { type: ActionType; label: string; hint: string }[] =
   { type: "rdp", label: "Remote desktop", hint: "Connects with an .rdp file." },
   { type: "run", label: "Program or command", hint: "Starts a program with arguments, or runs a command in a terminal." },
   { type: "settings", label: "These settings", hint: "Opens this window." },
+  { type: "close-stuck", label: "Close a stuck program", hint: "Finds programs that stopped responding and asks whether to close them. Anything not saved in them is lost." },
 ];
 
 export interface NodeT {
@@ -124,6 +126,7 @@ const ActionSchema = z.discriminatedUnion("type", [
   }),
   z.looseObject({ type: z.literal("url"), url: z.string() }),
   z.looseObject({ type: z.literal("settings") }),
+  z.looseObject({ type: z.literal("close-stuck") }),
 ]);
 
 const NodeSchema: z.ZodType<NodeT> = z.lazy(() =>

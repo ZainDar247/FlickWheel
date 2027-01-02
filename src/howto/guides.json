@@ -2,13 +2,13 @@
   {
     "id": "first-steps", "title": "Open the ring and choose something", "tab": "trigger", "also": ["menu", "behavior"], "words": "start begin ring open use close back shortcut",
     "summary": "The basics: open the ring, pick an item, go into a folder and back.",
-    "steps": ["Press Ctrl+Shift+Z anywhere. The ring opens around the pointer.", "Move towards an item. The middle tells you what it does.", "Rest on a folder, or click it, and its contents open.", "Click the middle to go back.", "Rest on an item, or click it, and it opens. Esc closes the ring without choosing."],
+    "steps": ["Press Ctrl+Shift+Z anywhere. The ring opens around the pointer.", "Move towards an item. The middle tells you what it does.", "Rest on a folder, or click it, and its contents open.", "Click the middle to go back.", "Rest on an item, or click it, and it opens. Or type part of its name and press Enter. Esc closes the ring without choosing."],
     "commands": ["{{command}} app menu"]
   },
   {
-    "id": "add-app", "title": "Add a program, file or folder", "tab": "menu", "words": "item app exe document shortcut open path new",
+    "id": "add-app", "title": "Add a program, file or folder", "tab": "menu", "words": "item app exe document shortcut open path new installed start menu store icon program",
     "summary": "Put anything that is on your PC in the ring.",
-    "steps": ["In Menu, press Item.", "Give it a name.", "Keep “File, folder or app”, then press Browse and pick it. You can also paste a path, which is how you add a folder.", "Press Save. It is in the ring at once."],
+    "steps": ["In Menu, press Item.", "Give it a name.", "Keep “File, folder or app”, then press Apps and choose the program; it brings its own icon. For a file press Browse, and for a folder paste its path.", "Press Save. It is in the ring at once."],
     "commands": ["{{command}} add item --label \"Projects\" --path C:\\Projects --icon Folder"]
   },
   {
@@ -61,8 +61,8 @@
     "commands": ["{{command}} trigger set 1 --key \"Ctrl+Alt+Space\"", "{{command}} trigger add --mouse middle"]
   },
   {
-    "id": "looks", "title": "Change how the ring looks", "tab": "appearance", "words": "theme quiet detent headline fan ferro pebble rose departures quest riot astrolabe umbra patch pond draft mobile stitch design size dark light color",
-    "summary": "Seventeen looks, light or dark, in the size you like.",
+    "id": "looks", "title": "Change how the ring looks", "tab": "appearance", "words": "theme quiet detent headline fan ferro pebble rose departures quest riot astrolabe umbra patch mobile design size dark light color",
+    "summary": "Fourteen looks, light or dark, in the size you like.",
     "steps": ["Go to Appearance. The looks are on the left.", "Click one and try it in the preview.", "Choose light or dark.", "Drag Overall size until it suits you.", "Press Save."],
     "commands": ["{{command}} theme looks", "{{command}} theme detent", "{{command}} theme set --mode dark --scale 90"]
   },

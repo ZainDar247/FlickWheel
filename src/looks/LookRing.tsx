@@ -5,7 +5,6 @@ import { resolveBehavior, resolveTheme, type Config } from "../lib/types";
 import { astrolabe } from "./astrolabe";
 import { departures } from "./departures";
 import { detent } from "./detent";
-import { draft } from "./draft";
 import { Engine, type EngineOptions, type Look } from "./engine";
 import { fan } from "./fan";
 import { ferro } from "./ferro";
@@ -16,21 +15,19 @@ import { inkOn, plain } from "./palette";
 import { FAMILIES, resolveCustom, type Custom } from "./options";
 import { patch } from "./patch";
 import { pebble } from "./pebble";
-import { pond } from "./pond";
 import { quest } from "./quest";
 import { quiet } from "./quiet";
 import { riot } from "./riot";
 import { rose } from "./rose";
-import { stitch } from "./stitch";
 import { umbra } from "./umbra";
 import "./looks.css";
 
-const MAKE: Record<LookId, Look> = { quiet, detent, headline, fan, ferro, pebble, rose, departures, quest, riot, astrolabe, umbra, patch, pond, draft, mobile, stitch };
+const MAKE: Record<LookId, Look> = { quiet, detent, headline, fan, ferro, pebble, rose, departures, quest, riot, astrolabe, umbra, patch, mobile };
 /** Loaded before the first use: names are measured to fit, and a typeface that arrives later would change them. */
 const FONTS: Partial<Record<LookId, string[]>> = {
   detent: ["500 13px 'Barlow Semi'", "600 19px 'Barlow Semi'"], headline: ["800 40px Archivo", "600 13px Archivo"], fan: ["600 14px Bricolage"], ferro: ["500 12px Rubik", "600 18px Rubik"],
   rose: ["500 15px Grenze", "500 23px Gotisch"], departures: ["500 13px 'Barlow Semi'", "600 28px 'Barlow Semi'"], quest: ["400 19px Jersey"], riot: ["800 14px Archivo"], astrolabe: ["400 14px Marcellus"],
-  umbra: ["600 12px 'Red Hat'"], patch: ["400 12px B612", "700 15px B612"], pond: ["500 12px Kaisei", "700 15px Kaisei"], draft: ["400 13px 'Share Tech'"], mobile: ["600 13px Jost"], stitch: ["700 12px Grandstander"],
+  umbra: ["600 12px 'Red Hat'"], patch: ["400 12px B612", "700 15px B612"], mobile: ["600 13px Jost"],
 };
 
 /**
@@ -123,14 +120,14 @@ export function dress({ engine: e }: Ring, cfg: Config) {
   style(e.root, c);
   if (JSON.stringify(c) !== JSON.stringify(e.c)) {
     if (c.font !== e.c.font) loadFonts(e, { barlow: ["500 13px 'Barlow Semi'", "600 19px 'Barlow Semi'"], archivo: ["600 13px Archivo"], bricolage: ["600 14px Bricolage"], rubik: ["500 12px Rubik"], grenze: ["500 15px Grenze"], jersey: ["400 19px Jersey"], marcellus: ["400 14px Marcellus"],
-      redhat: ["600 12px 'Red Hat'"], b612: ["400 12px B612", "700 15px B612"], kaisei: ["500 12px Kaisei", "700 15px Kaisei"], sharetech: ["400 13px 'Share Tech'"], jost: ["600 13px Jost"], grandstander: ["700 12px Grandstander"] }[c.font] ?? []);
+      redhat: ["600 12px 'Red Hat'"], b612: ["400 12px B612", "700 15px B612"], jost: ["600 13px Jost"] }[c.font] ?? []);
     e.remake(c);
     e.refresh();
   }
 }
 
 /** Radius of the box a look is shown in, in Settings. */
-const BOX: Record<LookId, number> = { quiet: 184, detent: 220, headline: 196, fan: 303, ferro: 210, pebble: 168, rose: 208, departures: 228, quest: 210, riot: 218, astrolabe: 210, umbra: 212, patch: 212, pond: 212, draft: 212, mobile: 206, stitch: 212 };
+const BOX: Record<LookId, number> = { quiet: 184, detent: 220, headline: 196, fan: 303, ferro: 210, pebble: 168, rose: 208, departures: 228, quest: 210, riot: 218, astrolabe: 210, umbra: 212, patch: 212, mobile: 206 };
 
 /** The real ring with its real behaviour, in Settings. Nothing is opened: `onRun` hears what would have been. */
 export function LivePreview({ look, cfg, onRun, onShrunk }: { look: LookId; cfg: Config; onRun: (label: string) => void; onShrunk: (shrunk: boolean) => void }) {

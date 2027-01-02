@@ -25,7 +25,7 @@ The basics: open the ring, pick an item, go into a folder and back.
 2. Move towards an item. The middle tells you what it does.
 3. Rest on a folder, or click it, and its contents open.
 4. Click the middle to go back.
-5. Rest on an item, or click it, and it opens. Esc closes the ring without choosing.
+5. Rest on an item, or click it, and it opens. Or type part of its name and press Enter. Esc closes the ring without choosing.
 
 With the command line:
 
@@ -41,7 +41,7 @@ Put anything that is on your PC in the ring.
 
 1. In Menu, press Item.
 2. Give it a name.
-3. Keep “File, folder or app”, then press Browse and pick it. You can also paste a path, which is how you add a folder.
+3. Keep “File, folder or app”, then press Apps and choose the program; it brings its own icon. For a file press Browse, and for a folder paste its path.
 4. Press Save. It is in the ring at once.
 
 With the command line:
@@ -201,7 +201,7 @@ flick trigger add --mouse middle
 
 ## Change how the ring looks
 
-Seventeen looks, light or dark, in the size you like.
+Fourteen looks, light or dark, in the size you like.
 
 [![Watch: Change how the ring looks](../public/howto/looks.jpg)](../public/howto/looks.webm)
 

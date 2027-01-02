@@ -40,13 +40,22 @@ click-only. Only the direction from the centre counts, so you don't have to aim 
 hold folders. To go back, click the centre, and a crowded ring gets a More slice. How the ring looks and moves is up to
 you: see [Appearance](#appearance).
 
+**Flick.** Press the shortcut or mouse button and keep it down, move to an item, and let go: it opens. Rest on a folder on
+the way and it opens as well, so you can go on to what is inside. A short tap works as before, and letting go in the middle
+leaves the ring open.
+
+**Searching.** With the ring open, type part of a name. The ring then shows everything in your menu with that name, also from
+inside folders, and a label above it says which folder the marked item is in. Enter opens it, the arrow keys go to the next
+one, and when you have taken all letters away you are back where you were.
+
 **Closing.** Click the centre of the first ring, press Esc, or pick something.
 
 | Key, while the ring is open | What it does |
 |---|---|
 | Arrow keys, Tab | Move around the ring |
 | Enter, Space | Choose |
-| Backspace | Back one level |
+| Backspace | Back one level; while you search, it takes away a letter |
+| Letters | Search the whole menu |
 | Esc | Close |
 
 **What an item can do**
@@ -58,6 +67,7 @@ you: see [Appearance](#appearance).
 | `run` | Starts a program, or runs a command in a terminal window | `notepad.exe`, `npm run dev` |
 | `url` | Opens a website in your browser | `https://github.com` |
 | `settings` | Opens the Settings window | |
+| `close-stuck` | Finds programs that stopped responding and asks whether to close them | |
 
 **Behind the scenes.** Everything except "start with Windows" and your `.env` values is stored in one file,
 `config.json`. The Settings window and the `{{command}}` command both edit that file. When the app is running, `{{command}}` hands
@@ -85,6 +95,12 @@ npm run app
 ```
 
 If the PC has no Microsoft Edge WebView2 Runtime, the app installs it by itself the first time it starts.
+
+**The first time,** three short steps make a ring from what is on your PC: the apps you use (your browser and mail are ticked
+already), then folders, websites and a folder with remote desktop files, and then how you want to open the ring: a shortcut,
+mouse buttons, or several of them together. On the last step you can practise with the real ring; nothing opens while you do.
+Skip it, or close the window, and you get a small general menu instead. Who already has a menu, for example after an update,
+never sees these steps.
 
 The app starts in the tray and the Settings window opens. The command line tool, `{{command}}.exe`, is in the same folder as
 the app:
@@ -187,12 +203,13 @@ changes it tells you instead: **Revert** loads the outside version, **Save** rep
 | Edit the JSON, reset | `{{command}} config apply`, `{{command}} config reset --force` |
 | Open config folder | `{{command}} config open-folder` |
 | Undo | `{{command}} undo`, `{{command}} redo` |
-| Go back to an older save | `{{command}} backup` (in the window: **Save** in the Quest design, **Revisions** in Draft) |
+| Go back to an older save | `{{command}} backup` (in the window: **Save** in the Quest design) |
 | Tray: Settings, Hard refresh, Quit | `{{command}} app settings`, `{{command}} app restart`, `{{command}} app quit` |
 | Trigger the ring | `{{command}} app menu` |
 | The **?** guides | `{{command}} howto`, `{{command}} howto website`; add `--open` to watch the video in the window |
 
-The live preview is the one thing that only exists in the window, because it is a picture.
+Two things only exist in the window: the live preview, because it is a picture, and the list of installed apps. In PowerShell
+`Get-StartApps` shows that list; add one with `--path 'shell:AppsFolder\<AppID>'`.
 
 ### Rules that apply to every command
 
@@ -223,6 +240,7 @@ The live preview is the one thing that only exists in the window, because it is 
 {{command}} add item --label "Notes" --command notepad.exe --arg C:\notes.txt
 {{command}} add item --label "Dev server" --command "npm run dev" --terminal true --cwd C:\Projects\shop
 {{command}} add item --label "Settings" --type settings
+{{command}} add item --label "Close stuck program" --type close-stuck --icon OctagonX
 ```
 
 | Option | For | Meaning |
@@ -238,7 +256,7 @@ The live preview is the one thing that only exists in the window, because it is 
 | `--terminal true` | run | Run the command in a visible terminal window |
 | `--shell` | run in a terminal | `powershell` (default), `pwsh` or `cmd` |
 | `--keep-open false` | run in a terminal | Close the window when the command finishes |
-| `--type` | all | Name the kind yourself: `rdp`, `open`, `run`, `url`, `settings` |
+| `--type` | all | Name the kind yourself: `rdp`, `open`, `run`, `url`, `settings`, `close-stuck` |
 
 Where it goes: at the end of the top level, unless you add `--parent <folder-id>`, `--before <id>` or `--after <id>`.
 The id is made from the label; choose your own with `--id`.
@@ -334,10 +352,7 @@ The **look** is how the ring is drawn and how it moves. Change it whenever you l
 | `astrolabe` | A brass instrument. A pointer turns with you, and a window in the middle shows what is in a folder |
 | `umbra` | A plaster slab. Your pointer is the light, and every shadow turns away from it |
 | `patch` | A synthesizer panel: a springy cable plugs into what you point at |
-| `pond` | Lily pads on still water. A koi swims to your choice and a lotus opens under it |
-| `draft` | A blueprint that draws itself and measures the angle of your pointer |
 | `mobile` | A hanging sculpture that tips towards you; the shape you choose drops off |
-| `stitch` | Felt patches on linen. A needle sews around the item while you rest on it |
 
 The Settings window takes on the same look, each with its own layout. All looks from `pebble` on go further and have a way of working of
 their own:
@@ -352,10 +367,7 @@ their own:
 | `astrolabe` | Everything on one screen: the menu as a star map that unfolds the folder you choose, and the options as dials below it |
 | `umbra` | A plaster model with a courtyard for every folder. What stands up is on, and the length of a shadow is the time to rest |
 | `patch` | A rack on one screen: every folder is a module, and cables along the top show which item leads to which |
-| `pond` | A pond for every folder, joined by streams. A bamboo spout tips over at the time you rest |
-| `draft` | Drawings and a parts list. You pull the dimensions, and **Revisions** brings back earlier versions |
 | `mobile` | The menu hangs from the ceiling and keeps its balance. The folder you choose hangs out below |
-| `stitch` | A quilt with a block for every folder, and a zip, a tape measure and buttons for the options |
 
 In all of them you drag items to sort them or to put them in a folder, **All options** shows everything about an item, and
 the looks and `config.json` have a place of their own. Every other option is behind **Show every option** (or a link like it).
@@ -364,12 +376,12 @@ To give it another one, choose it under **Settings
 window** in the Appearance tab, or use `--settings-look`.
 
 **Back** is the centre of the ring: click it, or rest on it. Backspace and the right mouse
-button go back too. Typing a letter jumps to an item, 1 to 9 chooses one, and the mouse wheel turns the page when a level
+button go back too. Typing searches the whole menu, 1 to 9 chooses an item, and the mouse wheel turns the page when a level
 has more than 12 items.
 
 | Option | Values | Default |
 |---|---|---|
-| `--look` | quiet, detent, headline, fan, ferro, pebble, rose, departures, quest, riot, astrolabe, umbra, patch, pond, draft, mobile, stitch | quiet |
+| `--look` | quiet, detent, headline, fan, ferro, pebble, rose, departures, quest, riot, astrolabe, umbra, patch, mobile | quiet |
 | `--settings-look` | `same` (as the ring) or any look: the design of the Settings window | same |
 | `--mode` | dark, light: the ring and the Settings window | what suits the look |
 | `--scale` | 40 to 150 percent | 100 |
@@ -399,12 +411,12 @@ neon, contrast, paper and rose (`theme rose` is the look, `theme colours rose` t
 | Option | What it is | Values | Default | Looks |
 |---|---|---|---|---|
 | `ring` | Ring | a colour | from the look | all |
-| `centre` | Centre | a colour | from the look | all except ferro, pebble, quest, draft |
+| `centre` | Centre | a colour | from the look | all except ferro, pebble, quest |
 | `text` | Icons and text | a colour | from the look | all |
 | `accent` | Highlight | a colour | from the look | all |
 | `border` | Outline | a colour | from the look | all |
 | `dial` | Dial | a colour | from the look | detent |
-| `keys` | Buttons | a colour | from the look | detent, umbra, pond |
+| `keys` | Buttons | a colour | from the look | detent, umbra |
 | `vivid` | Colour strength | 0 to 200 percent | 100 | fan, rose |
 | `centreSize` | Centre size | 60 to 160 percent | 100 | all |
 | `ringWidth` | Ring width | 70 to 160 percent | 100 | all |
@@ -416,10 +428,10 @@ neon, contrast, paper and rose (`theme rose` is the look, `theme colours rose` t
 | `iconSize` | Icon size | 60 to 180 percent | 100 | all |
 | `iconStroke` | Icon line thickness | 50 to 200 percent | 100 | all |
 | `folderMarks` | Mark folders | true, false | true | all |
-| `font` | Typeface | look, segoe, barlow, archivo, bricolage, rubik, georgia, consolas, grenze, jersey, marcellus, redhat, b612, kaisei, sharetech, jost, grandstander | look | all |
+| `font` | Typeface | look, segoe, barlow, archivo, bricolage, rubik, georgia, consolas, grenze, jersey, marcellus, redhat, b612, jost | look | all |
 | `textSize` | Names | 70 to 180 percent | 100 | all except headline, pebble |
 | `centreText` | Text in the centre | 60 to 160 percent | 100 | all |
-| `weight` | Boldness of names | 300 to 800 | 400 (detent 500, fan 600, ferro 500, rose 500, departures 600, riot 800, umbra 600, pond 700, mobile 600, stitch 700) | all except headline, pebble, draft |
+| `weight` | Boldness of names | 300 to 800 | 400 (detent 500, fan 600, ferro 500, rose 500, departures 600, riot 800, umbra 600, mobile 600) | all except headline, pebble |
 | `capitals` | Names in capitals | true, false | false | all |
 | `details` | Say what an item does | true, false | true | all except fan |
 | `idle` | Centre at rest | time, date, nothing | time | headline, departures |
@@ -428,7 +440,7 @@ neon, contrast, paper and rose (`theme rose` is the look, `theme colours rose` t
 | `speed` | Animation speed | 40 to 250 percent | 100 | all |
 | `line` | Highlight line | 0 to 300 percent | 100 | all except detent, pebble, departures, quest, astrolabe |
 | `lamps` | Lamps around the edge | true, false | true | detent, departures, patch |
-| `ticks` | Marks on the dial | true, false | true | detent, astrolabe, pond, draft |
+| `ticks` | Marks on the dial | true, false | true | detent, astrolabe |
 | `pull` | Pull towards the pointer | 0 to 180 percent | 100 | ferro, mobile |
 | `shine` | Shine | 0 to 100 percent | 100 | ferro |
 

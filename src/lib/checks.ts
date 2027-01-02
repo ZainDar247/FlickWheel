@@ -47,9 +47,12 @@ export function missing(n: NodeT): string | null {
     case "rdp": return a.file.trim() ? null : "choose an .rdp file";
     case "run": return a.command.trim() ? null : a.terminal ? "enter a command" : "choose a program";
     case "url": return /^(https?:\/\/)?$/.test(a.url.trim()) ? "enter an address" : null;
-    case "settings": return null;
+    case "settings": case "close-stuck": return null;
   }
 }
+
+/** Kinds that work as they are: there is nothing to choose. */
+export const needsTarget = (n: NodeT) => n.action?.type !== "settings" && n.action?.type !== "close-stuck";
 
 export function unfinished(menu: NodeT[]): NodeT[] {
   return menu.flatMap((n) => [...(missing(n) ? [n] : []), ...(n.children ? unfinished(n.children) : [])]);

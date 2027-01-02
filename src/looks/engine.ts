@@ -8,6 +8,7 @@
 import { isFolder } from "../lib/menuState";
 import type { Behavior, NodeT } from "../lib/types";
 import type { LookId } from "../lib/looks";
+import { searchMenu, type Found } from "../lib/search";
 import { clamp, el, f1, lerp, angOf, Spring, TAU, motion } from "./kit";
 import { ADD, BACK, more, toItem, type Images, type RingItem } from "./items";
 import { FAMILIES, type Custom } from "./options";
@@ -59,6 +60,8 @@ export interface EngineOptions {
   onPick?(node: NodeT): void;
   /** Move the real pointer to the middle of the ring; false if it stays where it is. */
   warp?(x: number, y: number): boolean;
+  /** The user is searching (or no longer is): what was typed, how much was found, and the folders the marked item is in. */
+  onSearch?(s: { text: string; count: number; where: string[] } | null): void;
   /** Something didn't open (the reason), or that is over (null). */
   onProblem?(text: string | null): void;
   images?: Images;
@@ -69,7 +72,16 @@ export const CAPACITY = 12;
 const HURRY = 0.55; // px per ms: faster than this is passing by, not resting
 
 export class Engine {
-  menu: NodeT[] = [];
+  private whole: NodeT[] = [];
+  /** What was typed to search the whole menu. The looks then simply get a menu that consists of what was found. */
+  query = "";
+  private found: Found[] = [];
+  private from: { path: NodeT[]; page: number } = { path: [], page: 0 };
+  get menu(): NodeT[] { return this.query ? this.found.map((f) => f.node) : this.whole; }
+  set menu(m: NodeT[]) { this.whole = m; if (this.query) this.found = searchMenu(m, this.query, CAPACITY); }
+  /** The trigger that opened the ring is still pressed. */
+  held = false;
+  private openedAt = 0;
   behavior: Pick<Behavior, "dwellMs" | "activation" | "moveRing"> = { dwellMs: 300, activation: "hover", moveRing: false };
   mode: "dark" | "light" = "dark";
   size = 1;
@@ -241,6 +253,8 @@ export class Engine {
   openAt(x: number, y: number) {
     window.clearTimeout(this.timer);
     this.solved();
+    this.query = ""; this.o.onSearch?.(null);
+    this.held = false; this.openedAt = performance.now();
     Object.assign(this, { closing: false, isOpen: true, path: [], page: 0, hl: null, err: null, rest: 0, mx: x, my: y, source: "pointer", wasOut: false, dwellOff: false, armed: true, speed: 0, dx: 0, dy: 0 });
     this.g.style.display = "";
     this.place(x, y, true);
@@ -301,6 +315,8 @@ export class Engine {
     }
     this.dx = dx; this.dy = dy;
     const h = this.hit(dx, dy);
+    // while typing, a hand that touches the mouse doesn't take the mark off what was found
+    if (h === null && this.query && !this.path.length) { this.source = "keys"; return; }
     if (h !== null) this.wasOut = true;
     this.setHl(h);
   }
@@ -312,6 +328,7 @@ export class Engine {
     if (i !== null) this.solved();
     this.D.highlight(i, prev);
     this.say();
+    this.tellSearch();
   }
 
   private solved() { if (this.err !== null) { this.err = null; this.o.onProblem?.(null); } }
@@ -321,6 +338,42 @@ export class Engine {
     const it = this.hl === null ? undefined : this.items[this.hl];
     const text = it ? [it.label, it.sub].filter(Boolean).join(". ") : this.folder?.label ?? "";
     if (!this.embed && this.live.textContent !== text) this.live.textContent = text;
+  }
+
+  /** The trigger was let go. On an item that chooses it: press, move, let go. Right after the opening it was only a tap. */
+  letGo() {
+    const was = this.held;
+    this.held = false;
+    if (!was || !this.isOpen || this.closing || performance.now() - this.openedAt < 200) return;
+    if (this.source === "pointer" && this.armed && this.hl !== null) this.choose(this.hl, true);
+  }
+
+  // ---------------- searching ----------------
+  /** Show what has this in its name, wherever it is in the menu. Without text: back to where the search began. */
+  search(text: string) {
+    if (!this.query && text) this.from = { path: this.path, page: this.page };
+    const found = text ? searchMenu(this.whole, text, CAPACITY) : [];
+    this.query = text;
+    this.solved();
+    if (!text || found.length) {
+      this.found = found;
+      this.path = text ? [] : this.from.path; this.page = text ? 0 : this.from.page;
+      this.source = "keys";
+      this.rest = 0; this.wasOut = false; this.hl = null;
+      this.build();
+      this.D.open(this.now() - 1e4);
+      if (text) { this.hl = 0; this.D.highlight(0, null); }
+      this.say();
+    }
+    this.nothing = !!text && !found.length;
+    this.tellSearch();
+  }
+  /** Nothing has the text in its name; the ring still shows the last things that were found. */
+  private nothing = false;
+  private tellSearch() {
+    if (!this.query) return this.o.onSearch?.(null);
+    const id = this.hl === null ? undefined : this.items[this.hl]?.node?.id;
+    this.o.onSearch?.({ text: this.query, count: this.nothing ? 0 : this.found.length, where: this.path.length ? [] : this.found.find((f) => f.node.id === id)?.where ?? [] });
   }
 
   private press(x: number, y: number) {
@@ -434,7 +487,7 @@ export class Engine {
 
   key(e: KeyboardEvent) {
     if (!this.isOpen || this.closing || e.altKey || e.metaKey) return;
-    const n = this.items.length;
+    const n = this.items.length, typing = !!this.query && !this.path.length; // in a folder that was found, the keys work as usual
     const mv = (d: 1 | -1) => {
       e.preventDefault();
       this.source = "keys";
@@ -446,19 +499,21 @@ export class Engine {
       case "ArrowRight": case "ArrowDown": return mv(1);
       case "ArrowLeft": case "ArrowUp": return mv(-1);
       case "Tab": return mv(e.shiftKey ? -1 : 1);
-      case "Backspace": e.preventDefault(); this.source = "keys"; return this.back();
+      case "Backspace": if (typing) { e.preventDefault(); return this.search([...this.query].slice(0, -1).join("")); } e.preventDefault(); this.source = "keys"; return this.back();
       case "PageDown": e.preventDefault(); this.source = "keys"; return this.turn(1);
       case "PageUp": e.preventDefault(); this.source = "keys"; return this.turn(-1);
-      case "Enter": case " ": e.preventDefault(); this.source = "keys"; if (this.hl !== null) this.choose(this.hl, true); return;
+      case "Enter": case " ":
+        if (e.key === " " && typing) break;
+        e.preventDefault(); this.source = "keys";
+        if (typing && this.nothing) return;
+        if (this.hl !== null) this.choose(this.hl, true); return;
     }
     if (e.ctrlKey) return;
-    if (/^[1-9]$/.test(e.key) && +e.key <= n) { this.source = "keys"; this.setHl(+e.key - 1); return this.choose(+e.key - 1, true); }
+    if (!typing && /^[1-9]$/.test(e.key) && +e.key <= n) { this.source = "keys"; this.setHl(+e.key - 1); return this.choose(+e.key - 1, true); }
     if ([...e.key].length === 1) {
-      const k = e.key.toLowerCase(), from = this.hl ?? -1;
-      for (let j = 1; j <= n; j++) {
-        const i = (from + j) % n;
-        if (this.items[i].label.toLowerCase().startsWith(k)) { this.source = "keys"; return this.setHl(i); }
-      }
+      e.preventDefault();
+      if (this.query && !typing) { const { from } = this; this.query = ""; this.search(e.key); this.from = from; } // typing in a folder that was found starts over
+      else this.search(this.query + e.key);
     }
   }
 
@@ -466,7 +521,8 @@ export class Engine {
   private tick(now: number, dt: number, passed: number) {
     if (performance.now() - this.mt > 30) this.speed *= 0.6;
     const it = this.hl === null ? undefined : this.items[this.hl];
-    const resting = this.behavior.activation === "hover" && this.source === "pointer" && !this.closing && !this.o.onPick;
+    // with the trigger still pressed, folders open by resting on them also for those who click: no hand is free to do that
+    const resting = (this.behavior.activation === "hover" || (this.held && !!it?.folder)) && this.source === "pointer" && !this.closing && !this.o.onPick;
     // only a pointer that is (nearly) still counts as resting; a fast pass starts over
     if (it && resting && !this.dwellOff) {
       this.rest = this.speed > HURRY ? 0 : this.rest + passed;

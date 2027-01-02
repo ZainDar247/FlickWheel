@@ -22,6 +22,8 @@ public sealed class AppService(ConfigStore store, IDesktop desktop, EventBus bus
                 throw;
             }
             store.Save(json);
+            _practice = null;
+            _setUp = true;
         }
         finally { _saving.Release(); }
         bus.Publish("config:changed");
@@ -36,12 +38,67 @@ public sealed class AppService(ConfigStore store, IDesktop desktop, EventBus bus
         var prepared = ActionPreparer.Prepare(action, store.EnvLookup());
 
         if (prepared is SettingsPrepared) await desktop.OpenSettingsAsync();
+        else if (prepared is CloseStuckPrepared)
+        {
+            await CloseOverlayAsync(); // the question must not open behind the ring
+            await desktop.CloseStuckAsync();
+            return;
+        }
         else
         {
             await desktop.RunAsync(prepared);
             if (linger > TimeSpan.Zero) await Task.Delay(linger);
         }
         await CloseOverlayAsync();
+    }
+
+    // ---------------- first-time setup ----------------
+    private volatile bool _setUp;
+    private volatile string? _practice;
+
+    /// <summary>Somebody who never had a menu, and hasn't saved or skipped yet. Whoever updates has one, so they never get here.</summary>
+    public bool NeedsSetup => store.FirstRun && !_setUp;
+    public void SkipSetup() => _setUp = true;
+
+    /// <summary>The menu being put together in the setup, for the ring to show. Nothing is saved and nothing really opens.</summary>
+    public string? Practice => _practice;
+
+    public async Task PracticeAsync(string json)
+    {
+        if (!NeedsSetup) throw new LauncherException("the setup is already done");
+        await _saving.WaitAsync();
+        try
+        {
+            var config = ConfigParser.Parse(json);
+            try { await desktop.ApplyTriggerAsync(config); }
+            catch (LauncherException) { await desktop.ApplyTriggerAsync(store.Current); throw; }
+            _practice = json;
+        }
+        finally { _saving.Release(); }
+        bus.Publish("practice:changed");
+    }
+
+    /// <summary>The setup went to another step or was closed: the real menu and triggers again.</summary>
+    public async Task EndPracticeAsync()
+    {
+        await _saving.WaitAsync();
+        try
+        {
+            if (_practice is null) return;
+            _practice = null;
+            await desktop.ApplyTriggerAsync(store.Current);
+        }
+        finally { _saving.Release(); }
+        bus.Publish("practice:changed");
+    }
+
+    /// <summary>An item was chosen while practising: say which, open nothing.</summary>
+    public async Task PretendAsync(string id, TimeSpan linger)
+    {
+        var node = _practice is { } json ? ConfigParser.Parse(json).FindNode(id) : null;
+        await Task.Delay(linger);
+        await CloseOverlayAsync();
+        if (node is not null) bus.Publish("practice:chosen", new { label = node.Label ?? node.Id });
     }
 
     private string? _guide;

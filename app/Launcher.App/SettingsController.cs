@@ -4,7 +4,7 @@ using Microsoft.Web.WebView2.WinForms;
 namespace Launcher.App;
 
 /// <summary>The settings window. Created on demand and disposed when closed, so it costs no memory while you're not using it.</summary>
-internal sealed class SettingsController(Func<string> pageUrl, Icon icon, Action<string> say)
+internal sealed class SettingsController(Func<string> pageUrl, Icon icon, Action<string> say, Action closed)
 {
     private Form? _form;
 
@@ -31,7 +31,7 @@ internal sealed class SettingsController(Func<string> pageUrl, Icon icon, Action
             BackColor = Color.FromArgb(15, 17, 23),
         };
         form.Controls.Add(web);
-        form.FormClosed += (_, _) => { web.Dispose(); _form = null; };
+        form.FormClosed += (_, _) => { web.Dispose(); _form = null; closed(); };
         _form = form;
         form.Show();
         Raise(form);

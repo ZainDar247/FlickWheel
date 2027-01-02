@@ -37,16 +37,17 @@ internal sealed class TrayContext : ApplicationContext
 
         // forward references: the desktop needs the services that need the web app that needs the desktop
         OverlayController? overlay = null; SettingsController? settings = null; TriggerService? triggers = null;
-        var desktop = new WindowsDesktop(_ui, store, () => triggers!, () => overlay!, () => settings!, HardRefresh, ExitThread);
+        var desktop = new WindowsDesktop(_ui, store, () => triggers!, () => overlay!, () => settings!, text => Balloon(text), HardRefresh, ExitThread);
 
         _web = LauncherWeb.Create(new LauncherWebOptions(store, desktop, _token, Path.Combine(AppContext.BaseDirectory, "wwwroot")));
         _web.Start();
         string Url(string page) => LauncherWeb.PageUrl(_web, page, _token);
 
-        overlay = _overlay = new OverlayController(_web.Services.GetRequiredService<EventBus>(), () => Url("overlay"), () => _store.Current.Behavior.SaveMemory,
+        overlay = _overlay = new OverlayController(_web.Services.GetRequiredService<EventBus>(), () => Url("overlay"), () => _store.Current.Behavior.SaveMemory, () => triggers?.Held == true,
             e => Balloon($"The ring could not start: {e.Message}", ToolTipIcon.Warning));
-        settings = _settings = new SettingsController(() => Url("settings"), icon, text => Balloon(text, ToolTipIcon.Warning));
-        triggers = _triggers = new TriggerService(_ui, () => _overlay.Visible, _overlay.Toggle, _overlay.Open);
+        settings = _settings = new SettingsController(() => Url("settings"), icon, text => Balloon(text, ToolTipIcon.Warning),
+            closed: () => _ = _web.Services.GetRequiredService<AppService>().EndPracticeAsync());
+        triggers = _triggers = new TriggerService(_ui, () => _overlay.Visible, _overlay.Toggle, _overlay.Open, _overlay.LetGo);
 
         _updates = _web.Services.GetRequiredService<UpdateService>();
 

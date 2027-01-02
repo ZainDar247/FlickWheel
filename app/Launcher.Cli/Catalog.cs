@@ -8,10 +8,10 @@ namespace Launcher.Cli;
 public static partial class Catalog
 {
     public static readonly string[] Looks = ["quiet", "detent", "headline", "fan", "ferro", "pebble", "rose", "departures", "quest", "riot", "astrolabe",
-        "umbra", "patch", "pond", "draft", "mobile", "stitch"];
-    public static readonly string[] LightLooks = ["detent", "fan", "umbra", "pond", "mobile", "stitch"];
+        "umbra", "patch", "mobile"];
+    public static readonly string[] LightLooks = ["detent", "fan", "umbra", "mobile"];
     public static readonly string[] Displays = ["text", "icon", "image", "icon+text", "image+text"];
-    public static readonly string[] ActionTypes = ["rdp", "open", "run", "url", "settings"];
+    public static readonly string[] ActionTypes = ["rdp", "open", "run", "url", "settings", "close-stuck"];
     public static readonly string[] Shells = ["powershell", "pwsh", "cmd"];
     public static readonly string[] MouseButtons = ["middle", "back", "forward", "right", "left"];
 

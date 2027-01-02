@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { Search } from "lucide-react";
 import { bridge, type OpenPayload } from "../lib/bridge";
 import { clamp } from "../lib/geometry";
 import { resolveBehavior, type Config } from "../lib/types";
 import type { LookId } from "../lib/looks";
+import { CAPACITY } from "../looks/engine";
 import { dress, mount, type Ring } from "../looks/LookRing";
 
 /** The full-screen window with one of the drawn looks in it. */
@@ -10,6 +12,7 @@ export function LookOverlay({ look, cfg, cfgError }: { look: LookId; cfg: Config
   const stage = useRef<HTMLDivElement>(null), ring = useRef<Ring>(undefined), latest = useRef(cfg);
   latest.current = cfg;
   const [problem, setProblem] = useState<{ text: string; x: number; y: number; below: boolean } | null>(null);
+  const [search, setSearch] = useState<{ text: string; count: number; where: string[]; x: number; y: number } | null>(null);
   const [shown, setShown] = useState(!bridge.native);
 
   useEffect(() => {
@@ -23,6 +26,11 @@ export function LookOverlay({ look, cfg, cfgError }: { look: LookId; cfg: Config
       onRun: (n) => bridge.runNode(n.id, r.engine.linger).catch((e) => r.engine.fail(e instanceof Error ? e.message : String(e), n)),
       onSettings: () => { bridge.openSettings().catch(() => {}); },
       onClose: () => { bridge.closeOverlay().catch(() => {}); },
+      onSearch: (s) => {
+        if (!s) return setSearch(null);
+        const { cx, cy, scale, D } = r.engine, out = (D.extent + (look === "pebble" ? 58 : 0)) * scale + 12, h = root.clientHeight; // the name grows out of the pebble
+        setSearch({ ...s, x: clamp(cx, 190, Math.max(190, root.clientWidth - 190)), y: cy - out - 46 > 6 ? cy - out - 46 : Math.min(h - 52, cy + out) });
+      },
       onProblem: (text) => {
         if (!text) return setProblem(null);
         const { cx, cy, scale, D } = r.engine, h = root.clientHeight, out = D.extent * scale + 14, below = cy + out + 70 < h;
@@ -40,6 +48,7 @@ export function LookOverlay({ look, cfg, cfgError }: { look: LookId; cfg: Config
       r.pictures.recheck();
       r.engine.hold(); // the window is still off-screen: start the animation when it can be seen
       r.engine.openAt(p.x, p.y);
+      r.engine.held = !!p.held;
       setShown(true);
       const go = () => { window.clearTimeout(fallback); r.engine.release(); };
       fallback = window.setTimeout(go, 500);
@@ -50,7 +59,8 @@ export function LookOverlay({ look, cfg, cfgError }: { look: LookId; cfg: Config
     window.addEventListener("keydown", key);
     const offs = [
       bridge.on<OpenPayload>("menu:open", open),
-      bridge.on("menu:close", () => { r.engine.hide(); setShown(false); setProblem(null); }),
+      bridge.on("menu:letgo", () => r.engine.letGo()),
+      bridge.on("menu:close", () => { r.engine.hide(); setShown(false); setProblem(null); setSearch(null); }),
     ];
     if (!bridge.native) {
       // plain browser: there is no shortcut, so show it at once, and again with a click
@@ -74,6 +84,11 @@ export function LookOverlay({ look, cfg, cfgError }: { look: LookId; cfg: Config
   return (
     <div className="overlay">
       <div ref={stage} className="look look-stage" />
+      {search && (
+        <div className="overlay-search" role="status" data-none={search.count ? undefined : ""} style={{ left: search.x, top: search.y }}>
+          <Search size={15} aria-hidden="true" /><b>{search.text}</b><span>{!search.count ? "Nothing found" : search.where.length ? `in ${search.where.join(" › ")}` : search.count === 1 ? "1 found" : `${search.count === CAPACITY ? "first " : ""}${search.count} found`}</span>
+        </div>
+      )}
       {problem && <div className="overlay-problem" role="alert" style={{ left: problem.x, ...(problem.below ? { top: problem.y } : { bottom: problem.y }) }}>{problem.text}</div>}
       {shown && cfgError && <div className="overlay-warn">Config problem: {cfgError}</div>}
     </div>

@@ -66,6 +66,10 @@ public sealed class FakeDesktop : IDesktop
         Log.Add("trigger"); return Task.CompletedTask;
     }
     public Task RunAsync(Prepared a) { Ran.Add(a); Log.Add("run"); return Task.CompletedTask; }
+    public static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47];
+    public Task<IReadOnlyList<InstalledApp>> InstalledAppsAsync() => Task.FromResult<IReadOnlyList<InstalledApp>>([new("Slack: chat", InstalledApp.Folder + "X!Slack")]);
+    public Task<byte[]?> AppIconAsync(string path) { Log.Add("icon:" + path); return Task.FromResult(path.EndsWith("Slack") ? Png : null); }
+    public Task CloseStuckAsync() { Log.Add("close-stuck"); return Task.CompletedTask; }
     public Task OpenSettingsAsync() { Log.Add("settings"); return Task.CompletedTask; }
     public Task CloseOverlayAsync() { Log.Add("close"); return Task.CompletedTask; }
     public Task OverlayReadyAsync() { Log.Add("ready"); return Task.CompletedTask; }
@@ -199,6 +203,117 @@ public class WebApiTests : IClassFixture<WebFixture>
         Assert.Equal(HttpStatusCode.NoContent, code);
         Assert.Contains("settings", f.Desktop.Log);
         Assert.Empty(f.Desktop.Ran);
+    }
+
+    [Fact] public async Task Installed_apps_come_with_an_icon_that_is_kept_in_the_config_folder()
+    {
+        var (_, apps) = await Do(HttpMethod.Get, "/api/apps");
+        Assert.Equal("Slack: chat", apps[0].GetProperty("name").GetString());
+        var path = apps[0].GetProperty("path").GetString()!;
+        var (_, icon) = await Do(HttpMethod.Get, "/api/apps/icon?path=" + Uri.EscapeDataString(path));
+        Assert.Equal("data:image/png;base64," + Convert.ToBase64String(FakeDesktop.Png), icon.GetProperty("dataUrl").GetString());
+
+        var (_, kept) = await Do(HttpMethod.Post, "/api/apps/icon/import", new { path, name = "Slack: chat" });
+        Assert.Equal("images/app-Slack chat.png", kept.GetProperty("path").GetString());
+        Assert.Equal(FakeDesktop.Png, File.ReadAllBytes(Path.Combine(f.Store.Dir, "images", "app-Slack chat.png")));
+
+        // only apps: this is no way to read other files
+        f.Desktop.Log.Clear();
+        var (_, other) = await Do(HttpMethod.Get, "/api/apps/icon?path=" + Uri.EscapeDataString(@"C:\Windows\notepad.exe"));
+        Assert.Equal(JsonValueKind.Null, other.GetProperty("dataUrl").ValueKind);
+        Assert.Empty(f.Desktop.Log);
+    }
+
+    private static async Task<(WebApplication App, HttpClient Http, FakeDesktop Desktop, ConfigStore Store)> Fresh(string dir)
+    {
+        var store = ConfigStore.Open(dir);
+        var desktop = new FakeDesktop();
+        var web = LauncherWeb.Create(new LauncherWebOptions(store, desktop, WebFixture.Token, Path.Combine(dir, "www")));
+        await web.StartAsync();
+        var http = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{LauncherWeb.PortOf(web)}") };
+        http.DefaultRequestHeaders.Add(LauncherWeb.TokenHeader, WebFixture.Token);
+        return (web, http, desktop, store);
+    }
+    private static async Task<JsonElement> Config(HttpClient http, bool ring = false) => await http.GetFromJsonAsync<JsonElement>("/api/config" + (ring ? "?ring=true" : ""));
+    private const string Trial = """{"version":1,"trigger":[{"type":"keyboard","shortcut":"F9"},{"type":"mouse","button":"middle"}],"menu":[{"id":"m","label":"Mail","action":{"type":"open","path":"x"}}]}""";
+
+    [Fact] public async Task The_setup_is_only_for_somebody_who_never_had_a_menu()
+    {
+        using var dir = new TempDir();
+        var (web, http, _, store) = await Fresh(dir.Path);
+        Assert.True((await Config(http)).GetProperty("needsSetup").GetBoolean());
+        var starter = store.RawText();
+        await web.StopAsync();
+
+        // the same PC later, after an update for instance: there is a menu, so it never comes back
+        var (again, http2, _, store2) = await Fresh(dir.Path);
+        Assert.False((await Config(http2)).GetProperty("needsSetup").GetBoolean());
+        Assert.Equal(HttpStatusCode.BadRequest, (await http2.PutAsJsonAsync("/api/setup/practice", new { json = Trial })).StatusCode);
+        Assert.Equal(starter, store2.RawText());
+        await again.StopAsync();
+
+        // the menu is gone but its backups are there: they are used, and no setup
+        File.Delete(store2.ConfigPath);
+        var (third, http3, _, _) = await Fresh(dir.Path);
+        Assert.False((await Config(http3)).GetProperty("needsSetup").GetBoolean());
+        await third.StopAsync();
+    }
+
+    [Fact] public async Task Practising_shows_the_new_ring_but_saves_and_opens_nothing()
+    {
+        using var dir = new TempDir();
+        var (web, http, desktop, store) = await Fresh(dir.Path);
+        var starter = store.RawText();
+        Assert.Equal(HttpStatusCode.NoContent, (await http.PutAsJsonAsync("/api/setup/practice", new { json = Trial })).StatusCode);
+        Assert.Equal(Trial, (await Config(http, ring: true)).GetProperty("raw").GetString());
+        Assert.Equal(starter, (await Config(http)).GetProperty("raw").GetString()); // only the ring sees it
+        await http.PostAsync("/api/run/m", null);
+        Assert.Empty(desktop.Ran);
+        Assert.Contains("close", desktop.Log);
+        Assert.Equal(starter, store.RawText());
+
+        await http.DeleteAsync("/api/setup/practice");
+        Assert.Equal(starter, (await Config(http, ring: true)).GetProperty("raw").GetString());
+        await http.PostAsync("/api/run/web", null);
+        Assert.Single(desktop.Ran); // the real thing again
+
+        // saving ends the practice and the setup
+        await http.PutAsJsonAsync("/api/setup/practice", new { json = Trial });
+        await http.PutAsJsonAsync("/api/config", new { json = Trial });
+        Assert.False((await Config(http)).GetProperty("needsSetup").GetBoolean());
+        await http.PostAsync("/api/run/m", null);
+        Assert.Equal(2, desktop.Ran.Count);
+        await web.StopAsync();
+    }
+
+    [Fact] public async Task Skipping_the_setup_keeps_the_simple_menu()
+    {
+        using var dir = new TempDir();
+        var (web, http, _, store) = await Fresh(dir.Path);
+        var starter = store.RawText();
+        await http.PostAsync("/api/setup/skip", null);
+        Assert.False((await Config(http)).GetProperty("needsSetup").GetBoolean());
+        Assert.Equal(starter, store.RawText());
+        await web.StopAsync();
+    }
+
+    [Fact] public void Finds_remote_desktop_files_with_the_folder_they_are_in()
+    {
+        using var dir = new TempDir();
+        foreach (var f in new[] { "b.rdp", "a.RDP", "notes.txt", "Office/x/deep.rdp", "Office/c.rdp" }) { var p = Path.Combine(dir.Path, f); Directory.CreateDirectory(Path.GetDirectoryName(p)!); File.WriteAllText(p, ""); }
+        Assert.Equal([(null, "a"), (null, "b"), ("Office", "c"), ("Office", "deep")], RdpFolder.Find(dir.Path).Select(f => (f.Group, f.Name)));
+        Assert.Throws<LauncherException>(() => RdpFolder.Find(Path.Combine(dir.Path, "gone")));
+    }
+
+    [Fact] public async Task Close_stuck_closes_the_ring_before_it_asks()
+    {
+        var before = f.Store.RawText();
+        await Do(HttpMethod.Put, "/api/config", new { json = """{"version":1,"trigger":{"type":"keyboard","shortcut":"F9"},"menu":[{"id":"u","action":{"type":"close-stuck"}}]}""" });
+        f.Desktop.Log.Clear();
+        var (code, _) = await Do(HttpMethod.Post, "/api/run/u");
+        Assert.Equal(HttpStatusCode.NoContent, code);
+        Assert.Equal(["close", "close-stuck"], f.Desktop.Log);
+        await Do(HttpMethod.Put, "/api/config", new { json = before });
     }
 
     [Fact] public async Task Save_persists_json_verbatim_registers_trigger_and_announces_the_change()

@@ -68,7 +68,7 @@ public static partial class ConfigLint
         var root = (JsonObject)JsonNode.Parse(json)!;
         var env = store.EnvLookup();
         if (root["theme"] is JsonObject theme && MenuTree.Str(theme, "look")?.ToLowerInvariant() is { } look && !Catalog.Looks.Contains(look))
-            Warn("theme", $"there is no look called `{look}`{(look == "classic" ? " any more" : "")}; the ring uses {Catalog.Looks[0]}");
+            Warn("theme", $"there is no look called `{look}`{(look is "classic" or "pond" or "draft" or "stitch" ? " any more" : "")}; the ring uses {Catalog.Looks[0]}");
 
         string? Resolve(string id, string value)
         {
@@ -114,7 +114,7 @@ public static partial class ConfigLint
                 else if (RdpHost(target) is { } host) rdpHosts.Add((host, Path.GetFullPath(target).ToUpperInvariant(), id));
             }
             else if (type is "open" or "run" && a["terminal"]?.GetValue<bool>() != true && Path.IsPathFullyQualified(target)
-                     && !File.Exists(target) && !Directory.Exists(target))
+                     && MovedPath.Find(target) is var now && !File.Exists(now) && !Directory.Exists(now))
                 Warn(id, $"not found: {value}");
         }
 

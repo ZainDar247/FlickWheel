@@ -77,6 +77,8 @@ trying things out. Parallel commands are safe; they wait for each other.
 | File, folder or app | `{{command}} add item --label "Docs" --path C:\Docs` |
 | Website | `{{command}} add item --label "Mail" --url https://mail.example.com` |
 | Program | `{{command}} add item --label "Notes" --command notepad.exe --arg C:\n.txt` |
+| Installed app | `{{command}} add item --label "Slack" --path 'shell:AppsFolder\<AppID>'` (ids: `Get-StartApps` in PowerShell); it survives updates |
+| Close a frozen program (asks first) | `{{command}} add item --label "Close stuck program" --type close-stuck --icon OctagonX` |
 | Terminal command | `{{command}} add item --label "Dev" --command "npm run dev" --terminal true --cwd C:\proj` |
 | Choose the place | add `--parent <folder>`, `--before <id>` or `--after <id>` |
 | Many at once | `{{command}} add json <file or ->` |

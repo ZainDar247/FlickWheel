@@ -56,11 +56,13 @@ sealed class FakeDesktop : IDesktop
     }
     public Task RunAsync(Prepared action) { Log.Enqueue("run:" + System.Text.Json.JsonSerializer.Serialize(action, action.GetType())); return Task.CompletedTask; }
     public Task OpenSettingsAsync() { Log.Enqueue("settings"); return Task.CompletedTask; }
+    public Task CloseStuckAsync() { Log.Enqueue("close-stuck"); return Task.CompletedTask; }
     public Task CloseOverlayAsync() { Log.Enqueue("close"); return Task.CompletedTask; }
     public Task OverlayReadyAsync() { Log.Enqueue("ready"); return Task.CompletedTask; }
     public Task WarpCursorAsync(double x, double y) { Log.Enqueue($"warp:{Math.Round(x)},{Math.Round(y)}"); return Task.CompletedTask; }
     public Task<string?> PickFileAsync(string? title, IReadOnlyList<string>? extensions) => Task.FromResult<string?>(null);
     public Task OpenConfigDirAsync() { Log.Enqueue("open-config-dir"); return Task.CompletedTask; }
+    public Task<IReadOnlyList<InstalledApp>> InstalledAppsAsync() => Task.FromResult<IReadOnlyList<InstalledApp>>([new("Calculator", InstalledApp.Folder + "calc"), new("Notepad", InstalledApp.Folder + "notepad")]);
     private bool _autostart;
     public Task<bool> GetAutostartAsync() => Task.FromResult(_autostart);
     public Task SetAutostartAsync(bool enabled) { _autostart = enabled; Log.Enqueue($"autostart:{enabled}"); return Task.CompletedTask; }

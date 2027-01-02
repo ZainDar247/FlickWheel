@@ -61,6 +61,7 @@ public class CliMenuTests : IDisposable
         _c.Ok("add", "item", "--label", "Prog", "--command", "notepad.exe", "--arg=--x", "--cwd", @"C:\", "--hidden", "true");
         _c.Ok("add", "item", "--label", "Dev", "--command", "npm run dev", "--terminal", "true", "--shell", "cmd", "--keep-open", "false");
         _c.Ok("add", "item", "--label", "Prefs", "--type", "settings");
+        _c.Ok("add", "item", "--label", "Unstick", "--type", "close-stuck");
         var c = _c.Config();
         Assert.Equal(["/admin", "/multimon"], Assert.IsType<RdpAction>(c.FindNode("srv")!.Action).Args);
         Assert.IsType<OpenAction>(c.FindNode("docs")!.Action);
@@ -70,6 +71,7 @@ public class CliMenuTests : IDisposable
         var dev = Assert.IsType<RunAction>(c.FindNode("dev")!.Action);
         Assert.True(dev.Terminal); Assert.Equal("cmd", dev.Shell); Assert.False(dev.KeepOpen);
         Assert.IsType<SettingsAction>(c.FindNode("prefs")!.Action);
+        Assert.IsType<CloseStuckAction>(c.FindNode("unstick")!.Action);
     }
 
     [Fact] public void Places_items_and_makes_unique_ids()
@@ -359,7 +361,7 @@ public class CliSettingsTests : IDisposable
         Assert.Equal("same", Window());
         _c.Ok("theme", "set", "--settings-look", "fan"); Assert.Equal("fan", Window()); Assert.Equal("ferro", Look());
         _c.Ok("theme", "set", "--settings-look", "astrolabe"); Assert.Equal("astrolabe", Window());
-        _c.Ok("theme", "set", "--settings-look", "pond"); Assert.Equal("pond", Window());
+        _c.Ok("theme", "set", "--settings-look", "mobile"); Assert.Equal("mobile", Window());
         _c.Ok("theme", "set", "--settings-look", "same"); Assert.Equal("same", Window());
 
         Assert.False((bool)_c.Ok("behavior", "show")["behavior"]!["saveMemory"]!);

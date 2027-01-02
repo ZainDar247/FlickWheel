@@ -9,6 +9,8 @@ public enum TriggerOutcome
     StartHoldTimer,
     /// <summary>Hold mode, hold time reached: open the menu.</summary>
     Open,
+    /// <summary>The key or button went up: an open menu takes the item the pointer is on.</summary>
+    LetGo,
 }
 
 /// <summary>
@@ -32,8 +34,9 @@ public sealed class TriggerMachine(TriggerMode mode)
 
     public TriggerOutcome Up()
     {
+        var was = _down;
         _down = false;
-        return TriggerOutcome.None;
+        return was ? TriggerOutcome.LetGo : TriggerOutcome.None;
     }
 
     /// <summary>The hold timer started for <paramref name="generation"/> has fired.</summary>

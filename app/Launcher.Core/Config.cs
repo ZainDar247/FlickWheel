@@ -39,6 +39,9 @@ public sealed record UrlAction(string Url) : MenuAction;
 /// <summary>Open the settings window.</summary>
 public sealed record SettingsAction : MenuAction;
 
+/// <summary>Find programs that stopped responding and offer to close them.</summary>
+public sealed record CloseStuckAction : MenuAction;
+
 /// <summary>A node with <see cref="Children"/> is a folder (opens the next ring); otherwise it runs <see cref="Action"/>.</summary>
 public sealed record Node(
     string Id,

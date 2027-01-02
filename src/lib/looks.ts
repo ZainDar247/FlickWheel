@@ -1,6 +1,6 @@
 /** The looks of the ring. How each one is drawn is in src/looks/, what can be changed about it in src/looks/options.json. */
 export type LookId = "quiet" | "detent" | "headline" | "fan" | "ferro" | "pebble" | "rose" | "departures" | "quest" | "riot" | "astrolabe"
-  | "umbra" | "patch" | "pond" | "draft" | "mobile" | "stitch";
+  | "umbra" | "patch" | "mobile";
 
 export interface LookInfo {
   id: LookId;
@@ -26,10 +26,7 @@ export const LOOKS: LookInfo[] = [
   { id: "astrolabe", label: "Astrolabe", hint: "A brass instrument that looks into folders", mode: "dark", accent: { dark: "#ffdf8a", light: "#1b4fb8" } },
   { id: "umbra", label: "Umbra", hint: "Your pointer is the light", mode: "light", accent: { dark: "#d98324", light: "#ffd777" } },
   { id: "patch", label: "Patch", hint: "A synthesizer panel with a springy cable", mode: "dark", accent: null },
-  { id: "pond", label: "Pond", hint: "Lily pads, and a koi that swims to your choice", mode: "light", accent: { dark: "#d97b9c", light: "#f6a9bd" } },
-  { id: "draft", label: "Draft", hint: "A blueprint that measures your pointer", mode: "dark", accent: { dark: "#ffd54a", light: "#c22f1e" } },
   { id: "mobile", label: "Mobile", hint: "A hanging sculpture that keeps its balance", mode: "light", accent: { dark: "#f7c531", light: "#d8331f" } },
-  { id: "stitch", label: "Stitch", hint: "Felt patches, sewn while you wait", mode: "light", accent: { dark: "#ffcf66", light: "#b02e22" } },
 ];
 
 export const getLook = (id: unknown): LookInfo => LOOKS.find((l) => l.id === (typeof id === "string" ? id.toLowerCase() : "")) ?? LOOKS[0];

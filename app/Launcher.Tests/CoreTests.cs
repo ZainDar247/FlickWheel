@@ -161,6 +161,8 @@ public class ActionTests
     [Fact] public void Settings_is_left_to_the_host() =>
         Assert.IsType<SettingsPrepared>(ActionPreparer.Prepare(new SettingsAction(), Look));
 
+    [Fact] public void Close_stuck_has_nothing_to_resolve() => Assert.IsType<CloseStuckPrepared>(ActionPreparer.Prepare(new CloseStuckAction(), Look));
+
     [Fact] public void Starting_a_missing_program_is_reported() =>
         Assert.Throws<LauncherException>(() => ActionRunner.Run(new SpawnPrepared("definitely-not-a-real-binary-xyz", [], null, false)));
 
@@ -236,7 +238,8 @@ public class TriggerMachineTests
         Assert.Equal(TriggerOutcome.Toggle, m.Down());
         Assert.Equal(TriggerOutcome.None, m.Down());
         Assert.Equal(TriggerOutcome.None, m.Down());
-        m.Up();
+        Assert.Equal(TriggerOutcome.LetGo, m.Up());
+        Assert.Equal(TriggerOutcome.None, m.Up()); // it was only down once
         Assert.Equal(TriggerOutcome.Toggle, m.Down());
     }
 
@@ -268,6 +271,46 @@ public class TriggerMachineTests
         var m = new TriggerMachine(TriggerMode.Hold);
         m.Down();
         Assert.Equal(TriggerOutcome.None, m.HoldElapsed(m.Generation, menuVisible: true));
+    }
+}
+
+public class MovedPathTests
+{
+    private static string Make(TempDir t, params string[] parts)
+    {
+        var f = Path.Combine([t.Path, .. parts]);
+        Directory.CreateDirectory(Path.GetDirectoryName(f)!);
+        File.WriteAllText(f, "");
+        return f;
+    }
+
+    [Fact] public void Finds_the_same_file_in_the_folder_of_the_newest_version()
+    {
+        using var t = new TempDir();
+        Make(t, "DataGrip 2026.2", "bin", "datagrip.exe");
+        var newest = Make(t, "DataGrip 2026.10.1", "bin", "datagrip.exe");
+        Make(t, "DataGrip 2027.1", "bin", "other.exe"); // no such program in there
+        Make(t, "PyCharm 2028.1", "bin", "datagrip.exe"); // another product
+        Assert.Equal(newest, MovedPath.Find(Path.Combine(t.Path, "DataGrip 2026.1.4", "bin", "datagrip.exe")));
+    }
+
+    [Fact] public void Leaves_everything_else_alone()
+    {
+        using var t = new TempDir();
+        var here = Make(t, "Tool 1.0", "a.exe");
+        Make(t, "Tool 2.0", "a.exe");
+        Assert.Equal(here, MovedPath.Find(here)); // still there: the user's choice stands
+        foreach (var p in new[] { Path.Combine(t.Path, "Tool 1.0", "b.exe"), Path.Combine(t.Path, "Gone", "a.exe"), "notepad.exe", "https://a.b/1.2/c", @"shell:AppsFolder\Some.App_1!App", "" })
+            Assert.Equal(p, MovedPath.Find(p));
+    }
+
+    [Fact] public void Asks_the_registry_about_Store_apps()
+    {
+        using var t = new TempDir();
+        var now = Make(t, "WindowsApps", "X.Slack_4.60.1.0_x64__abc", "app", "Slack.exe");
+        var old = Path.Combine(t.Path, "WindowsApps", "X.Slack_4.53.304.0_x64__abc", "app", "Slack.exe");
+        Assert.Equal(now, MovedPath.Find(old, () => ["X.Slack_4.60.1.0_x64__abc", "X.Slack_4.70.0.0_x64__other"]));
+        Assert.Equal(old, MovedPath.Find(old, () => []));
     }
 }
 

@@ -9,7 +9,7 @@ import { unfold } from "./starmap";
 describe("rooms", () => {
   it("has the colours of the Settings window for every look, dark and light", () => {
     for (const l of LOOKS.filter((l) => l.id !== "quiet")) expect(skins).toContain(`data-settings-look="${l.id}"`);
-    for (const id of ["pebble", "rose", "departures", "quest", "riot", "astrolabe", "umbra", "patch", "pond", "draft", "mobile", "stitch"]) {
+    for (const id of ["pebble", "rose", "departures", "quest", "riot", "astrolabe", "umbra", "patch", "mobile"]) {
       expect(skins).toContain(`:root[data-settings-look="${id}"] {`);
       expect(skins).toContain(`:root[data-settings-look="${id}"][data-theme="light"] {`);
       expect(skins).toContain(`.swatches[data-skin="${id}"]`);
@@ -17,7 +17,7 @@ describe("rooms", () => {
   });
   it("keeps every rule inside its room, so the other designs stay as they are", () => {
     const flat = css.slice(css.indexOf("= Pebble =")).replace(/\/\*[\s\S]*?\*\//g, "").replace(/@keyframes [\w-]+\s*\{(?:[^{}]*\{[^}]*\})*[^}]*\}/g, "");
-    for (const m of flat.matchAll(/([^{}]+)\{[^{}]*\}/g)) expect(m[1]).toMatch(/\.(pr|rr|dr|qr|rz|ar|ur|pq|pw|dq|mq|sq|rm)\b/);
+    for (const m of flat.matchAll(/([^{}]+)\{[^{}]*\}/g)) expect(m[1]).toMatch(/\.(pr|rr|dr|qr|rz|ar|ur|pq|mq|rm)\b/);
   });
   it("never sets the width of the letters next to the font shorthand", () => {
     for (const m of (css + skins).matchAll(/\{([^{}]*)\}/g)) if (/font-stretch:/.test(m[1])) expect(m[1]).not.toMatch(/(^|[\s;])font:/);

@@ -14,6 +14,7 @@ function purpose(it: RingItem): string {
     case "rdp": return "Monitor";
     case "run": return a.terminal ? "SquareTerminal" : "AppWindow";
     case "settings": return "Settings";
+    case "close-stuck": return "Asks first";
     case "open": return /^shell:|\.(exe|lnk|appref-ms)$/i.test(a.path) ? "AppWindow" : /\.[a-z0-9]{1,5}$/i.test(a.path) ? "FileText" : "FolderOpen";
     default: return it.icon && it.kind !== "node" ? it.icon : "CircleDashed";
   }

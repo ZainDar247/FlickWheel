@@ -9,13 +9,14 @@ export function OverlayApp() {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     const load = async () => {
-      const p = await bridge.getConfig(), r = parseConfig(p.raw);
+      const p = await bridge.getConfig(true), r = parseConfig(p.raw);
       if (r.ok) setCfg(r.config);
       setError(r.ok ? p.error : r.error);
     };
     load();
     const off = bridge.on("config:changed", () => { load(); });
-    return () => { off.then((f) => f()); };
+    const practice = bridge.on("practice:changed", () => { load(); });
+    return () => { off.then((f) => f()); practice.then((f) => f()); };
   }, []);
   // the ring (a child) has added its listeners by now
   const settled = !!cfg || !!error;

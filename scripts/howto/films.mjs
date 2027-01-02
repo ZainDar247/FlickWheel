@@ -43,8 +43,9 @@ export const films = {
     await r.step(); await r.move(around(cx, cy, 2, 6), 450); await r.wait(900); await r.move(around(cx, cy, 0, 3), 450); await r.wait(900); await r.js(`__win("Notepad")`); await r.zoom();
   },
   async "add-app"(r) {
-    await start(r); await r.step(); await r.wait(400); await r.js(`window.__mockPick="C:\\\\Users\\\\Me\\\\Documents\\\\Invoices.xlsx"`);
-    await newItem(r, "Invoices"); await r.step(); await r.move(".kind.on"); await r.wait(500); await r.click(button("Browse…", ".details"), 900); await r.step(); await save(r); r.poster(); await r.wait(600);
+    await start(r); await r.step(); await r.wait(400);
+    await newItem(r, "Photos"); await r.step(); await r.move(".kind.on"); await r.wait(500); await r.click(".apps-btn", 300); await r.zoom(".help.apps", 1.5); await r.wait(600); await r.fill(".help.apps input", "pho"); await r.wait(500); r.poster(); await r.click(".app-list button", 900);
+    await r.zoom(); await r.wait(700); await r.step(); await save(r); await r.wait(600);
   },
   async "add-website"(r) {
     await start(r); await r.step(); await r.click(button("Item", ".toolbar"), 400); await r.zoom(".details", 1.6); await r.fill(field("Name"), "News");

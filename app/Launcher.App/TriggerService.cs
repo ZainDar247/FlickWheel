@@ -14,6 +14,7 @@ internal sealed class TriggerService : IDisposable
     private readonly Func<bool> _menuVisible;
     private readonly Action _toggle;
     private readonly Action _open;
+    private readonly Action _letGo;
 
     /// <summary>One configured trigger with its own press/hold state, so several can be active at once.</summary>
     private sealed class Binding(Shortcut? shortcut, MouseButton? button, TriggerMachine machine, int holdMs)
@@ -29,12 +30,15 @@ internal sealed class TriggerService : IDisposable
     private readonly Native.HookProc _kbProc, _mouseProc; // fields keep the delegates alive
     private Binding[] _bindings = [];
 
-    public TriggerService(Control ui, Func<bool> menuVisible, Action toggle, Action open)
+    public TriggerService(Control ui, Func<bool> menuVisible, Action toggle, Action open, Action letGo)
     {
-        _ui = ui; _menuVisible = menuVisible; _toggle = toggle; _open = open;
+        _ui = ui; _menuVisible = menuVisible; _toggle = toggle; _open = open; _letGo = letGo;
         _kbProc = KeyboardProc;
         _mouseProc = MouseProc;
     }
+
+    /// <summary>Is a trigger being pressed right now?</summary>
+    public bool Held => _bindings.Any(b => b.SwallowedDown);
 
     /// <summary>(Re)configure. Parses first, so an invalid shortcut leaves the current triggers untouched. UI thread only.</summary>
     public void Apply(Config cfg)
@@ -126,7 +130,8 @@ internal sealed class TriggerService : IDisposable
                     {
                         if (b.Button is not { } want || hit.Button != want) continue;
                         // While the menu is open, left/right clicks belong to the menu (choose a slice, close).
-                        if (_menuVisible() && want is MouseButton.Left or MouseButton.Right) continue;
+                        // Letting go of the one that opened it is still ours.
+                        if (_menuVisible() && want is MouseButton.Left or MouseButton.Right && (hit.Down || !b.SwallowedDown)) continue;
 
                         if (hit.Down) { b.SwallowedDown = true; Dispatch(b, b.Machine.Down()); return 1; }
                         if (b.SwallowedDown) { b.SwallowedDown = false; Dispatch(b, b.Machine.Up()); return 1; }
@@ -162,6 +167,9 @@ internal sealed class TriggerService : IDisposable
         {
             case TriggerOutcome.Toggle:
                 _ui.BeginInvoke(_toggle);
+                break;
+            case TriggerOutcome.LetGo:
+                _ui.BeginInvoke(_letGo);
                 break;
             case TriggerOutcome.StartHoldTimer:
                 var generation = b.Machine.Generation;

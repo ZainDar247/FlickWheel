@@ -5,6 +5,8 @@ export interface ConfigPayload {
   error: string | null;
   configDir: string;
   firstRun: boolean;
+  /** Nobody ever had a menu here: show the first-time setup. */
+  needsSetup?: boolean;
 }
 
 export interface OpenPayload {
@@ -14,6 +16,8 @@ export interface OpenPayload {
   /** Overlay size, CSS px. */
   w: number;
   h: number;
+  /** The trigger is still pressed: letting go on an item chooses it. */
+  held?: boolean;
 }
 
 export interface UpdateState {
@@ -26,7 +30,13 @@ export interface UpdateState {
   error: string | null;
 }
 
-export type BridgeEvent = "menu:open" | "menu:close" | "config:changed" | "update:changed" | "guide:open";
+export type BridgeEvent = "menu:open" | "menu:close" | "menu:letgo" | "config:changed" | "practice:changed" | "practice:chosen" | "update:changed" | "guide:open";
+
+/** An app from the Start menu; `path` is Windows' own name for it, which stays the same when it is updated. */
+export interface InstalledApp { name: string; path: string }
+
+/** A remote desktop file, and the folder it was in below the one that was searched. */
+export interface RdpFile { name: string; path: string; group: string | null }
 
 /** An earlier saved version of the configuration. */
 export interface SavedVersion { name: string; saved: string; raw: string }
@@ -36,7 +46,8 @@ export interface Bridge {
   native: boolean;
   /** Can it move the real pointer? */
   canWarp: boolean;
-  getConfig(): Promise<ConfigPayload>;
+  /** `ring`: for the ring itself, which shows the menu of the setup while somebody practises. */
+  getConfig(ring?: boolean): Promise<ConfigPayload>;
   saveConfig(json: string): Promise<void>;
   /** The newest saved versions, newest first; the first one is usually what is saved now. */
   history(take: number): Promise<SavedVersion[]>;
@@ -63,6 +74,19 @@ export interface Bridge {
   /** Install the version found by the last check; the app then restarts by itself. */
   installUpdate(): Promise<void>;
   pickFile(opts?: { title?: string; extensions?: string[] }): Promise<string | null>;
+  installedApps(): Promise<InstalledApp[]>;
+  /** Paths of the apps that open web pages and mail here. */
+  defaultApps(): Promise<string[]>;
+  /** The ring opens with this configuration, without saving it; choosing something only reports "practice:chosen". */
+  practice(json: string): Promise<void>;
+  endPractice(): Promise<void>;
+  skipSetup(): Promise<void>;
+  /** Let the user pick a folder; null if they changed their mind. */
+  pickRdpFolder(): Promise<{ dir: string; files: RdpFile[] } | null>;
+  /** The app's icon as a data: URL, or null if it has none. */
+  appIcon(path: string): Promise<string | null>;
+  /** Copy the app's icon into the config folder; resolves to the path for an item's `image`. */
+  keepAppIcon(app: InstalledApp): Promise<string | null>;
   /** Add the auth token to a same-origin URL (for <img src>). */
   assetUrl(path: string): string;
   on<T = unknown>(event: BridgeEvent, cb: (p: T) => void): Promise<() => void>;
@@ -93,7 +117,7 @@ const events = () => (source ??= new EventSource(`/events?t=${encodeURIComponent
 const native: Bridge = {
   native: true,
   canWarp: true,
-  getConfig: () => api("GET", "/api/config"),
+  getConfig: (ring) => api("GET", `/api/config${ring ? "?ring=true" : ""}`),
   saveConfig: (json) => api("PUT", "/api/config", { json }),
   history: (take) => api("GET", `/api/config/history?take=${take}`),
   runNode: (id, linger = 0) => api("POST", `/api/run/${encodeURIComponent(id)}?linger=${Math.round(linger)}`),
@@ -116,6 +140,14 @@ const native: Bridge = {
   checkUpdate: () => api("POST", "/api/update/check"),
   installUpdate: () => api("POST", "/api/update/install"),
   pickFile: async (opts) => (await api<{ path: string | null }>("POST", "/api/pick-file", { title: opts?.title, extensions: opts?.extensions })).path,
+  installedApps: () => api("GET", "/api/apps"),
+  defaultApps: () => api("GET", "/api/apps/defaults"),
+  practice: (json) => api("PUT", "/api/setup/practice", { json }),
+  endPractice: () => api("DELETE", "/api/setup/practice"),
+  skipSetup: () => api("POST", "/api/setup/skip"),
+  pickRdpFolder: async () => (await api<{ found: { dir: string; files: RdpFile[] } | null }>("POST", "/api/setup/rdp")).found,
+  appIcon: async (path) => (await api<{ dataUrl: string | null }>("GET", `/api/apps/icon?path=${encodeURIComponent(path)}`)).dataUrl,
+  keepAppIcon: async (app) => (await api<{ path: string | null }>("POST", "/api/apps/icon/import", app)).path,
   assetUrl: (p) => `${p}${p.includes("?") ? "&" : "?"}t=${encodeURIComponent(token!)}`,
   async on(event, cb) {
     const es = events();
@@ -135,6 +167,10 @@ export const mockLog: string[] = [];
 // browser-mock only: lets tests push events (e.g. "config:changed") into the UI
 (globalThis as { __mockEmit?: typeof emit }).__mockEmit = emit;
 
+const mockApps: Record<string, string> = { Calculator: "#4b5563", Calendar: "#2563eb", Camera: "#7c3aed", "Code Editor": "#0284c7", Mail: "#0369a1", Maps: "#15803d", Music: "#be185d", Notepad: "#0891b2", Paint: "#c2410c", Photos: "#4338ca", "Snipping Tool": "#9f1239", Terminal: "#1f2937" };
+const mockIcon = (name: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect x="4" y="4" width="40" height="40" rx="10" fill="${mockApps[name] ?? "#555"}"/><text x="24" y="33" font-family="Segoe UI" font-size="25" font-weight="600" text-anchor="middle" fill="#fff">${name[0]}</text></svg>`)}`;
+/** ?setup shows what a new user sees. */
+let mockSetup = new URLSearchParams(globalThis.location?.search ?? "").has("setup");
 const mockSaves: SavedVersion[] = [];
 const mockUpdate: UpdateState = { current: "0.0.0", installed: true, available: null, installing: false, percent: 0, error: null };
 
@@ -144,10 +180,11 @@ const mock: Bridge = {
   async getConfig() {
     let raw = exampleConfig;
     try { raw = localStorage.getItem(KEY) ?? exampleConfig; } catch { /* storage blocked */ }
-    return { raw, error: null, configDir: "(browser mock)", firstRun: false };
+    return { raw, error: null, configDir: "(browser mock)", firstRun: mockSetup, needsSetup: mockSetup };
   },
   async history(take) { const now = (await mock.getConfig()).raw; return [...mockSaves, { name: "start", saved: new Date(Date.now() - 2 * 864e5).toISOString(), raw: mockSaves.length ? mockSaves[0].raw : now }].slice(0, take); },
   async saveConfig(json) {
+    mockSetup = false;
     mockSaves.unshift({ name: `save-${mockSaves.length + 1}`, saved: new Date().toISOString(), raw: json });
     try { localStorage.setItem(KEY, json); } catch { /* ignore */ }
     emit("config:changed");
@@ -174,6 +211,14 @@ const mock: Bridge = {
   async checkUpdate() { return mockUpdate; },
   async installUpdate() { mockLog.push("update"); },
   async pickFile() { return (globalThis as { __mockPick?: string }).__mockPick ?? null; }, // what the file window would return, for recordings
+  async defaultApps() { return ["shell:AppsFolder\\Mail"]; },
+  async practice(json) { mockLog.push(`practice:${JSON.parse(json).menu.length}`); },
+  async endPractice() { mockLog.push("end-practice"); },
+  async skipSetup() { mockSetup = false; },
+  async pickRdpFolder() { return { dir: "C:\\Remote desktops", files: [["Dev 1", "Office"], ["Dev 2", "Office"], ["Web server", "Hosting"]].map(([name, group]) => ({ name, group, path: `C:\\Remote desktops\\${group}\\${name}.rdp` })) }; },
+  async installedApps() { return Object.keys(mockApps).map((name) => ({ name, path: `shell:AppsFolder\\${name}` })); },
+  async appIcon(path) { return mockIcon(path.split("\\").pop()!); },
+  async keepAppIcon(app) { return mockIcon(app.name); },
   assetUrl: (p) => p,
   async on(event, cb) {
     const h = (e: Event) => cb((e as CustomEvent).detail);

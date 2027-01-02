@@ -11,6 +11,7 @@ import { symbol, toItem } from "../../looks/items";
 import { motion } from "../../looks/kit";
 import { iconByName } from "../../ui/Glyph";
 import { useImage } from "../../ui/useImage";
+import { AppButton } from "../AppPicker";
 import { defaultAction, NodeForm, okToEmpty } from "../NodeForm";
 import type { Tab } from "../Shell";
 import { keyName } from "../Tabs";
@@ -102,6 +103,7 @@ export const plural = (n: number, one: string, many = one + "s") => `${n || "no"
 export const KINDS: { type: ActionType; long: string; short: string; icon: string }[] = [
   { type: "open", long: "App, file or folder", short: "App", icon: "FolderOpen" }, { type: "url", long: "Website", short: "Web", icon: "Globe" }, { type: "rdp", long: "Remote desktop", short: "Remote", icon: "Monitor" },
   { type: "run", long: "Program or command", short: "Command", icon: "SquareTerminal" }, { type: "settings", long: "This window", short: "Settings", icon: "Settings" },
+  { type: "close-stuck", long: "Close a stuck program", short: "Unstick", icon: "OctagonX" },
 ];
 export const kindOf = (n: NodeT) => KINDS.find((k) => k.type === n.action?.type);
 /** What an item does, in a few words. */
@@ -179,7 +181,7 @@ export function Name({ m }: { m: Menu }) { return <input className="e-name" aria
 export function Target({ m }: { m: Menu }) {
   const a = m.node!.action;
   switch (a?.type) {
-    case "open": return <PathInput value={a.path} placeholder="Choose what to open" onChange={(path) => m.act({ ...a, path })} />;
+    case "open": return <PathInput value={a.path} placeholder="Choose what to open" onChange={(path) => m.act({ ...a, path })}><AppButton node={m.node!} patch={m.patch} /></PathInput>;
     case "rdp": return <PathInput value={a.file} placeholder="Choose an .rdp file" extensions={["rdp"]} title="Choose an .rdp file" onChange={(file) => m.act({ ...a, file })} />;
     case "url": return <input value={a.url} aria-label="Address" spellCheck={false} onChange={(e) => m.act({ ...a, url: e.target.value })} />;
     case "run": return a.terminal ? <input value={a.command} aria-label="Command" placeholder="Type the command" spellCheck={false} onChange={(e) => m.act({ ...a, command: e.target.value })} />

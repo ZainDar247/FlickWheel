@@ -1,6 +1,7 @@
 import { ACTION_TYPES, DISPLAY_MODES, type ActionT, type ActionType, type NodeT, type Shell } from "../lib/types";
-import { FolderOpen, Globe, Monitor, Settings, SquareTerminal, type LucideIcon } from "lucide-react";
+import { FolderOpen, Globe, Monitor, OctagonX, Settings, SquareTerminal, type LucideIcon } from "lucide-react";
 import { missing } from "../lib/checks";
+import { AppButton } from "./AppPicker";
 import { HowTo } from "../howto/HowTo";
 import { ColorInput, Field, IconPicker, ImageInput, PathInput } from "./widgets";
 
@@ -14,14 +15,14 @@ export function defaultAction(type: ActionType): ActionT {
     case "rdp": return { type, file: "" };
     case "run": return { type, command: "" };
     case "url": return { type, url: "https://" };
-    case "settings": return { type };
+    case "settings": case "close-stuck": return { type };
   }
 }
 
-const KIND_ICON: Record<ActionType, LucideIcon> = { open: FolderOpen, url: Globe, rdp: Monitor, run: SquareTerminal, settings: Settings };
-const HELP: Record<ActionType, string | undefined> = { open: "add-app", url: "add-website", rdp: "remote-desktop", run: "run-command", settings: undefined };
+const KIND_ICON: Record<ActionType, LucideIcon> = { open: FolderOpen, url: Globe, rdp: Monitor, run: SquareTerminal, settings: Settings, "close-stuck": OctagonX };
+const HELP: Record<ActionType, string | undefined> = { open: "add-app", url: "add-website", rdp: "remote-desktop", run: "run-command", settings: undefined, "close-stuck": undefined };
 
-function ActionEditor({ action, onChange }: { action: ActionT; onChange: (a: ActionT) => void }) {
+function ActionEditor({ node, patch, action, onChange }: { node: NodeT; patch: (p: Partial<NodeT>) => void; action: ActionT; onChange: (a: ActionT) => void }) {
   const set = (p: Partial<ActionT>) => onChange({ ...action, ...p } as ActionT);
   const meta = ACTION_TYPES.find((a) => a.type === action.type);
   return (
@@ -43,8 +44,8 @@ function ActionEditor({ action, onChange }: { action: ActionT; onChange: (a: Act
         </>
       )}
       {action.type === "open" && (
-        <Field label="Path" hint="File, folder, document or shortcut. ${NAME} reads from .env">
-          <PathInput value={action.path} onChange={(path) => set({ path })} />
+        <Field group label="Path" hint="Apps lists what is installed; an app chosen there keeps working after it is updated. Browse picks any file. ${NAME} reads from .env">
+          <PathInput value={action.path} title="Choose a file" onChange={(path) => set({ path })}><AppButton node={node} patch={patch} /></PathInput>
         </Field>
       )}
       {action.type === "url" && (
@@ -120,7 +121,7 @@ export function NodeForm({ node, onChange }: { node: NodeT; onChange: (n: NodeT)
         </span>
       </Field>
 
-      {!isFolder && <ActionEditor action={node.action ?? defaultAction("open")} onChange={(action) => set({ action })} />}
+      {!isFolder && <ActionEditor node={node} patch={set} action={node.action ?? defaultAction("open")} onChange={(action) => set({ action })} />}
       {isFolder && <p className="muted">Add items to this sub-menu with <b>+ Item</b> while it is selected. To go back, people click the centre of the ring.</p>}
 
       <div className="head"><h4>Appearance</h4><HowTo id="icons" /></div>

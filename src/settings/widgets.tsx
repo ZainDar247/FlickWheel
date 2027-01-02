@@ -18,11 +18,12 @@ export function Field({ label, hint, children, group, help }: { label: string; h
 }
 
 export function PathInput({
-  value, onChange, extensions, placeholder, title,
-}: { value: string; onChange: (v: string) => void; extensions?: string[]; placeholder?: string; title?: string }) {
+  value, onChange, extensions, placeholder, title, children,
+}: { children?: ReactNode; value: string; onChange: (v: string) => void; extensions?: string[]; placeholder?: string; title?: string }) {
   return (
     <span className="row">
       <input value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} spellCheck={false} />
+      {children}
       <button type="button" className="btn" onClick={async () => {
         const p = await bridge.pickFile({ extensions, title });
         if (p) onChange(p);

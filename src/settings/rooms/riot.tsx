@@ -1,6 +1,7 @@
 /** Riot: a two-page zine. The menu is a gig poster (top of the bill is first on the ring), and the rules are crossed out until they are right. */
 import { f1, rnd } from "../../looks/kit";
 import { box, Icons, item, Keys, Kinds, label, MoreSheet, Name, part, Plain, plural, Saving, SWITCHES, Target, Todo, useDial, useDrag, useMenu, useOptions, usePlace, type Menu, type Options, type Place, type RoomProps } from "./kit";
+import { needsTarget } from "../../lib/checks";
 
 /** Every letter cut out on its own. */
 function Cut({ text, size, salt = 0, max = 16 }: { text: string; size: number; salt?: number; max?: number }) {
@@ -11,7 +12,7 @@ function Cut({ text, size, salt = 0, max = 16 }: { text: string; size: number; s
     </span>
   );
 }
-const ACTS: Record<string, string> = { open: "an app, file or folder", url: "a website", rdp: "a remote PC", run: "a program or command", settings: "this window" };
+const ACTS: Record<string, string> = { open: "an app, file or folder", url: "a website", rdp: "a remote PC", run: "a program or command", settings: "this window", "close-stuck": "nothing: it kicks out stuck programs" };
 
 function Bill({ m }: { m: Menu }) {
   const drag = useDrag(m), { node: n, here, level } = m, name = n ? label(n) : "", long = level.length > 12;
@@ -38,7 +39,7 @@ function Bill({ m }: { m: Menu }) {
               <h3><Cut text={name || "?"} size={name.length > 9 ? 29 : 38} salt={1} /></h3>
               <label>Really called<Name m={m} /></label><Todo m={m} />
               {n.children ? <><p>A stage of its own. {plural(n.children.length, "act")} on the bill.</p>{n !== here && <button type="button" className="hot" onClick={() => m.into(n.id)}>Go backstage</button>}</>
-                : <><div className="wh" role="radiogroup" aria-label="What it opens">It opens <Kinds m={m}>{(k) => ACTS[k.type]}</Kinds></div>{n.action?.type !== "settings" && <div className="wr2">Where<Target m={m} /></div>}</>}
+                : <><div className="wh" role="radiogroup" aria-label="What it opens">It opens <Kinds m={m}>{(k) => ACTS[k.type]}</Kinds></div>{needsTarget(n) && <div className="wr2">Where<Target m={m} /></div>}</>}
             </div>
             <div className="sc2"><button type="button" onClick={() => m.move(-1)}>Higher up</button><button type="button" onClick={() => m.move(1)}>Lower down</button><button type="button" onClick={m.copy}>Photocopy</button>{m.parent && <button type="button" onClick={m.out}>Off this stage</button>}<button type="button" onClick={() => m.setMore(true)}>All options</button><button type="button" className="rip" onClick={m.remove}>Rip out</button></div>
             <div className="stk"><h4>Stickers</h4><div role="group" aria-label="Icon"><Icons m={m} size={22} /></div></div>

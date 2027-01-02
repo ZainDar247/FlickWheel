@@ -27,9 +27,10 @@ export function describe(n: NodeT): string {
     case undefined: return "Not set up yet";
     case "rdp": return "Remote desktop";
     case "url": try { return new URL(a.url).host.replace(/^www\./, "") || "Website"; } catch { return "Website"; }
-    case "open": return /^shell:/i.test(a.path) ? "Opens the app" : /\.(exe|lnk|appref-ms)$/i.test(a.path) ? "Opens the app" : `Opens ${fileName(a.path)}`;
+    case "open": return /^shell:(?!AppsFolder)/i.test(a.path) ? "Opens the folder" : /^shell:/i.test(a.path) ? "Opens the app" : /\.(exe|lnk|appref-ms)$/i.test(a.path) ? "Opens the app" : `Opens ${fileName(a.path)}`;
     case "run": return a.terminal ? "Runs in a terminal" : "Starts a program";
     case "settings": return "Opens Settings";
+    case "close-stuck": return "Asks before closing";
   }
 }
 

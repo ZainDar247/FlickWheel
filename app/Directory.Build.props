@@ -10,5 +10,7 @@
     <BrandJson />
     <Product>$(BrandName)</Product>
     <Company>$(BrandName)</Company>
+    <!-- the folder on the PC that builds it is nobody's business -->
+    <PathMap Condition="'$(Configuration)' == 'Release'">$(MSBuildThisFileDirectory)=/app/</PathMap>
   </PropertyGroup>
 </Project>

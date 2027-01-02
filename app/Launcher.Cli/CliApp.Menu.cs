@@ -199,7 +199,7 @@ public sealed partial class CliApp
         var old = node["action"] as JsonObject;
         var type = a.OneOf("type", Catalog.ActionTypes) ?? MenuTree.Str(old, "type")
             ?? (a.Has("file") ? "rdp" : a.Has("path") ? "open" : a.Has("url") ? "url" : a.Has("command") ? "run"
-                : throw new UsageException("say what the item does: --type rdp|open|run|url|settings with --file, --path, --command or --url"));
+                : throw new UsageException("say what the item does: --type rdp|open|run|url|settings|close-stuck with --file, --path, --command or --url"));
 
         string[] allowed = type switch
         {

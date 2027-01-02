@@ -6,6 +6,7 @@ import { parseConfig, resolveTheme, triggersOf, triggerSummary, type Config, typ
 import { duplicateTrigger, takesOverTyping, unfinished } from "../lib/checks";
 import { HelpContext, HelpDialog, HowTo, PageHelp, type Help } from "../howto/HowTo";
 import { guideById } from "../howto/guides";
+import { Setup } from "../setup/Setup";
 import { MenuEditor } from "./MenuEditor";
 import { UpdateBanner, useUpdate } from "./Updates";
 import { ROOMS } from "./rooms";
@@ -34,7 +35,8 @@ export function SettingsApp() {
   };
   const [saved, setSaved] = useState("");
   const [tab, setTab] = useState<Tab>("menu");
-  const [info, setInfo] = useState({ configDir: "", rawText: "", loadError: null as string | null, firstRun: false });
+  const [info, setInfo] = useState({ configDir: "", rawText: "", loadError: null as string | null, firstRun: false, needsSetup: false });
+  const [made, setMade] = useState(false); // with the setup, just now
   const [outside, setOutside] = useState(false);
   const [welcome, setWelcome] = useState(true);
   const update = useUpdate();
@@ -51,7 +53,7 @@ export function SettingsApp() {
     setOutside(false);
     const p = await bridge.getConfig();
     const r = parseConfig(p.raw);
-    setInfo({ configDir: p.configDir, rawText: p.raw, loadError: p.error ?? (r.ok ? null : r.error), firstRun: p.firstRun });
+    setInfo({ configDir: p.configDir, rawText: p.raw, loadError: p.error ?? (r.ok ? null : r.error), firstRun: p.firstRun, needsSetup: !!p.needsSetup });
     setPast([]);
     lastEdit.current = 0;
     if (r.ok) { setCfgNow(r.config); setSaved(ser(r.config)); } else { setCfgNow(null); setTab("advanced"); }
@@ -72,7 +74,7 @@ export function SettingsApp() {
     return () => { off.then((f) => f()); };
   }, [load]);
   const theme = useMemo(() => (cfg ? resolveTheme(cfg) : null), [cfg]);
-  useEffect(() => { const d = document.documentElement.dataset; d.theme = theme?.settingsMode ?? "dark"; d.settingsLook = theme?.settingsLook ?? "quiet"; }, [theme?.settingsMode, theme?.settingsLook]);
+  useEffect(() => { if (info.needsSetup) return; /* it dresses itself */ const d = document.documentElement.dataset; d.theme = theme?.settingsMode ?? "dark"; d.settingsLook = theme?.settingsLook ?? "quiet"; }, [theme?.settingsMode, theme?.settingsLook, info.needsSetup]);
 
   const save = useCallback(async () => {
     if (!cfg) return;
@@ -97,7 +99,7 @@ export function SettingsApp() {
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.shiftKey) return;
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || info.needsSetup) return;
       if (e.key === "s") { e.preventDefault(); save(); }
       // inside a text field Ctrl+Z keeps its usual meaning
       else if (e.key === "z" && !(e.target as HTMLElement).closest?.("input:not([type=checkbox]):not([type=range]), textarea")) { e.preventDefault(); undo(); }
@@ -120,9 +122,10 @@ export function SettingsApp() {
   const banners = (
     <>
       <UpdateBanner state={update} dirty={dirty} />
-      {info.firstRun && welcome && cfg && (
+      {(info.firstRun || made) && welcome && cfg && (
         <div className="banner info row between">
-          <span>Welcome! Try it now: use <b>{triggerSummary(cfg)}</b> anywhere, then rest the pointer on a slice. Make the menu your own below and press <b>Save</b>. <HowTo id="first-steps" label="Watch how it works" /></span>
+          {made ? <span><b>Your ring is ready.</b> Use {triggerSummary(cfg)} anywhere. Change it here whenever you like: this window opens from the {NAME} icon next to the clock. <HowTo id="first-steps" label="Watch how it works" /></span>
+          : <span>Welcome! Try it now: use <b>{triggerSummary(cfg)}</b> anywhere, then rest the pointer on a slice. Make the menu your own below and press <b>Save</b>. <HowTo id="first-steps" label="Watch how it works" /></span>}
           <button type="button" className="icon-btn" aria-label="Close" title="Close" onClick={() => setWelcome(false)}><X size={15} /></button>
         </div>
       )}
@@ -147,6 +150,7 @@ export function SettingsApp() {
     </>
   );
   const Room = ROOMS[skin];
+  if (cfg && info.needsSetup) return <Setup start={cfg} done={() => { setMade(true); void load(); }} skip={() => { bridge.skipSetup().catch(() => {}).then(load); }} />;
   if (!cfg && !info.loadError) return null; // not read yet: don't flash another look's window
   return (
     <HelpContext value={setHelp}>

@@ -21,6 +21,7 @@ internal sealed class OverlayController
     private readonly EventBus _bus;
     private readonly Func<string> _pageUrl;
     private readonly Func<bool> _saveMemory;
+    private readonly Func<bool> _held;
     private readonly Action<Exception> _failed;
     private OverlayForm? _form;
     private Task? _starting;
@@ -34,9 +35,9 @@ internal sealed class OverlayController
     private readonly System.Windows.Forms.Timer _rest = new() { Interval = 2000 };
     private readonly System.Windows.Forms.Timer _housekeeping = new() { Interval = 30_000 };
 
-    public OverlayController(EventBus bus, Func<string> pageUrl, Func<bool> saveMemory, Action<Exception> failed)
+    public OverlayController(EventBus bus, Func<string> pageUrl, Func<bool> saveMemory, Func<bool> held, Action<Exception> failed)
     {
-        (_bus, _pageUrl, _saveMemory, _failed) = (bus, pageUrl, saveMemory, failed);
+        (_bus, _pageUrl, _saveMemory, _held, _failed) = (bus, pageUrl, saveMemory, held, failed);
         _revealFallback.Tick += (_, _) => Reveal();
         _rest.Tick += (_, _) => { _rest.Stop(); if (!Visible) Memory(CoreWebView2MemoryUsageTargetLevel.Low); };
         _housekeeping.Tick += (_, _) => Housekeeping();
@@ -155,9 +156,13 @@ internal sealed class OverlayController
             y = (cursor.Y - bounds.Y) / _scale,
             w = bounds.Width / _scale,
             h = bounds.Height / _scale,
+            held = _held(), // still pressed: letting go on an item chooses it
         });
         _revealFallback.Start(); // never leave the user with an invisible window if the ack is lost
     }
+
+    /// <summary>The trigger that opened the ring was let go.</summary>
+    public void LetGo() { if (Visible) _bus.Publish("menu:letgo"); }
 
     public void Reveal()
     {

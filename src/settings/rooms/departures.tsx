@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { f1, pol, TAU } from "../../looks/kit";
 import { box, does, Ic, Icons, item, Keys, Kinds, label, MICE, MoreSheet, Name, part, Plain, plural, Saving, Sym, SWITCHES, Target, Todo, useDial, useDrag, useMenu, useOptions, usePlace, type Menu, type Options, type Place, type RoomProps } from "./kit";
+import { needsTarget } from "../../lib/checks";
 import { missing } from "../../lib/checks";
 
 const COLS = 13;
@@ -43,7 +44,7 @@ function Board({ m }: { m: Menu }) {
             <div className="hd"><span>Ticket</span><Sym n={n} size={24} sw={2} /></div>
             <label className="f">To<Name m={m} /></label><Todo m={m} />
             {n.children ? <><p>Change here for {plural(n.children.length, "connection")}.</p>{n !== here && <button type="button" className="go" onClick={() => m.into(n.id)}>Show connections<Ic name="ArrowRight" sw={2.2} /></button>}</>
-              : <><div className="ln" role="radiogroup" aria-label="What it opens"><Kinds m={m}>{(k) => <><Ic name={k.icon} sw={2} /><small>{k.short}</small></>}</Kinds></div>{n.action?.type !== "settings" && <div className="f">Opens<Target m={m} /></div>}</>}
+              : <><div className="ln" role="radiogroup" aria-label="What it opens"><Kinds m={m}>{(k) => <><Ic name={k.icon} sw={2} /><small>{k.short}</small></>}</Kinds></div>{needsTarget(n) && <div className="f">Opens<Target m={m} /></div>}</>}
             <div className="icos" role="group" aria-label="Icon"><Icons m={m} size={17} /></div>
           </div>
           <div className="stub">

@@ -120,7 +120,8 @@ public static class ConfigParser
                 OptBool(a, "terminal", path) ?? false, ParseShell(OptStr(a, "shell", path), path), OptBool(a, "keepOpen", path) ?? true),
             "url" => new UrlAction(ReqStr(a, "url", path)),
             "settings" => new SettingsAction(),
-            _ => throw new ConfigException($"{path}.type `{type}` is not one of open, rdp, run, url, settings"),
+            "close-stuck" => new CloseStuckAction(),
+            _ => throw new ConfigException($"{path}.type `{type}` is not one of open, rdp, run, url, settings, close-stuck"),
         };
     }
 

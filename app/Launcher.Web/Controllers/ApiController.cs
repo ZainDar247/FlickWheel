@@ -3,11 +3,12 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Launcher.Web.Controllers;
 
-public sealed record ConfigPayload(string Raw, string? Error, string ConfigDir, bool FirstRun);
+public sealed record ConfigPayload(string Raw, string? Error, string ConfigDir, bool FirstRun, bool NeedsSetup);
 public sealed record SaveRequest(string Json);
 public sealed record WarpRequest(double X, double Y);
 public sealed record AutostartRequest(bool Enabled);
 public sealed record ImportRequest(string Path);
+public sealed record AppIconRequest(string Path, string Name);
 public sealed record PickRequest(string? Title, string[]? Extensions);
 
 /// <summary>The JSON API the React UI talks to. Every call is token-protected by <see cref="LocalOnlyMiddleware"/>.</summary>
@@ -15,7 +16,8 @@ public sealed record PickRequest(string? Title, string[]? Extensions);
 public sealed class ApiController(ConfigStore store, IDesktop desktop, AppService app, UpdateService updates) : ControllerBase
 {
     [HttpGet("config")]
-    public ConfigPayload GetConfig() => new(store.RawText(), store.LoadError, store.Dir, store.FirstRun);
+    public ConfigPayload GetConfig([FromQuery] bool ring = false) =>
+        new(ring && app.Practice is { } practice ? practice : store.RawText(), store.LoadError, store.Dir, store.FirstRun, app.NeedsSetup);
 
     /// <summary>The newest saved versions, newest first, so Settings can bring one back. Nothing changes until it is saved.</summary>
     [HttpGet("config/history")]
@@ -39,7 +41,8 @@ public sealed class ApiController(ConfigStore store, IDesktop desktop, AppServic
     {
         try
         {
-            await app.RunAsync(id, TimeSpan.FromMilliseconds(Math.Clamp(linger, 0, 500)));
+            var time = TimeSpan.FromMilliseconds(Math.Clamp(linger, 0, 500));
+            if (app.Practice is not null) await app.PretendAsync(id, time); else await app.RunAsync(id, time);
             return NoContent();
         }
         catch (LauncherException e) { return Problem400(e); }
@@ -103,6 +106,58 @@ public sealed class ApiController(ConfigStore store, IDesktop desktop, AppServic
 
     [HttpPost("pick-file")]
     public async Task<object> PickFile([FromBody] PickRequest r) => new { path = await desktop.PickFileAsync(r.Title, r.Extensions) };
+
+    /// <summary>Let the ring show the menu the setup is putting together, without saving it or opening anything.</summary>
+    [HttpPut("setup/practice")]
+    public async Task<IActionResult> Practise([FromBody] SaveRequest req)
+    {
+        try { await app.PracticeAsync(req.Json); return NoContent(); }
+        catch (LauncherException e) { return Problem400(e); }
+    }
+
+    [HttpDelete("setup/practice")]
+    public async Task<IActionResult> EndPractice() { await app.EndPracticeAsync(); return NoContent(); }
+
+    [HttpPost("setup/skip")]
+    public async Task<IActionResult> SkipSetup() { await app.EndPracticeAsync(); app.SkipSetup(); return NoContent(); }
+
+    /// <summary>The user picks a folder; the answer is every remote desktop file in it, or null if they changed their mind.</summary>
+    [HttpPost("setup/rdp")]
+    public async Task<IActionResult> PickRdpFolder()
+    {
+        try
+        {
+            var dir = await desktop.PickFolderAsync("Choose the folder with your remote desktop files");
+            return Ok(new { found = dir is null ? null : new { dir, files = await Task.Run(() => RdpFolder.Find(dir)) } });
+        }
+        catch (LauncherException e) { return Problem400(e); }
+    }
+
+    [HttpGet("apps/defaults")]
+    public async Task<IReadOnlyList<string>> DefaultApps() => await desktop.DefaultAppsAsync();
+
+    [HttpGet("apps")]
+    public async Task<IActionResult> Apps()
+    {
+        try { return Ok(await desktop.InstalledAppsAsync()); }
+        catch (LauncherException e) { return Problem400(e); }
+    }
+
+    /// <summary>An app's icon, to show in the list.</summary>
+    [HttpGet("apps/icon")]
+    public async Task<object> AppIcon([FromQuery] string path) =>
+        new { dataUrl = await IconOf(path) is { } png ? "data:image/png;base64," + Convert.ToBase64String(png) : null };
+
+    /// <summary>Keep an app's icon in the config folder, for the item that opens it.</summary>
+    [HttpPost("apps/icon/import")]
+    public async Task<IActionResult> ImportAppIcon([FromBody] AppIconRequest r)
+    {
+        try { return Ok(new { path = await IconOf(r.Path) is { } png ? ImageLoader.Keep(png, r.Name, store.Dir) : null }); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return Problem400(new LauncherException($"could not keep the icon: {e.Message}")); }
+    }
+
+    private async Task<byte[]?> IconOf(string path) =>
+        path.StartsWith(InstalledApp.Folder, StringComparison.OrdinalIgnoreCase) ? await desktop.AppIconAsync(path) : null;
 
     /// <summary>A local image as a data: URL, for slices that use "image".</summary>
     [HttpGet("image")]
