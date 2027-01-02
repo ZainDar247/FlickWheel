@@ -23,6 +23,19 @@ public sealed record Shortcut(bool Ctrl, bool Shift, bool Alt, bool Win, int Vk)
     /// </summary>
     public bool TakesOverTyping => !Ctrl && !Alt && !Win && Vk is not (>= 0x70 and <= 0x87 or 0x14 or 0x2C or 0x13 or 0x2D);
 
+    /// <summary>What Windows or nearly every program uses it for (src/lib/shortcuts.json, which Settings reads too), or null.</summary>
+    public string? Clash => Clashes.Value.GetValueOrDefault(this);
+
+    private static readonly Lazy<Dictionary<Shortcut, string>> Clashes = new(() =>
+    {
+        using var s = typeof(Shortcut).Assembly.GetManifestResourceStream("shortcuts.json")!;
+        using var doc = System.Text.Json.JsonDocument.Parse(s);
+        var all = new Dictionary<Shortcut, string>();
+        foreach (var p in doc.RootElement.GetProperty("never").EnumerateObject()) all[Parse(p.Name)] = $"{p.Name} will not open the ring: {p.Value.GetString()}";
+        foreach (var p in doc.RootElement.GetProperty("used").EnumerateObject()) all[Parse(p.Name)] = $"{p.Name} is \"{p.Value.GetString()}\" in Windows or most programs, and stops working there while the app runs";
+        return all;
+    });
+
     /// <summary>Parse e.g. "Ctrl+Shift+Z", "Alt+F5", "Win+Space". Throws <see cref="ConfigException"/> if unusable.</summary>
     public static Shortcut Parse(string text)
     {

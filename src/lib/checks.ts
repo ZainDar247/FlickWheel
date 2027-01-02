@@ -1,3 +1,4 @@
+import known from "./shortcuts.json";
 import type { NodeT, Trigger } from "./types";
 
 /** Things that load fine but are almost certainly a mistake. The CLI applies the same rules (Shortcut.cs, ConfigLint.cs). */
@@ -36,6 +37,14 @@ export function duplicateTrigger(list: Trigger[]): Trigger | null {
   }
   return null;
 }
+
+const id = (shortcut: string) => { const { mods, key } = split(shortcut); return [...mods].sort().join("+") + "+" + ({ del: "delete", esc: "escape", arrowleft: "left", arrowright: "right" }[key] ?? key); };
+const CLASHES = new Map<string, string>([
+  ...Object.entries(known.never).map(([k, why]): [string, string] => [id(k), `${k} will not open the ring: ${why}.`]),
+  ...Object.entries(known.used).map(([k, what]): [string, string] => [id(k), `${k} is “${what}” in Windows or most programs, and stops working there. Better pick another one.`]),
+]);
+/** What Windows or nearly every program uses this shortcut for, or null (shortcuts.json, which the CLI reads too). */
+export const clash = (shortcut: string): string | null => CLASHES.get(id(shortcut)) ?? null;
 
 /** What an item still needs before it can do anything, or null if it is complete. */
 export function missing(n: NodeT): string | null {

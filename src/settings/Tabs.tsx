@@ -7,7 +7,7 @@ import { bridge } from "../lib/bridge";
 import { DEFAULT_BEHAVIOR, parseConfig, resolveBehavior, resolveTheme, triggersOf, packTriggers, type Config, type MouseButton, type ThemeConfig, type Trigger } from "../lib/types";
 import { getLook, LOOKS, type LookId } from "../lib/looks";
 import { LivePreview, Thumb } from "../looks/LookRing";
-import { duplicateTrigger, takesOverTyping } from "../lib/checks";
+import { clash, duplicateTrigger, takesOverTyping } from "../lib/checks";
 import type { Value } from "../looks/options";
 import { Customize } from "./Customize";
 import { Field, Slider } from "./widgets";
@@ -54,6 +54,7 @@ function TriggerCard({ t, onChange, onRemove, canRemove }: { t: Trigger; onChang
             <button type="button" className={"btn" + (rec ? " primary" : "")} onClick={() => setRec(!rec)}>{rec ? "Cancel" : "Record"}</button>
           </span>
           {takesOverTyping(t.shortcut) && <span className="field-hint warn">This key would stop working for typing in every program. Add Ctrl, Alt or the Windows key.</span>}
+          {clash(t.shortcut) && <span className="field-hint warn">{clash(t.shortcut)}</span>}
         </Field>
       ) : (
         <Field label="Button" hint={t.button === "left" || t.button === "right" ? "⚠ This click would open the menu instead of working in other programs, which makes the PC very hard to use. Choose the middle or a side button." : "While the app runs, other programs no longer receive this click."}>

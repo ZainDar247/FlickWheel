@@ -1,0 +1,9 @@
+{
+  "never": { "Ctrl+Alt+Delete": "Windows keeps it for itself", "Win+L": "Windows locks the PC with it before anything else can see it" },
+  "used": {
+    "Ctrl+C": "Copy", "Ctrl+X": "Cut", "Ctrl+V": "Paste", "Ctrl+Z": "Undo", "Ctrl+Y": "Redo", "Ctrl+A": "Select all", "Ctrl+S": "Save", "Ctrl+F": "Find", "Ctrl+P": "Print", "Ctrl+O": "Open", "Ctrl+N": "New", "Ctrl+T": "New tab", "Ctrl+W": "Close tab", "Ctrl+B": "Bold", "Ctrl+I": "Italic",
+    "Ctrl+Tab": "Next tab", "Ctrl+Left": "Word left", "Ctrl+Right": "Word right", "Ctrl+Backspace": "Delete word", "Ctrl+Enter": "Send",
+    "Alt+Tab": "Switch windows", "Alt+F4": "Close window", "Alt+Space": "Window menu", "Ctrl+Shift+Escape": "Task Manager", "Ctrl+Escape": "Start menu",
+    "Win+Tab": "Task view", "Win+D": "Show desktop", "Win+E": "File Explorer", "Win+R": "Run", "Win+V": "Clipboard history", "Win+Shift+S": "Screenshot", "Win+I": "Windows Settings", "F5": "Refresh", "F2": "Rename"
+  }
+}

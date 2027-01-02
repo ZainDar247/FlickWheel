@@ -90,6 +90,9 @@ internal sealed class TriggerService : IDisposable
                         if (b.Shortcut is not { } sc || k.vkCode != sc.Vk) continue;
                         if (down && (b.SwallowedDown || ModifiersMatch(sc)))
                         {
+                            // Windows never hears of the key we keep, so it would take the Windows key for pressed alone and open
+                            // the Start menu (and Alt alone goes to a program's menu bar): give it another key to see
+                            if (!b.SwallowedDown && (sc.Win || sc.Alt && !sc.Ctrl)) Native.PressNothing();
                             b.SwallowedDown = true;
                             Dispatch(b, b.Machine.Down()); // auto-repeat returns None
                             return 1;                      // swallow: the app underneath never sees Ctrl+Shift+Z

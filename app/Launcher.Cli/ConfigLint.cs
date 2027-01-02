@@ -82,6 +82,7 @@ public static partial class ConfigLint
             n0++;
             if (t is KeyboardTrigger k && Shortcut.Parse(k.Shortcut).TakesOverTyping)
                 Warn($"trigger {n0}", $"`{k.Shortcut}` stops working for typing in every program while the app runs");
+            else if (t is KeyboardTrigger c && Shortcut.Parse(c.Shortcut).Clash is { } clash) Warn($"trigger {n0}", clash);
         }
 
         var rdpHosts = new List<(string Host, string File, string Id)>();

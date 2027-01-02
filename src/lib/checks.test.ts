@@ -1,12 +1,20 @@
 import { describe, expect, it } from "vitest";
 import starter from "../../config.starter.json?raw";
-import { duplicateTrigger, missing, takesOverTyping, unfinished } from "./checks";
+import { clash, duplicateTrigger, missing, takesOverTyping, unfinished } from "./checks";
 import { parseConfig } from "./types";
 
 describe("checks", () => {
   it("flags keys that people type with", () => {
     for (const s of ["K", "Shift+K", "5", "Space", "Enter", "Backquote", "Numpad1", "Left", "KeyA"]) expect(takesOverTyping(s), s).toBe(true);
     for (const s of ["Ctrl+K", "Alt+Space", "Super+Z", "F1", "Shift+F12", "Pause", "CapsLock", ""]) expect(takesOverTyping(s), s).toBe(false);
+  });
+  it("knows shortcuts that other programs need, however they are written", () => {
+    expect(clash("control+c")).toContain("Copy");
+    expect(clash("Super+KeyL")).toContain("will not open");
+    expect(clash("Ctrl+Alt+Del")).toContain("will not open");
+    expect(clash("Alt+Tab")).toContain("Switch windows");
+    expect(clash("Ctrl+ArrowLeft")).toContain("Word left");
+    for (const s of ["Ctrl+Shift+Z", "Ctrl+Alt+Space", "Ctrl+Shift+C", "F9", "", "Ctrl"]) expect(clash(s), s).toBeNull();
   });
   it("finds repeated triggers however they are written", () => {
     expect(duplicateTrigger([{ type: "keyboard", shortcut: "Ctrl+Shift+Z" }, { type: "keyboard", shortcut: "shift+control+z", mode: "hold" }])).not.toBeNull();

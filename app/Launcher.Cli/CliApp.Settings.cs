@@ -45,6 +45,7 @@ public sealed partial class CliApp
             try { parsed = Shortcut.Parse(k); } catch (LauncherException e) { throw new UsageException(e.Message); }
             if (parsed.TakesOverTyping && !a.Flag("force"))
                 throw new LauncherException($"`{k}` would stop working for typing in every program while the app runs. Combine it with Ctrl, Alt or Win, or add --force if you really want this");
+            if (parsed.Clash is { } clash) _warnings.Add(clash);
         }
         var button = a.OneOf("mouse", Catalog.MouseButtons);
         var mode = a.OneOf("mode", "press", "hold");

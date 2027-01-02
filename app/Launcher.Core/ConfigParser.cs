@@ -5,10 +5,13 @@ namespace Launcher.Core;
 /// <summary>Strict parser/validator for config.json. Unknown keys are ignored (forward compatible).</summary>
 public static class ConfigParser
 {
+    public const string TooDeep = "folders can be at most 31 levels deep";
+
     public static Config Parse(string json)
     {
         JsonDocument doc;
         try { doc = JsonDocument.Parse(json); }
+        catch (JsonException e) when (e.Message.Contains("depth", StringComparison.Ordinal)) { throw new ConfigException(TooDeep); }
         catch (JsonException e) { throw new ConfigException($"not valid JSON: {e.Message}"); }
 
         using (doc)

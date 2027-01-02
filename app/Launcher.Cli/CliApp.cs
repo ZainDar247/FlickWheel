@@ -162,7 +162,10 @@ public sealed partial class CliApp(TextWriter stdout, TextWriter stderr, TextRea
         var store = Open();
         var root = Root(store);
         var (data, human) = edit(store, root);
-        Commit(a, store, root.ToJsonString(FileJson), data, human);
+        string json;
+        try { json = root.ToJsonString(FileJson); }
+        catch (InvalidOperationException) { throw new ConfigException(ConfigParser.TooDeep); } // the writer's own limit
+        Commit(a, store, json, data, human);
     }
 
     /// <summary>Save through the running app if there is one (the change is live at once), otherwise write the file.</summary>

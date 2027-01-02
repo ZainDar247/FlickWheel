@@ -92,6 +92,13 @@ internal static class Native
 
     public static bool KeyDown(int vk) => (GetAsyncKeyState(vk) & 0x8000) != 0;
 
+    /// <summary>A key that means nothing (0xE8 is unassigned), down and up.</summary>
+    public static void PressNothing()
+    {
+        KeyInput[] nothing = [new() { Type = 1, Vk = 0xE8 }, new() { Type = 1, Vk = 0xE8, Flags = 2 }];
+        SendInput(2, nothing, Marshal.SizeOf<KeyInput>());
+    }
+
     /// <summary>
     /// A background process may not take the foreground; attaching to the current foreground
     /// thread's input queue is the standard way to get the menu focused for keyboard control. A program that has
@@ -107,8 +114,7 @@ internal static class Native
         if (attach && SendMessageTimeout(fg, WM_NULL, 0, 0, SMTO_ABORTIFHUNG, 80, out _) == 0)
         {
             attach = false;
-            KeyInput[] nothing = [new() { Type = 1, Vk = 0xE8 }, new() { Type = 1, Vk = 0xE8, Flags = 2 }];
-            SendInput(2, nothing, Marshal.SizeOf<KeyInput>());
+            PressNothing();
         }
         if (attach) AttachThreadInput(me, fgThread, true);
         SetForegroundWindow(hwnd);

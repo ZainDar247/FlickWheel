@@ -4,7 +4,7 @@ import { Check, Folder, FolderPlus, Globe, LayoutGrid, Monitor, Plus, Search, X 
 import { NAME } from "../lib/brand";
 import { bridge, type InstalledApp, type RdpDir } from "../lib/bridge";
 import { findApps } from "../lib/apps";
-import { takesOverTyping } from "../lib/checks";
+import { clash, takesOverTyping } from "../lib/checks";
 import { findNode, locate } from "../lib/treeOps";
 import { packTriggers, triggerSummary, type Config, type NodeT } from "../lib/types";
 import { LivePreview } from "../looks/LookRing";
@@ -166,6 +166,7 @@ export function Setup({ start, done, skip }: { start: Config; done: () => void; 
           <div className="s-ways">
             <div className="s-way"><Tick wide on={ways.keyboard} set={(keyboard) => way({ keyboard })}><span><b>Keyboard shortcut</b><em>{rec ? "Press the new keys… (Esc to cancel)" : ways.shortcut.split("+").map((k, i) => <kbd key={i}>{k}</kbd>)}</em></span></Tick><button type="button" className="btn" onClick={() => setRec(!rec)}>{rec ? "Cancel" : "Change"}</button></div>
             {typing && <p className="s-warn">This key would stop working for typing in every program. Add Ctrl, Alt or the Windows key.</p>}
+            {ways.keyboard && clash(ways.shortcut) && <p className="s-warn">{clash(ways.shortcut)}</p>}
             <div className="s-way"><Tick wide on={ways.wheel} set={(wheel) => way({ wheel })}><span><b>Mouse wheel button</b><em>Press the wheel. It then no longer closes browser tabs.</em></span></Tick></div>
             <div className="s-way"><Tick wide on={ways.side} set={(side) => way({ side })}><span><b>Side button on the mouse</b><em>For a mouse with a back or forward button.</em></span></Tick>
               {ways.side && <span className="seg" role="radiogroup" aria-label="Which side button">{(["back", "forward"] as const).map((b) => <button type="button" key={b} role="radio" aria-checked={ways.sideButton === b} className={"seg-btn" + (ways.sideButton === b ? " on" : "")} onClick={() => way({ sideButton: b })}>{b === "back" ? "Back" : "Forward"}</button>)}</span>}</div>

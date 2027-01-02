@@ -220,6 +220,22 @@ public class CliMenuTests : IDisposable
         _c.Fails(1, "set", "web", "--image", src + ".nope.png");
     }
 
+    [Fact] public void Warns_about_shortcuts_that_other_programs_need()
+    {
+        Assert.Contains("Copy", _c.Ok("trigger", "add", "--key", "control+c")["warnings"]![0]!.ToString());
+        Assert.Contains("will not open", _c.Ok("trigger", "add", "--key", "Win+L")["warnings"]![0]!.ToString());
+        Assert.Null(_c.Ok("trigger", "add", "--key", "Ctrl+Alt+Space")["warnings"]);
+        Assert.Contains("Copy", string.Join("\n", _c.Ok("validate")["issues"]!.AsArray().Select(x => x!.ToJsonString())));
+    }
+
+    [Fact] public void Folders_can_be_deep_and_too_deep_is_explained()
+    {
+        var parent = "";
+        for (var i = 1; i <= 31; i++) { _c.Ok(["add", "folder", "--label", "L" + i, "--id", "l" + i, .. parent == "" ? Array.Empty<string>() : ["--parent", parent]]); parent = "l" + i; }
+        Assert.Contains("31 levels", _c.Fails(1, "add", "folder", "--label", "L32", "--parent", parent));
+        _c.Ok("list");
+    }
+
     [Fact] public void Mistakes_are_explained_and_change_nothing()
     {
         _c.Ok("list");
