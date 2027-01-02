@@ -23,7 +23,8 @@ export function LookOverlay({ look, cfg, cfgError }: { look: LookId; cfg: Config
 
   useEffect(() => {
     const root = stage.current!;
-    let warned = "";
+    let warned = "", eye: number | undefined;
+    const asked = new Set<string>();
     const r = mount(root, look, {
       warp: (x, y) => {
         if (!bridge.canWarp || !resolveBehavior(latest.current).warpCursor) return false;
@@ -71,7 +72,19 @@ export function LookOverlay({ look, cfg, cfgError }: { look: LookId; cfg: Config
       r.engine.openAt(p.x, p.y, wayFor(r.engine.menu, app.current));
       r.engine.held = !!p.held;
       warned = "";
-      if (resolveBehavior(latest.current).serverLights) bridge.servers().then((l) => r.engine.setLights(l, true)).catch(() => {}); else r.engine.lights = {};
+      if (resolveBehavior(latest.current).serverLights) {
+        bridge.servers().then((l) => r.engine.setLights(l, true)).catch(() => {}); // what is known already
+        // look only at the servers whose lights are on the screen, and not when the ring is just passed through
+        asked.clear(); window.clearInterval(eye);
+        eye = window.setInterval(() => {
+          if (!r.engine.isOpen) return window.clearInterval(eye);
+          const seen = [...root.querySelectorAll<SVGElement>('[data-light][data-is="grey"]')].map((c) => c.dataset.light!).filter((id) => !asked.has(id));
+          if (!seen.length) return;
+          for (const id of seen) asked.add(id);
+          // a fast server may have answered before this reply arrives: grey never replaces a colour
+          bridge.servers(seen).then((l) => r.engine.setLights(Object.fromEntries(Object.entries(l).filter(([, v]) => v !== "grey")))).catch(() => {});
+        }, 400);
+      } else r.engine.lights = {};
       setShown(true);
       const go = () => { window.clearTimeout(fallback); r.engine.release(); };
       fallback = window.setTimeout(go, 500);
@@ -84,7 +97,7 @@ export function LookOverlay({ look, cfg, cfgError }: { look: LookId; cfg: Config
       bridge.on<OpenPayload>("menu:open", open),
       bridge.on<Record<string, Light>>("servers:light", (l) => r.engine.setLights(l)),
       bridge.on("menu:letgo", () => r.engine.letGo()),
-      bridge.on("menu:close", () => { r.engine.hide(); setShown(false); setProblem(null); setSearch(null); }),
+      bridge.on("menu:close", () => { window.clearInterval(eye); r.engine.hide(); setShown(false); setProblem(null); setSearch(null); }),
     ];
     if (!bridge.native) {
       // plain browser: there is no shortcut, so show it at once, and again with a click
@@ -95,7 +108,7 @@ export function LookOverlay({ look, cfg, cfgError }: { look: LookId; cfg: Config
     let closedAt = 0;
     const offClose = bridge.on("menu:close", () => { closedAt = performance.now(); });
     return () => {
-      window.clearTimeout(fallback);
+      window.clearTimeout(fallback); window.clearInterval(eye);
       window.removeEventListener("keydown", key);
       for (const o of [...offs, offClose]) o.then((f) => f());
       r.engine.destroy();

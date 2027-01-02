@@ -33,13 +33,13 @@ public sealed record RdpAddress(string Host, int Port)
             var colon = host.LastIndexOf(':');
             // "host:3390" has a port; a bare IPv6 address has several colons and none
             if (colon > 0 && (host.IndexOf(':') == colon || host[colon - 1] == ']') && int.TryParse(host[(colon + 1)..], out var own)) { port = own; host = host[..colon]; }
-            return new RdpAddress(host.Trim('[', ']'), port);
+            return new RdpAddress(host.Trim('[', ']').ToLowerInvariant(), port); // one server, however it is written
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
     }
 }
 
-/// <summary>Knocks on a server's door: one connection to its remote desktop port, closed at once, and a few pings. It never signs in.</summary>
+/// <summary>Knocks on a server's door: one connection to its remote desktop port, closed at once, and four pings if that worked. Two connections at most, and it never signs in.</summary>
 public static class ServerCheck
 {
     public const int Pings = 4;
@@ -49,18 +49,19 @@ public static class ServerCheck
     /// <param name="second">It answered when asked again.</param>
     /// <param name="answered">How many of the pings came back. None at all only means that the server, or a firewall, doesn't answer pings.</param>
     public static Light Judge(bool first, bool second, int answered) =>
-        !first && !second ? Light.Red : first && answered is 0 or Pings && first ? Light.Green : Light.Yellow;
+        !first && !second ? Light.Red : first && answered is 0 or Pings ? Light.Green : Light.Yellow;
 
     public static async Task<Light> LookAsync(RdpAddress a, CancellationToken ct = default)
     {
-        var pings = PingAsync(a.Host, ct);
+        // one thing after the other, so that nothing is sent that can't change the answer any more
         var first = await OpensAsync(a, ct);
-        var second = first || await OpensAsync(a, ct);
-        if (!second) return Light.Red; // no need to wait for the pings
-        return Judge(first, second, await pings);
+        if (first is null) return Light.Red;
+        if (first is false) return Judge(false, await OpensAsync(a, ct) is true, 0);
+        return Judge(true, true, await PingAsync(a.Host, ct));
     }
 
-    private static async Task<bool> OpensAsync(RdpAddress a, CancellationToken ct)
+    /// <summary>False: no answer in time, which may be bad luck. Null: a clear no (refused, or no such name), so asking again is no use.</summary>
+    private static async Task<bool?> OpensAsync(RdpAddress a, CancellationToken ct)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
         limit.CancelAfter(Knock);
@@ -70,6 +71,7 @@ public static class ServerCheck
             await c.ConnectAsync(a.Host, a.Port, limit.Token);
             return true;
         }
+        catch (SocketException e) when (e.SocketErrorCode is SocketError.ConnectionRefused or SocketError.HostNotFound or SocketError.NoData) { return null; }
         catch (Exception e) when (e is SocketException or OperationCanceledException or ArgumentException or ObjectDisposedException) { return false; }
     }
 

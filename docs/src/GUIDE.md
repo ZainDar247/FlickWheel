@@ -655,8 +655,10 @@ remote desktop in the ring has a light:
 | Red | No answer. Choosing it says so first; choose it again to try anyway |
 | Grey | Still checking |
 
-The check is one connection to the remote desktop port and four pings. Nobody is signed in. It only happens while the ring
-is open, and not again for the same server within half a minute. It is off until you switch it on, because some company
+The check is one connection to the remote desktop port and, if that works, four pings. A server that gives no answer gets
+a second try and no pings. Nobody is signed in. Only servers whose lights you can see are checked, four at a time at most,
+and only opening the ring starts a check. After a check a server is left alone for 5 minutes if it was green and for 1
+minute otherwise, however often you open the ring. It is off until you switch it on, because some company
 networks don't welcome such checks. A server that never answers pings but accepts the connection is green. Behind a VPN, a
 server is red until you are connected. Connections through a remote desktop gateway have no light, because only Remote
 Desktop itself gets through there.

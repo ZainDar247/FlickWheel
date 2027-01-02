@@ -85,8 +85,8 @@ export interface Bridge {
   /** Install the version found by the last check; the app then restarts by itself. */
   installUpdate(): Promise<void>;
   pickFile(opts?: { title?: string; extensions?: string[] }): Promise<string | null>;
-  /** The lights of the remote desktops, by menu item; changes follow as "servers:light". */
-  servers(): Promise<Record<string, Light>>;
+  /** The lights of the remote desktops, by menu item; changes follow as "servers:light". Only the servers of the items in `seen` are looked at. */
+  servers(seen?: string[]): Promise<Record<string, Light>>;
   openPrograms(): Promise<OpenProgram[]>;
   installedApps(): Promise<InstalledApp[]>;
   /** Paths of the apps that open web pages and mail here. */
@@ -154,7 +154,7 @@ const native: Bridge = {
   checkUpdate: () => api("POST", "/api/update/check"),
   installUpdate: () => api("POST", "/api/update/install"),
   pickFile: async (opts) => (await api<{ path: string | null }>("POST", "/api/pick-file", { title: opts?.title, extensions: opts?.extensions })).path,
-  servers: () => api("GET", "/api/servers"),
+  servers: (seen = []) => api("GET", `/api/servers?${seen.map((id) => `seen=${encodeURIComponent(id)}`).join("&")}`),
   openPrograms: () => api("GET", "/api/programs"),
   installedApps: () => api("GET", "/api/apps"),
   defaultApps: () => api("GET", "/api/apps/defaults"),
@@ -228,7 +228,7 @@ const mock: Bridge = {
   async checkUpdate() { return mockUpdate; },
   async installUpdate() { mockLog.push("update"); },
   async pickFile() { return (globalThis as { __mockPick?: string }).__mockPick ?? null; }, // what the file window would return, for recordings
-  async servers() { return (globalThis as { __mockLights?: Record<string, Light> }).__mockLights ?? {}; },
+  async servers(seen = []) { if (seen.length) mockLog.push(`look:${seen.join(",")}`); return (globalThis as { __mockLights?: Record<string, Light> }).__mockLights ?? {}; },
   async defaultApps() { return ["shell:AppsFolder\\Mail"]; },
   async practice(json) { mockLog.push(`practice:${JSON.parse(json).menu.length}`); },
   async endPractice() { mockLog.push("end-practice"); },

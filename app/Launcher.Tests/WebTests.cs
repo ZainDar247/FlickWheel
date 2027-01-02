@@ -310,6 +310,8 @@ public class WebApiTests : IClassFixture<WebFixture>
         Assert.Throws<LauncherException>(() => RdpFolder.Find(Path.Combine(dir.Path, "gone")));
     }
 
+    private sealed class Clock : TimeProvider { public DateTimeOffset Now = new(2030, 1, 1, 0, 0, 0, TimeSpan.Zero); public override DateTimeOffset GetUtcNow() => Now; }
+
     [Fact] public async Task Servers_are_looked_at_once_and_only_when_it_is_switched_on()
     {
         using var dir = new TempDir();
@@ -319,16 +321,26 @@ public class WebApiTests : IClassFixture<WebFixture>
         var asked = 0;
         var bus = new EventBus();
         using var sub = bus.Subscribe();
-        var watch = new ServerWatch(store, bus, (a, _) => { Interlocked.Increment(ref asked); Assert.Equal("srv1", a.Host); return Task.FromResult(Light.Yellow); });
+        var clock = new Clock();
+        var light = Light.Green;
+        var watch = new ServerWatch(store, bus, (a, _) => { Interlocked.Increment(ref asked); Assert.Equal("srv1", a.Host); return Task.FromResult(light); }, clock);
         store.Save(Json(false));
-        Assert.Empty(watch.Look());
+        Assert.Empty(watch.Look(["one"]));
         store.Save(Json(true));
-        Assert.Equal(["one", "two"], watch.Look().Keys.Order());
+        Assert.Equal(["one", "two"], watch.Look([]).Keys.Order());
+        watch.Look(["site", "f"]);
+        Assert.Equal(0, asked); // nobody sees a light yet: the server hears nothing
+        watch.Look(["two"]);
         var m = await sub.Reader.ReadAsync(new CancellationTokenSource(5000).Token);
         Assert.Equal("servers:light", m.Event);
-        Assert.Contains("\"two\":\"yellow\"", m.DataJson);
-        Assert.Equal("yellow", watch.Look()["one"]); // known for half a minute
-        Assert.Equal(1, asked); // the same server, twice in the menu
+        Assert.Contains("\"two\":\"green\"", m.DataJson);
+        for (var i = 0; i < 500; i++) Assert.Equal("green", watch.Look(["one", "two"])["one"]);
+        Assert.Equal(1, asked); // the same server, twice in the menu, and the ring opened 500 times
+        clock.Now += TimeSpan.FromMinutes(4.9); watch.Look(["one"]); Assert.Equal(1, asked);
+        light = Light.Red;
+        clock.Now += TimeSpan.FromMinutes(0.2); watch.Look(["one"]); Assert.Equal(2, asked);
+        clock.Now += TimeSpan.FromSeconds(59); Assert.Equal("red", watch.Look(["one"])["one"]); Assert.Equal(2, asked);
+        clock.Now += TimeSpan.FromSeconds(2); watch.Look(["one"]); Assert.Equal(3, asked); // one that is off is asked again after a minute
     }
 
     [Fact] public async Task Lists_the_programs_that_are_open()

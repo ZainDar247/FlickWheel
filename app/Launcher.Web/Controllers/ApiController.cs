@@ -107,9 +107,9 @@ public sealed class ApiController(ConfigStore store, IDesktop desktop, AppServic
     [HttpPost("pick-file")]
     public async Task<object> PickFile([FromBody] PickRequest r) => new { path = await desktop.PickFileAsync(r.Title, r.Extensions) };
 
-    /// <summary>The lights of the remote desktops, by menu item. Asking starts looking; what changes comes as events.</summary>
+    /// <summary>The lights of the remote desktops, by menu item. Starts looking at the servers of the items in `seen`; what changes comes as events.</summary>
     [HttpGet("servers")]
-    public IReadOnlyDictionary<string, string> Servers() => app.Practice is null ? servers.Look() : new Dictionary<string, string>();
+    public IReadOnlyDictionary<string, string> Servers([FromQuery] string[]? seen = null) => app.Practice is null ? servers.Look(seen ?? []) : new Dictionary<string, string>();
 
     /// <summary>Let the ring show the menu the setup is putting together, without saving it or opening anything.</summary>
     [HttpPut("setup/practice")]
