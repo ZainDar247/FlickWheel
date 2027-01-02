@@ -32,6 +32,8 @@ export function describe(n: NodeT): string {
     case "url": try { return new URL(a.url).host.replace(/^www\./, "") || "Website"; } catch { return "Website"; }
     case "open": return /^shell:(?!AppsFolder)/i.test(a.path) ? "Opens the folder" : /^shell:/i.test(a.path) ? "Opens the app" : /\.(exe|lnk|appref-ms)$/i.test(a.path) ? "Opens the app" : `Opens ${fileName(a.path)}`;
     case "run": return a.terminal ? "Runs in a terminal" : "Starts a program";
+    case "keys": return a.keys ? `Presses ${a.keys}` : "No shortcut yet";
+    case "paste": { const t = a.text?.trim().split("\n")[0], n = a.images?.length ?? 0; return t ? `Pastes “${t.length > 26 ? t.slice(0, 25) + "…" : t}”` : n ? `Pastes ${n > 1 ? `${n} pictures` : "a picture"}` : "Nothing to paste yet"; }
     case "several": return a.steps.length ? `Opens ${a.steps.length} thing${a.steps.length > 1 ? "s" : ""}` : "Nothing in its list yet";
     case "settings": return "Opens Settings";
     case "close-stuck": return "Asks before closing";

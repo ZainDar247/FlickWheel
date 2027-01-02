@@ -39,7 +39,7 @@ internal static class Native
     [DllImport("user32.dll")] private static extern nint SendMessageTimeout(nint hWnd, uint msg, nint w, nint l, uint flags, uint ms, out nint result);
 
     /// <summary>INPUT with a KEYBDINPUT in it, as 64-bit Windows lays it out.</summary>
-    [StructLayout(LayoutKind.Explicit, Size = 40)] private struct KeyInput { [FieldOffset(0)] public uint Type; [FieldOffset(8)] public ushort Vk; [FieldOffset(12)] public uint Flags; }
+    [StructLayout(LayoutKind.Explicit, Size = 40)] private struct KeyInput { [FieldOffset(0)] public uint Type; [FieldOffset(8)] public ushort Vk; [FieldOffset(10)] public ushort Scan; [FieldOffset(12)] public uint Flags; }
     [DllImport("user32.dll")] private static extern uint SendInput(uint count, KeyInput[] inputs, int size);
 
     [DllImport("user32.dll")] public static extern nint MonitorFromPoint(POINT pt, uint flags);
@@ -91,6 +91,17 @@ internal static class Native
     }
 
     public static bool KeyDown(int vk) => (GetAsyncKeyState(vk) & 0x8000) != 0;
+
+    [DllImport("user32.dll")] public static extern bool IsWindow(nint hWnd);
+    [DllImport("user32.dll")] private static extern uint MapVirtualKey(uint code, uint how);
+
+    /// <summary>Press or let go of a key, as if it was done on the keyboard.</summary>
+    public static void Send(ushort vk, bool down)
+    {
+        var extended = vk is >= 0x21 and <= 0x28 or 0x2D or 0x2E or 0x5B or 0x5C or 0x2C; // the block between the letters and the numbers
+        KeyInput[] k = [new() { Type = 1, Vk = vk, Scan = (ushort)MapVirtualKey(vk, 0), Flags = (down ? 0u : 2u) | (extended ? 1u : 0u) }];
+        SendInput(1, k, Marshal.SizeOf<KeyInput>());
+    }
 
     /// <summary>A key that means nothing (0xE8 is unassigned), down and up.</summary>
     public static void PressNothing()

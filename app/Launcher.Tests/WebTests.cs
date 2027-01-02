@@ -71,6 +71,7 @@ public sealed class FakeDesktop : IDesktop
     public static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47];
     public Task<IReadOnlyList<InstalledApp>> InstalledAppsAsync() => Task.FromResult<IReadOnlyList<InstalledApp>>([new("Slack: chat", InstalledApp.Folder + "X!Slack")]);
     public Task<byte[]?> AppIconAsync(string path) { Log.Add("icon:" + path); return Task.FromResult(path.EndsWith("Slack") ? Png : null); }
+    public Task TypeAsync(Prepared what) { Log.Add(what is PastePrepared p ? $"paste:{p.Text}:{string.Join(",", p.Images.Select(Path.GetFileName))}" : "keys:" + ((KeysPrepared)what).Keys.Count); return Task.CompletedTask; }
     public Task RunSeveralAsync(SeveralPrepared all) { Log.Add("several:" + string.Join(",", all.Steps.Select(s => s.Label))); return Task.CompletedTask; }
     public Task CloseStuckAsync() { Log.Add("close-stuck"); return Task.CompletedTask; }
     public Task OpenSettingsAsync() { Log.Add("settings"); return Task.CompletedTask; }
@@ -327,6 +328,21 @@ public class WebApiTests : IClassFixture<WebFixture>
         Assert.Contains("\"two\":\"yellow\"", m.DataJson);
         Assert.Equal("yellow", watch.Look()["one"]); // known for half a minute
         Assert.Equal(1, asked); // the same server, twice in the menu
+    }
+
+    [Fact] public async Task Typing_waits_until_the_ring_is_gone()
+    {
+        await Do(HttpMethod.Put, "/api/config", new { json = """{"version":1,"trigger":{"type":"keyboard","shortcut":"F9"},"menu":[{"id":"k","action":{"type":"keys","keys":"Ctrl+Shift+N"}},{"id":"p","action":{"type":"paste","text":"Hi","images":["images/sig.png"]}}]}""" });
+        f.Desktop.Log.Clear();
+        await Do(HttpMethod.Post, "/api/run/k");
+        Assert.Equal(["close", "keys:1"], f.Desktop.Log);
+        var (code, body) = await Do(HttpMethod.Post, "/api/run/p");
+        Assert.Equal(HttpStatusCode.BadRequest, code);
+        Assert.Contains("the picture is gone", body.GetProperty("error").GetString());
+        Directory.CreateDirectory(Path.Combine(f.Store.Dir, "images")); File.WriteAllBytes(Path.Combine(f.Store.Dir, "images", "sig.png"), FakeDesktop.Png);
+        f.Desktop.Log.Clear();
+        await Do(HttpMethod.Post, "/api/run/p");
+        Assert.Equal(["close", "paste:Hi:sig.png"], f.Desktop.Log);
     }
 
     [Fact] public async Task Several_things_open_after_the_ring_is_gone()

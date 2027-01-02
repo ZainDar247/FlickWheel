@@ -125,8 +125,10 @@ public static class ConfigParser
             "url" => new UrlAction(ReqStr(a, "url", path)),
             "settings" => new SettingsAction(),
             "close-stuck" => new CloseStuckAction(),
+            "keys" => new KeysAction(ReqStr(a, "keys", path)),
+            "paste" => new PasteAction(OptStr(a, "text", path), StrList(a, "images", path)),
             "several" => new SeveralAction(ParseSteps(a, path)),
-            _ => throw new ConfigException($"{path}.type `{type}` is not one of open, rdp, run, url, settings, close-stuck, several"),
+            _ => throw new ConfigException($"{path}.type `{type}` is not one of open, rdp, run, url, settings, close-stuck, several, keys, paste"),
         };
     }
 

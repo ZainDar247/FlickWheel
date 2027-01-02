@@ -65,6 +65,8 @@ public static class Help
               --command <program> [--arg <a> ...] [--cwd <folder>] [--hidden true]
               --command <line> --terminal true [--shell powershell|pwsh|cmd] [--keep-open false] [--cwd <folder>]
               --opens <id>,<id>,...                 open several things: copies of these items, in this order
+              --keys "Ctrl+Shift+N"                 press a shortcut in the program you came from
+              --text <text> [--picture <file> ...]  paste a text, pictures, or both there (not for passwords)
               --type settings                       open the Settings window
 
             Look options

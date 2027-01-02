@@ -16,6 +16,11 @@ public sealed record SettingsPrepared : Prepared;
 
 public sealed record CloseStuckPrepared : Prepared;
 
+public sealed record KeysPrepared(IReadOnlyList<Shortcut> Keys) : Prepared;
+
+/// <param name="Images">As written: absolute, or relative to the config folder.</param>
+public sealed record PastePrepared(string? Text, IReadOnlyList<string> Images) : Prepared;
+
 public sealed record SeveralPrepared(IReadOnlyList<(string Label, Prepared Action)> Steps) : Prepared;
 
 public static class ActionPreparer
@@ -32,6 +37,9 @@ public static class ActionPreparer
             RunAction a => new SpawnPrepared(Ex(a.Command), a.Args.Select(Ex).ToList(), a.Cwd is null ? null : Ex(a.Cwd), a.Hidden),
             SettingsAction => new SettingsPrepared(),
             CloseStuckAction => new CloseStuckPrepared(),
+            KeysAction a => new KeysPrepared(Shortcut.ParseAll(a.Keys)),
+            PasteAction { Images.Count: 0 } a when string.IsNullOrEmpty(a.Text) => throw new LauncherException("there is nothing to paste yet"),
+            PasteAction a => new PastePrepared(a.Text, a.Images), // just text: a dollar sign in it means nothing
             SeveralAction { Steps.Count: 0 } => throw new LauncherException("there is nothing in its list yet"),
             SeveralAction a => new SeveralPrepared([.. a.Steps.Select(s => (s.Label, Prepare(s.Action, env)))]),
             _ => throw new LauncherException($"unsupported action {action.GetType().Name}"),
@@ -98,7 +106,7 @@ public static class ActionRunner
                 catch (Exception e) { throw new LauncherException($"could not open {tpsi.FileName}: {e.Message}"); }
                 break;
 
-            case SettingsPrepared or CloseStuckPrepared or SeveralPrepared:
+            case SettingsPrepared or CloseStuckPrepared or SeveralPrepared or KeysPrepared or PastePrepared:
                 break;
         }
     }

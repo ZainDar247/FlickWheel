@@ -10,6 +10,7 @@ import { describe } from "../looks/items";
 import { siteOf } from "../setup/plan";
 import { AppIcon } from "./AppPicker";
 import { Sym } from "./rooms/kit";
+import { SheetButton } from "./Typing";
 
 const asNode = (s: Step, i = 0): NodeT => ({ id: `step-${i}`, label: s.label, icon: s.icon, image: s.image, action: s.action });
 const one = (n: NodeT): n is NodeT & { action: OneAction } => !n.children && !!n.action && ["open", "rdp", "run", "url"].includes(n.action.type);
@@ -75,19 +76,8 @@ export function StepsEditor({ steps, menu, self, onChange }: Props) {
   );
 }
 
-/** For the designs that have room for one line: says what is in the list, and opens it. */
+/** For the designs that have room for one line. */
 export function StepsButton(p: Props) {
-  const [open, setOpen] = useState(false), dialog = useRef<HTMLDialogElement>(null), names = p.steps.map((s) => s.label ?? describe(asNode(s)));
-  useEffect(() => { if (open) dialog.current!.showModal(); }, [open]);
-  return (
-    <>
-      <button type="button" className="btn steps-btn" title={names.join(", ")} onClick={() => setOpen(true)}><span>{names.length ? names.join(", ") : "Add what it opens…"}</span></button>
-      {open && createPortal(
-        <dialog ref={dialog} className="help apps steps-dialog" aria-label="What it opens" onClose={(e) => { if (e.target === dialog.current) setOpen(false); }} onClick={(e) => { if (e.target === dialog.current) dialog.current.close(); }}>
-          <div className="help-head"><h3>Opens, in this order</h3><button type="button" className="icon-btn" aria-label="Close" title="Close (Esc)" onClick={() => dialog.current?.close()}><X size={18} /></button></div>
-          <div className="steps-body"><StepsEditor {...p} /></div>
-          <div className="steps-foot"><span /><button type="button" className="btn primary" onClick={() => dialog.current?.close()}>Done</button></div>
-        </dialog>, document.body)}
-    </>
-  );
+  const names = p.steps.map((s) => s.label ?? describe(asNode(s)));
+  return <SheetButton text={names.length ? names.join(", ") : "Add what it opens…"} title="Opens, in this order"><StepsEditor {...p} /></SheetButton>;
 }

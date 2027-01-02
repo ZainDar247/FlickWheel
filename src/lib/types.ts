@@ -15,6 +15,8 @@ export type OneAction =
 export interface Step { label?: string; icon?: string; image?: string; action: OneAction }
 export type ActionT =
   | OneAction
+  | { type: "keys"; keys: string }
+  | { type: "paste"; text?: string; images?: string[] }
   | { type: "several"; steps: Step[] }
   | { type: "settings" }
   | { type: "close-stuck" };
@@ -25,6 +27,8 @@ export const ACTION_TYPES: { type: ActionType; label: string; hint: string }[] =
   { type: "url", label: "Website", hint: "Opens the page in your browser." },
   { type: "rdp", label: "Remote desktop", hint: "Connects with an .rdp file." },
   { type: "run", label: "Program or command", hint: "Starts a program with arguments, or runs a command in a terminal." },
+  { type: "keys", label: "Press a shortcut", hint: "Presses it in the program you are working in." },
+  { type: "paste", label: "Paste text or pictures", hint: "Puts them where your cursor is, in the program you are working in." },
   { type: "several", label: "Several at once", hint: "Opens everything in its list, one after the other." },
   { type: "settings", label: "These settings", hint: "Opens this window." },
   { type: "close-stuck", label: "Close a stuck program", hint: "Finds programs that stopped responding and asks whether to close them. Anything not saved in them is lost." },
@@ -137,6 +141,8 @@ const ONE = [
 ] as const;
 const ActionSchema = z.discriminatedUnion("type", [
   ...ONE,
+  z.looseObject({ type: z.literal("keys"), keys: z.string() }),
+  z.looseObject({ type: z.literal("paste"), text: z.string().optional(), images: z.array(z.string()).optional() }),
   z.looseObject({ type: z.literal("several"), steps: z.array(z.looseObject({ label: z.string().optional(), icon: z.string().optional(), image: z.string().optional(), action: z.discriminatedUnion("type", [...ONE]) })) }),
   z.looseObject({ type: z.literal("settings") }),
   z.looseObject({ type: z.literal("close-stuck") }),

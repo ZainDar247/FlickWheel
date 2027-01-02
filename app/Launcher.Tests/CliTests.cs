@@ -220,6 +220,23 @@ public class CliMenuTests : IDisposable
         _c.Fails(1, "set", "web", "--image", src + ".nope.png");
     }
 
+    [Fact] public void An_item_can_press_keys_or_paste()
+    {
+        _c.Ok("add", "item", "--label", "Private", "--keys", "Ctrl+Shift+N");
+        Assert.Equal("Ctrl+Shift+N", ((KeysAction)_c.Config().FindNode("private")!.Action!).Keys);
+        Assert.Contains("unknown key", _c.Fails(2, "add", "item", "--label", "X", "--keys", "Ctrl+Nope"));
+        Assert.Contains("only you can press", _c.Ok("add", "item", "--label", "Lock", "--keys", "Win+L")["warnings"]![0]!.ToString());
+        var file = Path.Combine(Path.GetTempPath(), "flick-sig-" + Guid.NewGuid().ToString("N") + ".png");
+        File.WriteAllBytes(file, [0x89, 0x50, 0x4E, 0x47]);
+        try { _c.Ok("add", "item", "--label", "Signature", "--text", "Kind regards,\nSam", "--picture", file); } finally { File.Delete(file); }
+        var p = (PasteAction)_c.Config().FindNode("signature")!.Action!;
+        Assert.Equal("Kind regards,\nSam", p.Text); Assert.StartsWith("images/", Assert.Single(p.Images));
+        _c.Ok("set", "signature", "--text", "Bye"); // the picture stays
+        Assert.Single(((PasteAction)_c.Config().FindNode("signature")!.Action!).Images);
+        _c.Fails(2, "add", "item", "--label", "X", "--picture", "https://a.b/c.png");
+        _c.Fails(2, "add", "item", "--label", "X", "--type", "paste");
+    }
+
     [Fact] public void An_item_can_open_several_others()
     {
         _c.Ok("add", "item", "--label", "Gone", "--path", @"C:\nope\x.exe");

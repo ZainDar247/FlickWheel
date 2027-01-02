@@ -11,7 +11,7 @@ public static partial class Catalog
         "umbra", "patch", "mobile"];
     public static readonly string[] LightLooks = ["detent", "fan", "umbra", "mobile"];
     public static readonly string[] Displays = ["text", "icon", "image", "icon+text", "image+text"];
-    public static readonly string[] ActionTypes = ["rdp", "open", "run", "url", "settings", "close-stuck", "several"];
+    public static readonly string[] ActionTypes = ["rdp", "open", "run", "url", "settings", "close-stuck", "several", "keys", "paste"];
     public static readonly string[] Shells = ["powershell", "pwsh", "cmd"];
     public static readonly string[] MouseButtons = ["middle", "back", "forward", "right", "left"];
 

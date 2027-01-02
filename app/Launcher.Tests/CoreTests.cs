@@ -163,6 +163,16 @@ public class ActionTests
 
     [Fact] public void Close_stuck_has_nothing_to_resolve() => Assert.IsType<CloseStuckPrepared>(ActionPreparer.Prepare(new CloseStuckAction(), Look));
 
+    [Fact] public void Keys_and_texts_are_prepared_as_they_are_written()
+    {
+        var keys = (KeysPrepared)ActionPreparer.Prepare(new KeysAction(" Ctrl+K  ctrl+shift+s "), Look);
+        Assert.Equal([new Shortcut(true, false, false, false, 'K'), new Shortcut(true, true, false, false, 'S')], keys.Keys);
+        Assert.Throws<ConfigException>(() => ActionPreparer.Prepare(new KeysAction(""), Look));
+        Assert.Throws<ConfigException>(() => ActionPreparer.Prepare(new KeysAction("Ctrl+Nope"), Look));
+        Assert.Equal("costs $$5 ${X}", ((PastePrepared)ActionPreparer.Prepare(new PasteAction("costs $$5 ${X}", []), Look)).Text); // no variables in a text
+        Assert.Contains("nothing to paste", Assert.Throws<LauncherException>(() => ActionPreparer.Prepare(new PasteAction("", []), Look)).Message);
+    }
+
     [Fact] public async Task One_that_fails_does_not_stop_the_others()
     {
         var all = (SeveralPrepared)ActionPreparer.Prepare(new SeveralAction([new("A", new UrlAction("1")), new("B", new UrlAction("2")), new("C", new UrlAction("3"))]), Look);

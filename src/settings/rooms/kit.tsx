@@ -14,6 +14,7 @@ import { useImage } from "../../ui/useImage";
 import { AppButton } from "../AppPicker";
 import { defaultAction, NodeForm, ofKind, okToEmpty } from "../NodeForm";
 import { StepsButton } from "../Steps";
+import { KeysInput, PasteEditor, SheetButton } from "../Typing";
 import type { Tab } from "../Shell";
 import { keyName } from "../Tabs";
 import { PathInput } from "../widgets";
@@ -104,6 +105,7 @@ export const plural = (n: number, one: string, many = one + "s") => `${n || "no"
 export const KINDS: { type: ActionType; long: string; short: string; icon: string }[] = [
   { type: "open", long: "App, file or folder", short: "App", icon: "FolderOpen" }, { type: "url", long: "Website", short: "Web", icon: "Globe" }, { type: "rdp", long: "Remote desktop", short: "Remote", icon: "Monitor" },
   { type: "run", long: "Program or command", short: "Command", icon: "SquareTerminal" }, { type: "settings", long: "This window", short: "Settings", icon: "Settings" },
+  { type: "keys", long: "Press a shortcut", short: "Keys", icon: "Keyboard" }, { type: "paste", long: "Paste text or pictures", short: "Paste", icon: "ClipboardPaste" },
   { type: "several", long: "Several at once", short: "Several", icon: "Layers" },
   { type: "close-stuck", long: "Close a stuck program", short: "Unstick", icon: "OctagonX" },
 ];
@@ -188,6 +190,8 @@ export function Target({ m }: { m: Menu }) {
     case "url": return <input value={a.url} aria-label="Address" spellCheck={false} onChange={(e) => m.act({ ...a, url: e.target.value })} />;
     case "run": return a.terminal ? <input value={a.command} aria-label="Command" placeholder="Type the command" spellCheck={false} onChange={(e) => m.act({ ...a, command: e.target.value })} />
       : <PathInput value={a.command} placeholder="Choose a program" extensions={["exe", "bat", "cmd", "lnk"]} onChange={(command) => m.act({ ...a, command })} />;
+    case "keys": return <KeysInput value={a.keys} onChange={(keys) => m.act({ ...a, keys })} />;
+    case "paste": return <SheetButton text={toItem(m.node!).sub} title="Text and pictures"><PasteEditor value={a} onChange={(v) => m.act({ type: "paste", ...v })} /></SheetButton>;
     case "several": return <StepsButton steps={a.steps} menu={m.menu} self={m.node!.id} onChange={(steps) => m.act({ ...a, steps })} />;
     default: return null;
   }

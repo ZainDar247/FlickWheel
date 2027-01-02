@@ -13,6 +13,8 @@ function purpose(it: RingItem): string {
     case "url": return "Globe";
     case "rdp": return "Monitor";
     case "run": return a.terminal ? "SquareTerminal" : "AppWindow";
+    case "keys": return a.keys;
+    case "paste": return "Pastes";
     case "several": return `${a.steps.length} things`;
     case "settings": return "Settings";
     case "close-stuck": return "Asks first";

@@ -26,6 +26,9 @@ public interface IDesktop
     /// <summary>Look for programs that stopped responding and ask whether to close them. Doesn't wait for the answers.</summary>
     Task CloseStuckAsync();
 
+    /// <summary>Press keys or paste (<see cref="KeysPrepared"/>, <see cref="PastePrepared"/> with full paths) in the program the user came from. Doesn't wait; tells the user if it went wrong.</summary>
+    Task TypeAsync(Prepared what);
+
     /// <summary>Open several things, and tell the user about those that did not open. Doesn't wait for them.</summary>
     Task RunSeveralAsync(SeveralPrepared all);
     Task CloseOverlayAsync();

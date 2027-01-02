@@ -9,7 +9,7 @@ namespace Launcher.Cli;
 public sealed partial class CliApp
 {
     private static readonly string[] LookOptions = ["label", "icon", "image", "color", "display"];
-    private static readonly string[] ActionOptions = ["type", "file", "path", "url", "command", "arg*", "cwd", "hidden", "terminal", "shell", "keep-open", "opens"];
+    private static readonly string[] ActionOptions = ["type", "file", "path", "url", "command", "arg*", "cwd", "hidden", "terminal", "shell", "keep-open", "opens", "keys", "text", "picture*"];
     private static readonly string[] ActionNames = [.. ActionOptions.Select(o => o.TrimEnd('*'))];
     private static readonly string[] PlaceOptions = ["parent", "before", "after"];
 
@@ -87,7 +87,7 @@ public sealed partial class CliApp
                 var node = new JsonObject { ["id"] = tree.NewId(a.Get("id"), label) };
                 ApplyLook(node, a, store);
                 if (sub == "folder") node["children"] = new JsonArray();
-                else ApplyAction(node, a, tree);
+                else ApplyAction(node, a, tree, store);
                 added.Add(node);
             }
             // several nodes keep their order: each one goes after the one before it
@@ -141,7 +141,7 @@ public sealed partial class CliApp
             if (a.AnyValue(ActionNames) || kind == "item")
             {
                 if (MenuTree.Children(node) is not null) throw new UsageException($"`{id}` is a folder and has no action; add --kind item to turn it into one");
-                ApplyAction(node, a, tree);
+                ApplyAction(node, a, tree, store);
             }
             _touched.Add(id);
             return (new JsonObject { ["id"] = id, ["item"] = node.DeepClone() }, $"changed {id}");
@@ -191,16 +191,21 @@ public sealed partial class CliApp
         return $"{ImageLoader.FolderName}/{Path.GetFileName(src)}";
     }
 
+    /// <summary>A picture to paste: the same, but it has to be a file that can be put on the clipboard.</summary>
+    private static string ImportPicture(string v, ConfigStore store, bool dryRun) =>
+        ConfigLint.IsUrl(v) || Path.GetExtension(v).ToLowerInvariant() is not (".png" or ".jpg" or ".jpeg" or ".gif" or ".bmp")
+            ? throw new UsageException("--picture takes a PNG, JPG, GIF or BMP file") : AdoptImage(v, store, dryRun);
+
     /// <summary>A relative path is only meaningful here and now, so store it in full. ${NAME} and plain program names stay as typed.</summary>
     private static string FullPath(string v) =>
         !v.Contains("${") && !Path.IsPathRooted(v) && (File.Exists(v) || Directory.Exists(v)) ? Path.GetFullPath(v) : v;
 
-    private static void ApplyAction(JsonObject node, Args a, MenuTree tree)
+    private static void ApplyAction(JsonObject node, Args a, MenuTree tree, ConfigStore store)
     {
         var old = node["action"] as JsonObject;
         var type = a.OneOf("type", Catalog.ActionTypes) ?? MenuTree.Str(old, "type")
-            ?? (a.Has("file") ? "rdp" : a.Has("path") ? "open" : a.Has("url") ? "url" : a.Has("command") ? "run" : a.Has("opens") ? "several"
-                : throw new UsageException("say what the item does: --type rdp|open|run|url|settings|close-stuck|several with --file, --path, --command, --url or --opens"));
+            ?? (a.Has("file") ? "rdp" : a.Has("path") ? "open" : a.Has("url") ? "url" : a.Has("command") ? "run" : a.Has("opens") ? "several" : a.Has("keys") ? "keys" : a.Has("text") || a.Has("picture") ? "paste"
+                : throw new UsageException("say what the item does: --type rdp|open|run|url|settings|close-stuck|several|keys|paste with --file, --path, --command, --url, --opens, --keys, --text or --picture"));
 
         string[] allowed = type switch
         {
@@ -209,6 +214,8 @@ public sealed partial class CliApp
             "url" => ["url"],
             "run" => ["command", "arg", "cwd", "hidden", "terminal", "shell", "keep-open"],
             "several" => ["opens"],
+            "keys" => ["keys"],
+            "paste" => ["text", "picture"],
             _ => [],
         };
         if (ActionNames.FirstOrDefault(o => o != "type" && a.Has(o) && !allowed.Contains(o)) is { } wrong)
@@ -220,6 +227,15 @@ public sealed partial class CliApp
         if (a.Get("file") is { } file) act["file"] = FullPath(file);
         if (a.Get("path") is { } path) act["path"] = FullPath(path);
         if (a.Get("command") is { } command) act["command"] = a.Bool("terminal") ?? IsTrue(act, "terminal") ? command : FullPath(command);
+        if (a.Get("keys") is { } keys)
+        {
+            try { Shortcut.ParseAll(keys); } catch (LauncherException e) { throw new UsageException(e.Message); }
+            act["keys"] = keys.Trim();
+        }
+        if (a.Get("text") is { } text) { if (text.Length > 0) act["text"] = text; else act.Remove("text"); }
+        if (a.Has("picture")) act["images"] = new JsonArray([.. a.All("picture").Where(x => x != "").Select(x => (JsonNode)ImportPicture(x, store, a.DryRun))]);
+        if (type == "keys" && MenuTree.Str(act, "keys") is null) throw new UsageException("say which shortcut: --keys \"Ctrl+Shift+N\"");
+        if (type == "paste" && MenuTree.Str(act, "text") is null && (act["images"] as JsonArray ?? []).Count == 0) throw new UsageException("say what to paste: --text \"...\", --picture <file>, or both");
         if (a.Get("opens") is { } opens)
         {
             // copies of items that are there: the list keeps working when those are changed or deleted

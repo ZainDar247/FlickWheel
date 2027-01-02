@@ -44,6 +44,9 @@ internal sealed class OverlayController
         _housekeeping.Start();
     }
 
+    /// <summary>The window that was in front when the ring was opened; 0 if the ring isn't what was used last.</summary>
+    public nint Before { get; private set; }
+
     public bool Visible => _form is { Visible: true };
 
     /// <summary>Have the hidden window ready. The app does so at its start, so that opening the ring is instant.</summary>
@@ -141,6 +144,8 @@ internal sealed class OverlayController
         _scale = Native.ScaleAt(cursor.X, cursor.Y);
         _origin = bounds.Location;
         _openedAt = DateTime.UtcNow;
+
+        if (Native.GetForegroundWindow() is var front and not 0 && front != _form.Handle) Before = front;
 
         // Show it off-screen first: the page can paint its first frame (and tell us so) without a flash of an empty
         // window; Reveal() then moves it onto the monitor.

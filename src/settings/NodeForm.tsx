@@ -1,8 +1,9 @@
 import { ACTION_TYPES, DISPLAY_MODES, type ActionT, type ActionType, type NodeT, type Shell } from "../lib/types";
-import { FolderOpen, Globe, Layers, Monitor, OctagonX, Settings, SquareTerminal, type LucideIcon } from "lucide-react";
+import { ClipboardPaste, FolderOpen, Globe, Keyboard, Layers, Monitor, OctagonX, Settings, SquareTerminal, type LucideIcon } from "lucide-react";
 import { missing } from "../lib/checks";
 import { AppButton } from "./AppPicker";
 import { StepsEditor } from "./Steps";
+import { KeysInput, PasteEditor } from "./Typing";
 import { HowTo } from "../howto/HowTo";
 import { ColorInput, Field, IconPicker, ImageInput, PathInput } from "./widgets";
 
@@ -16,16 +17,19 @@ export function defaultAction(type: ActionType): ActionT {
     case "rdp": return { type, file: "" };
     case "run": return { type, command: "" };
     case "url": return { type, url: "https://" };
+    case "keys": return { type, keys: "" };
+    case "paste": return { type };
     case "several": return { type, steps: [] };
     case "settings": case "close-stuck": return { type };
   }
 }
 
-/** The item as another kind. One that opens several things gets a fitting icon, if it has none. */
-export const ofKind = (n: NodeT, type: ActionType): Partial<NodeT> => ({ action: defaultAction(type), ...(type === "several" && !n.icon && !n.image ? { icon: "Layers" } : {}) });
+const FITTING: Partial<Record<ActionType, string>> = { several: "Layers", keys: "Keyboard", paste: "ClipboardPaste", "close-stuck": "OctagonX" };
+/** The item as another kind, with a fitting icon if it has none. */
+export const ofKind = (n: NodeT, type: ActionType): Partial<NodeT> => ({ action: defaultAction(type), ...(FITTING[type] && !n.icon && !n.image ? { icon: FITTING[type] } : {}) });
 
-const KIND_ICON: Record<ActionType, LucideIcon> = { open: FolderOpen, url: Globe, rdp: Monitor, run: SquareTerminal, several: Layers, settings: Settings, "close-stuck": OctagonX };
-const HELP: Record<ActionType, string | undefined> = { open: "add-app", url: "add-website", rdp: "remote-desktop", run: "run-command", several: undefined, settings: undefined, "close-stuck": undefined };
+const KIND_ICON: Record<ActionType, LucideIcon> = { open: FolderOpen, url: Globe, rdp: Monitor, run: SquareTerminal, keys: Keyboard, paste: ClipboardPaste, several: Layers, settings: Settings, "close-stuck": OctagonX };
+const HELP: Record<ActionType, string | undefined> = { open: "add-app", url: "add-website", rdp: "remote-desktop", run: "run-command", keys: undefined, paste: undefined, several: undefined, settings: undefined, "close-stuck": undefined };
 
 function ActionEditor({ node, menu, patch, action, onChange }: { menu: NodeT[]; node: NodeT; patch: (p: Partial<NodeT>) => void; action: ActionT; onChange: (a: ActionT) => void }) {
   const set = (p: Partial<ActionT>) => onChange({ ...action, ...p } as ActionT);
@@ -37,6 +41,8 @@ function ActionEditor({ node, menu, patch, action, onChange }: { menu: NodeT[]; 
           {ACTION_TYPES.map((a) => { const Icon = KIND_ICON[a.type], on = a.type === action.type; return <button type="button" key={a.type} role="radio" aria-checked={on} className={"kind" + (on ? " on" : "")} onClick={() => { if (!on) patch(ofKind(node, a.type)); }}><Icon size={18} strokeWidth={1.7} />{a.label}</button>; })}
         </span>
       </Field>
+      {action.type === "keys" && <Field group label="Shortcut" hint="Record takes what you press. Several after each other have a space between them, such as Ctrl+K Ctrl+S."><KeysInput value={action.keys} onChange={(keys) => onChange({ type: "keys", keys })} /></Field>}
+      {action.type === "paste" && <Field group label="Text and pictures"><PasteEditor value={action} onChange={(v) => onChange({ type: "paste", ...v })} /></Field>}
       {action.type === "several" && <Field group label="Opens, in this order"><StepsEditor steps={action.steps} menu={menu} self={node.id} onChange={(steps) => onChange({ type: "several", steps })} /></Field>}
       {action.type === "rdp" && (
         <>

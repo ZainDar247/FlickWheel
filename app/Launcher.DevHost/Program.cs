@@ -57,6 +57,7 @@ sealed class FakeDesktop : IDesktop
     public Task RunAsync(Prepared action) { Log.Enqueue("run:" + System.Text.Json.JsonSerializer.Serialize(action, action.GetType())); return Task.CompletedTask; }
     public Task OpenSettingsAsync() { Log.Enqueue("settings"); return Task.CompletedTask; }
     public Task CloseStuckAsync() { Log.Enqueue("close-stuck"); return Task.CompletedTask; }
+    public Task TypeAsync(Prepared what) { Log.Enqueue(what is PastePrepared p ? $"paste:{p.Text}:{string.Join(",", p.Images.Select(Path.GetFileName))}" : "keys:" + ((KeysPrepared)what).Keys.Count); return Task.CompletedTask; }
     public Task RunSeveralAsync(SeveralPrepared all) { Log.Enqueue("several:" + string.Join(",", all.Steps.Select(s => s.Label))); return Task.CompletedTask; }
     public Task CloseOverlayAsync() { Log.Enqueue("close"); return Task.CompletedTask; }
     public Task OverlayReadyAsync() { Log.Enqueue("ready"); return Task.CompletedTask; }

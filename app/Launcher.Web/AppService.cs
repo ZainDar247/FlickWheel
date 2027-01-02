@@ -44,6 +44,18 @@ public sealed class AppService(ConfigStore store, IDesktop desktop, EventBus bus
             await desktop.CloseStuckAsync();
             return;
         }
+        else if (prepared is KeysPrepared or PastePrepared)
+        {
+            if (prepared is PastePrepared p)
+            {
+                prepared = p with { Images = [.. p.Images.Select(f => ImageLoader.Resolve(f, store.Dir))] };
+                if (((PastePrepared)prepared).Images.FirstOrDefault(f => !File.Exists(f)) is { } gone) throw new LauncherException($"the picture is gone: {gone}");
+            }
+            if (linger > TimeSpan.Zero) await Task.Delay(linger);
+            await CloseOverlayAsync(); // the program behind it gets the keyboard back
+            await desktop.TypeAsync(prepared);
+            return;
+        }
         else if (prepared is SeveralPrepared several)
         {
             if (linger > TimeSpan.Zero) await Task.Delay(linger);

@@ -101,6 +101,19 @@ public static partial class ConfigLint
             if (folder) continue;
             if (n["action"] is not JsonObject a) { Warn(id, "has no action, so choosing it does nothing"); continue; }
 
+            if (MenuTree.Str(a, "type") == "keys")
+            {
+                try { foreach (var k in Shortcut.ParseAll(MenuTree.Str(a, "keys")!)) if (k is { Ctrl: true, Alt: true, Vk: 0x2E } or { Win: true, Vk: 0x4C }) Warn(id, "only you can press Ctrl+Alt+Delete and Win+L, Windows doesn't let a program do it"); }
+                catch (LauncherException e) { Warn(id, e.Message); }
+                continue;
+            }
+            if (MenuTree.Str(a, "type") == "paste")
+            {
+                var images = (a["images"] as JsonArray ?? []).Select(x => (string)x!).ToList();
+                if (images.Count == 0 && string.IsNullOrEmpty(MenuTree.Str(a, "text"))) Warn(id, "has nothing to paste yet");
+                foreach (var f in images.Where(f => !File.Exists(ImageLoader.Resolve(f, store.Dir)))) Warn(id, $"picture not found: {f}");
+                continue;
+            }
             if (MenuTree.Str(a, "type") == "several")
             {
                 var steps = (a["steps"] as JsonArray ?? []).OfType<JsonObject>().ToList();
@@ -141,6 +154,8 @@ public static partial class ConfigLint
     public static (string? Key, string Value) MainValue(JsonObject action)
     {
         var key = MenuTree.Str(action, "type") switch { "rdp" => "file", "open" => "path", "run" => "command", "url" => "url", _ => null };
+        if (MenuTree.Str(action, "keys") is { } keys) return (null, keys);
+        if (MenuTree.Str(action, "type") == "paste") return (null, string.Join(" + ", new[] { MenuTree.Str(action, "text")?.ReplaceLineEndings(" ") }.Concat((action["images"] as JsonArray ?? []).Select(x => (string?)x)).Where(x => !string.IsNullOrEmpty(x))));
         if (action["steps"] is JsonArray steps) return (null, string.Join(", ", steps.OfType<JsonObject>().Select(x => MenuTree.Str(x, "label") ?? "?")));
         return (key, key is null ? "" : MenuTree.Str(action, key) ?? "");
     }

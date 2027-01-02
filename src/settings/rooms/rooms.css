@@ -1098,3 +1098,12 @@
 .pq .dsp .row>.btn { padding:4px 7px; font-size:12px; flex:1; justify-content:center; }
 .ur .kd { gap:4px; }
 .ur .kd span { padding:9px 8px; }
+
+/* nine kinds of items */
+.dr .ln { grid-template-columns:repeat(5,1fr); }
+.pq .kd { grid-template-columns:repeat(5,1fr); gap:5px; }
+.pq .kd button { height:36px; }
+.rr .bench .kds, .mq .kd, .ur .kd { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; }
+.ar .kds { display:grid; grid-template-columns:repeat(5,1fr); } .ar .kds button { width:auto; }
+.ur .kd span { display:grid; place-items:center; }
+.pr .kds { flex-wrap:wrap; }

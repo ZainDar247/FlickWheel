@@ -36,6 +36,10 @@ public sealed record Shortcut(bool Ctrl, bool Shift, bool Alt, bool Win, int Vk)
         return all;
     });
 
+    /// <summary>One after the other, such as "Ctrl+K Ctrl+S". Throws if one of them is unusable.</summary>
+    public static IReadOnlyList<Shortcut> ParseAll(string text) =>
+        text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) is { Length: > 0 } all ? [.. all.Select(Parse)] : throw new ConfigException("there is no shortcut to press yet");
+
     /// <summary>Parse e.g. "Ctrl+Shift+Z", "Alt+F5", "Win+Space". Throws <see cref="ConfigException"/> if unusable.</summary>
     public static Shortcut Parse(string text)
     {

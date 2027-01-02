@@ -22,6 +22,22 @@ internal sealed class WindowsDesktop(
 
     public Task CloseStuckAsync() => OnUi(() => _ = StuckPrograms.AskAsync(say));
 
+    private readonly Typist _typist = new(ui, () => overlay().Before);
+
+    public Task TypeAsync(Prepared what)
+    {
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                if (what is KeysPrepared k) await _typist.KeysAsync(k.Keys);
+                else if (what is PastePrepared p) await _typist.PasteAsync(p.Text, p.Images);
+            }
+            catch (LauncherException e) { ui.BeginInvoke(() => say($"{(what is KeysPrepared ? "The keys were not pressed" : "Nothing was pasted")}: {e.Message}.")); }
+        });
+        return Task.CompletedTask;
+    }
+
     public Task RunSeveralAsync(SeveralPrepared all)
     {
         _ = Task.Run(async () =>

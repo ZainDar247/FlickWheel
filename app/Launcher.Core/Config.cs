@@ -42,6 +42,12 @@ public sealed record SettingsAction : MenuAction;
 /// <summary>Find programs that stopped responding and offer to close them.</summary>
 public sealed record CloseStuckAction : MenuAction;
 
+/// <summary>Press a shortcut, or several with spaces between them, in the program the user came from.</summary>
+public sealed record KeysAction(string Keys) : MenuAction;
+
+/// <summary>Paste a text and pictures there.</summary>
+public sealed record PasteAction(string? Text, IReadOnlyList<string> Images) : MenuAction;
+
 /// <summary>Open several things, one after the other.</summary>
 public sealed record SeveralAction(IReadOnlyList<Step> Steps) : MenuAction;
 
