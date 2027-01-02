@@ -10,6 +10,7 @@
     <BrandJson />
     <Product>$(BrandName)</Product>
     <Company>$(BrandName)</Company>
+    <Copyright>Copyright (C) 2026-2027 ZainDar247. Free software under the GNU GPL, version 3</Copyright>
     <!-- the folder on the PC that builds it is nobody's business -->
     <PathMap Condition="'$(Configuration)' == 'Release'">$(MSBuildThisFileDirectory)=/app/</PathMap>
   </PropertyGroup>

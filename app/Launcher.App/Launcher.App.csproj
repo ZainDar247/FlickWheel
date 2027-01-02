@@ -32,6 +32,7 @@
     <EmbeddedResource Include="..\..\assets\icon.ico" LogicalName="icon.ico" />
     <!-- the built React bundle (npm run build) ships next to the exe as wwwroot/ui -->
     <Content Include="..\wwwroot\**" LinkBase="wwwroot" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
     <!-- the licence of the typefaces inside ui/app.css has to come along with them -->
     <Content Include="..\..\src\looks\fonts\OFL.txt" Link="FONT-LICENSES.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

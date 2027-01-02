@@ -2,6 +2,8 @@
   "name": "radial-menu",
   "private": true,
   "version": "0.2.0",
+  "license": "GPL-3.0-only",
+  "author": "ZainDar247",
   "type": "module",
   "description": "A global radial menu launcher: hotkey -> ring of fully customisable actions.",
   "scripts": {

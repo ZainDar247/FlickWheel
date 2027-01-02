@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { brand, installerOf } from "./brand.mjs";
+import { notices } from "./notices.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const appDir = resolve(root, "build/app");
@@ -28,6 +29,9 @@ run("Publish the app with .NET inside", "dotnet", ["publish", "app/Launcher.App"
   "-p:DebugType=none", "-o", appDir, "-nologo", "-v", "q"]);
 for (const f of [`${brand.name}.exe`, `${brand.command}.exe`, "coreclr.dll", "wwwroot/ui/app.js"])
   if (!existsSync(join(appDir, f))) fail(`${f} is missing from ${appDir}`);
+
+writeFileSync(join(appDir, "THIRD-PARTY-NOTICES.txt"), notices(appDir, brand.name).replace(/\n/g, "\r\n"));
+if (!existsSync(join(appDir, "LICENSE.txt"))) fail(`LICENSE.txt is missing from ${appDir}`);
 
 // what the installer has to know about the names, now and before
 const q = (s) => s.replaceAll("'", "''"), { names, commands, files: others } = brand.former;

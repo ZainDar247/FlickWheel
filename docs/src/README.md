@@ -170,3 +170,14 @@ docs/src/               the texts README.md and docs/ are made from
 assets/                 app icon (made from brand/icon.svg), icon names for the CLI (npm run icons)
 config.example.json  config.starter.json  .env.example
 ```
+
+## Licence
+
+Copyright (C) 2026-2027 ZainDar247
+
+{{name}} is free software. You may use, study, change and share it under the terms of the
+[GNU General Public License, version 3](LICENSE). Whoever passes on a changed version has to share its source code under the
+same licence. It comes without any warranty.
+
+The software of others inside it keeps its own licence: those texts are in `THIRD-PARTY-NOTICES.txt` and
+`FONT-LICENSES.txt` next to the installed app.
